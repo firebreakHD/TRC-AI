@@ -91,6 +91,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def home(self, data):
         command = data.get("text", "").lower()
+        if data.get("op") == "execute":
+            if self.server.__dict__.get("pending_light") != data.get("id"):
+                return {"state":"failed","text":"Der Geräteauftrag ist ungültig."}
+            self.server.pending_light = None
+            self.server.light = "on"
+            self.server.light_actions = getattr(self.server, "light_actions", 0) + 1
+            return {"state":"done","text":"Das Licht im Wohnzimmer wurde eingeschaltet.","acted":True}
         if data.get("op") == "inventory":
             return {"exposed":3,"available":3,"areas":["Wohnzimmer"],"floors":["Erdgeschoss"],
                     "domains":["light","person","sensor"],"updated":datetime.now(UTC).isoformat()}
@@ -110,9 +117,8 @@ class Handler(BaseHTTPRequestHandler):
                     return {"state":"failed","text":"Das ist kein eindeutiger Schaltbefehl."}
                 if not data.get("web_actor") or not data.get("write"):
                     return {"state":"failed","text":"Ein zugeordneter Home-Assistant-Benutzer ist erforderlich."}
-                self.server.light = "on"
-                self.server.light_actions = getattr(self.server, "light_actions", 0) + 1
-                return {"state":"done","text":"Das Licht im Wohnzimmer wurde eingeschaltet.","acted":True}
+                self.server.pending_light = data.get("id")
+                return {"state":"ready","plan":"isolated-fixture-marker"}
             return {"state":"done","readings":[{"entity_id":"light.fixture","state":getattr(self.server,"light","off"),
                                                "attributes":{"friendly_name":"Wohnzimmerlicht"},
                                                "last_updated":datetime.now(UTC).isoformat()}]}

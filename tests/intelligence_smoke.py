@@ -216,8 +216,7 @@ elif sys.argv[1] == "fresh":
     blocked=wait(reading,send(reading,"Schalte das Wohnzimmerlicht nicht aus."))
     assert blocked["state"]=="failed" and not blocked.get("action")
     lost = wait(reading,send(reading,"Hausausfalltest",channel="voice"))
-    assert lost["state"]=="failed" and lost["route"]=="ha_native",lost
-    tool(reading,lost["id"],"retry",status=409)
+    assert lost["state"]=="failed" and lost["route"]=="home",lost
     assert wait(full,send(full,"Was ist 2 plus 3?"))["body"]=="Das Ergebnis ist 5."
     status = call("GET","admin/intelligence",key=admin)["home"]
     assert status["status"] == "available" and status["exposed"] == 3,status

@@ -144,7 +144,10 @@ async def check_devices(hass, ask):
                     "write":True,"web_actor":owner.id,**fields}
             async with http.post(native_url,headers=headers,json=body) as response:
                 assert response.status == 200,response.status
-                return await response.json()
+                decoded = await response.json()
+            if decoded.get("state") == "ready":
+                return await native("",op="execute",ident=body["id"],plan=decoded["plan"])
+            return decoded
 
         async with http.post(native_url,json={"op":"inventory"}) as anonymous:
             assert anonymous.status == 401,anonymous.status

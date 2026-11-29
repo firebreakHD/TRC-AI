@@ -38,25 +38,31 @@ async def resolve(question, session, message, credentials, profile, value, gener
             "restricted":value.protected_home_entities, **credentials}
     started = perf_counter()
     try:
-        async with asyncio.timeout(min(value.timeout,7)):
-            payload = await request(data,min(value.timeout,7))
+        async with asyncio.timeout(min(value.timeout,3)):
+            payload = await request(data,min(value.timeout,3))
     except (routing.Unavailable, TimeoutError, httpx.HTTPError, OSError, ValueError):
-        if hinted:
-            return "ha_native","failed",UNCERTAIN if data["write"] else OFFLINE,{}
-        # No replay against the native agent or any fallback action service.
-        if routing.has(question,r"^(?:schalt\w*|dimm\w*|öffn\w*|verriegel\w*|entriegel\w*|aktivier\w*)\b"):
-            return "ha_native","failed",UNCERTAIN,{}
-        return None
+        return ("home","failed",OFFLINE,{}) if hinted else None
     finally:
         generation.measure("home",started)
     state = payload.get("state")
+    if state == "ready":
+        token = payload.get("plan")
+        if not data["write"] or not isinstance(token,str):
+            return "ha_native","failed",UNCERTAIN,{}
+        try:
+            async with asyncio.timeout(min(value.timeout,6)):
+                payload = await request({"op":"execute","id":message,"plan":token},min(value.timeout,6))
+        except (routing.Unavailable, TimeoutError, httpx.HTTPError, OSError, ValueError):
+            return "ha_native","failed",UNCERTAIN,{}
+        generation.measure("home",started)
+        state = payload.get("state")
+        return "ha_action","done" if state == "done" and payload.get("acted") else "failed",(
+            payload.get("text") or UNCERTAIN)[:1600],{}
     text = (payload.get("text") or "")[:1600]
     if state == "miss":
         return None
     if state == "confirmation" and data["write"] and isinstance(payload.get("confirmation"),str):
         return "ha_action",state,text,{"action":{"native":payload["confirmation"]}}
-    if payload.get("attempted") or payload.get("acted"):
-        return "ha_action","done" if state == "done" else "failed",text,{}
     if state == "failed":
         return "home","failed",text or OFFLINE,{}
     if state != "done" or not isinstance(payload.get("readings"),list):

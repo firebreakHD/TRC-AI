@@ -116,6 +116,7 @@ class HomeGateway:
         self.entries = set()
         self.voice = {}
         self.confirmations = {}
+        self.ready = {}
         self.executed = {}
         self.lock = asyncio.Lock()
 
@@ -176,11 +177,21 @@ class HomeGateway:
             return result("failed","Ungültiger Home-Assistant-Auftrag.")
         if operation == "inventory":
             return self.inventory(backend)
-        if operation not in {"recognize","confirm"}:
+        if operation not in {"recognize","confirm","execute"}:
             return result("failed","Ungültiger Home-Assistant-Auftrag.")
         request_id = data.get("id")
         if not isinstance(request_id,str) or ID.fullmatch(request_id) is None:
             return result("failed","Ungültige Vorgangs-ID.")
+        if operation == "execute":
+            token = data.get("plan")
+            record = self.ready.get(token) if isinstance(token,str) else None
+            if not record or record[0] <= monotonic() or record[1][:2] != (backend.id,request_id):
+                return result("failed","Der Geräteauftrag ist abgelaufen oder bereits verbraucht.")
+            _,_,user_id,name,ids,slots = self.take(self.ready,token)
+            requester = await self.hass.auth.async_get_user(user_id)
+            if requester is None or not requester.is_active:
+                return result("failed",NO_CONTROL)
+            return await self.execute(backend,requester,request_id,name,ids,slots)
         requester,device_id,valid = await self.requester(backend,data)
         if not valid:
             return result("failed",NO_CONTROL)
@@ -303,16 +314,22 @@ class HomeGateway:
                 return result("confirmation",f"{state.name}: Diese Aktion muss im TRC-Webchat bestätigt werden.",
                               confirmation=token)
             return result("failed","Es sind zu viele Bestätigungen offen.")
-        return await self.execute(backend,requester,request_id,name,[state.entity_id for state in states],slots)
+        token = token_urlsafe(24)
+        if self.keep(self.ready,token,(backend.id,request_id,requester.id,name,
+                                      [state.entity_id for state in states],slots),15):
+            return result("ready",plan=token)
+        return result("failed","Home Assistant verarbeitet bereits zu viele Geräteaufträge.")
 
     async def execute(self, backend, requester, request_id, name, ids, slots, *, confirmed=False):
         async with self.lock:
             hass = self.hass
             states = [hass.states.get(entity_id) for entity_id in ids]
             users = backend,requester
-            if any(not enabled(hass,state,users,POLICY_CONTROL) or not enabled(hass,state,users,POLICY_READ)
+            if not states or any(not enabled(hass,state,users,POLICY_CONTROL) or not enabled(hass,state,users,POLICY_READ)
                    or state.state in {STATE_UNKNOWN,STATE_UNAVAILABLE} for state in states):
                 return result("failed",NO_TARGET)
+            if not confirmed and any(state.attributes.get("entity_id") for state in states):
+                return result("failed","Nenne einen Raum oder einzelne Geräte. Diese Gruppenentität kann weitere Geräte steuern.")
             steps = [action_for(hass,name,state,slots) for state in states]
             if (not all(steps) or (not confirmed and any(state.domain in RESTRICTED for state in states))):
                 return result("failed","Diese Aktion wird für das gewählte Gerät nicht unterstützt.")
