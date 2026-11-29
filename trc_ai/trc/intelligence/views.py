@@ -16,6 +16,11 @@ STATES = {
     "on":("Ein","positive"), "off":("Aus","neutral"), "home":("Zu Hause","positive"),
     "not_home":("Abwesend","neutral"), "unknown":("Unbekannt","warning"),
     "unavailable":("Nicht verfügbar","warning"),
+    "open":("Offen","neutral"), "closed":("Geschlossen","neutral"),
+    "opening":("Öffnet sich","neutral"), "closing":("Schließt sich","neutral"),
+    "locked":("Verriegelt","neutral"), "unlocked":("Entriegelt","neutral"),
+    "playing":("Spielt ab","positive"), "paused":("Pausiert","neutral"),
+    "docked":("An der Ladestation","neutral"), "cleaning":("Reinigt","positive"),
 }
 
 
@@ -139,6 +144,8 @@ def state_card(record, title):
     stamp = timestamp(record.get("last_updated")) or timestamp(record.get("last_changed"))
     display = str(title or attributes.get("friendly_name") or entity)[:180]
     state, tone = STATES.get(raw,(raw,"neutral"))
+    if entity.startswith("binary_sensor.") and attributes.get("device_class") in {"window","door","garage_door","opening"}:
+        state = {"on":"Offen","off":"Geschlossen"}.get(raw,state)
     if entity.startswith(("person.","device_tracker.")) and raw not in STATES:
         tone = "neutral"
     return State(title=display,entity=entity,state=state,value=number(raw),tone=tone,

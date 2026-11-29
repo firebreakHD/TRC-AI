@@ -103,6 +103,9 @@ class Handler(BaseHTTPRequestHandler):
                     "domains":["light","person","sensor"],"updated":datetime.now(UTC).isoformat()}
         if self.server.__dict__.get("home_down") or "hausausfalltest" in command:
             return None
+        if "fenster" in command:
+            return {"state":"done","readings":[{"entity_id":"binary_sensor.window_fixture","state":"on",
+                    "attributes":{"friendly_name":"Fenster","device_class":"window"},"last_updated":datetime.now(UTC).isoformat()}]}
         if "temperatur" in command:
             return {"state":"done","readings":[{"entity_id":"sensor.temperature_fixture","state":"21.6",
                                                "attributes":{"friendly_name":"Wohnzimmer","unit_of_measurement":"°C"},

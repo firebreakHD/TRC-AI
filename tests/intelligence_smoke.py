@@ -202,6 +202,8 @@ elif sys.argv[1] == "fresh":
     reading=session("home")
     status = wait(reading,send(reading,"Ist jemand zu Hause?",channel="voice"))
     assert status["speech"] == "Ja, es ist jemand zu Hause.",status
+    window = wait(reading,send(reading,"Ist das Fenster geöffnet?",channel="voice"))
+    assert window["components"][0]["state"] == "Offen" and "Fenster: offen" in window["speech"],window
     initial=wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))
     assert initial["sources"][0]["excerpt"]=="off"
     assert initial["components"][0]["title"]=="Wohnzimmerlicht" and initial["components"][0]["state"]=="Aus"
