@@ -56,6 +56,8 @@ async def main():
         other_key = agent.session_key(other_actor, handle)
         assert other_key not in entry.runtime_data.sessions
         _, response = await ask("KONTEXTTEST",handle,"assist-test-other")
+        assert response == "Unauthorized", response
+        _, response = await ask("KONTEXTTEST",actor="assist-test-other")
         assert response == "Synthetische Antwort.", response
         assert agent.supports_streaming is True
         received = []
@@ -95,7 +97,7 @@ async def main():
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert conversation.async_get_agent(hass, agent_id) is None
-        print("HA Core: native Konfiguration, Chat-Token, Antwort, Kontext nach Reload, getrennte Benutzer native Deltas, TRC-Ausfall und Aktionsgrenze geprüft.")
+        print("HA Core: native Konfiguration, Chat-Token, Antwort, Kontext nach Reload, getrennte Benutzer, native Deltas, TRC-Ausfall und Aktionsgrenze geprüft.")
     finally:
         await hass.async_stop(force=True)
 
