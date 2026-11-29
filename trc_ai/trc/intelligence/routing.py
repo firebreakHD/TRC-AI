@@ -166,7 +166,9 @@ def has(text, pattern):
 
 def symbols(question):
     tokens = re.findall(r"[a-z0-9]+", question.casefold())
-    return list(dict.fromkeys(market.ALIASES[token] for token in tokens if token in market.ALIASES))
+    known = [market.ALIASES[token] for token in tokens if token in market.ALIASES]
+    explicit = re.findall(r"\b(?:symbol|ticker|aktie)\s*[:=]?\s*([A-Za-z][A-Za-z0-9.-]{0,15})\b",question,re.I)
+    return list(dict.fromkeys([*known,*(item.upper() for item in explicit)]))[:4]
 
 
 def choose(question, mode, context, files, value):
@@ -217,7 +219,7 @@ def plan(question, mode, context, files, value, prefix=""):
         prefix and has(question, r"\b(diese\w*\s+(?:datei|dokument)|in\s+dieser\s+quelle)\b")
     )
     if route == "market" and symbols(question) and not has(question, MARKET_REQUEST):
-        if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht|vergleich\w*|verlauf|historie|chart\w*)\b"):
+        if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht|vergleich\w*|verlauf|historie|chart\w*|ticker|symbol)\b"):
             route = "general"
     if internal:
         if route in READ_ROUTES and has(question, COMBINE_REQUEST):
