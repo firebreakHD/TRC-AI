@@ -298,7 +298,7 @@ paths:
     get:
       operationId: intelligenceSession
       summary: Rolle, Assistenten und Modi anzeigen
-      description: Erfordert das Admin- oder Chat-Token.
+      description: Unterstützt eine geprüfte Home-Assistant-Admin-Sitzung über Ingress oder ein TRC-Admin- bzw. Chat-Token.
       responses:
         '200': {description: Erfolgreich}
         '401': {$ref: '#/components/responses/Unauthorized'}

@@ -17,6 +17,7 @@ class Ingress(BaseHTTPRequestHandler):
         if self.path == "/":
             body = (
                 b'<!doctype html><meta charset="utf-8"><title>Ingress fixture</title>'
+                b'<meta name="viewport" content="width=device-width,initial-scale=1">'
                 b'<style>html,body,iframe{width:100%;height:100%;margin:0;border:0;display:block}</style>'
                 b'<iframe title="TRC-AI" src="/api/hassio_ingress/admin/"></iframe>'
             )

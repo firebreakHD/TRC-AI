@@ -114,7 +114,7 @@ if [[ "${TRC_TEST_BROWSER:-0}" = 1 ]]; then
         -p 127.0.0.1::8097 --mount "type=bind,src=$PWD/tests/ingress_proxy.py,dst=/tmp/ingress_proxy.py,readonly" \
         --entrypoint python "$image" /tmp/ingress_proxy.py "$instance" >/dev/null
     export TRC_TEST_INGRESS="http://$(docker port "$ingress_proxy" 8097/tcp)"
-    curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$TRC_TEST_INGRESS/" >/dev/null
+    curl --retry 8 --retry-all-errors --retry-delay 1 -fsS "$TRC_TEST_INGRESS/" >/dev/null
     python3 tests/browser.py
     docker rm -f "$ingress_proxy" >/dev/null
     docker network disconnect "$ingress_net" "$instance"

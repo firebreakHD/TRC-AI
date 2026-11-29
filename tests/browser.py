@@ -163,6 +163,13 @@ with sync_playwright() as playwright:
         page.reload()
         expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
         page.close()
+        page = browser.new_page(viewport={"width":390,"height":680},is_mobile=True,has_touch=True)
+        page.goto(ingress)
+        frame = page.frame_locator('iframe[title="TRC-AI"]')
+        expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
+        mobile_composer = frame.locator(".composer-region").bounding_box()
+        assert abs(mobile_composer["y"]+mobile_composer["height"]-680) < 2, mobile_composer
+        page.close()
         print("Ingress: HA-Admin ohne TRC-Token, Upload, Rollen, Header-Schutz und Desktop-Rahmenhöhe geprüft.")
     browser.close()
 
