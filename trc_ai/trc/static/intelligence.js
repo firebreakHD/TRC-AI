@@ -665,8 +665,9 @@
   byId("route-test").addEventListener("submit",async event => {
     event.preventDefault();
     try {
-      const {route} = await api("admin/intelligence/test-routing",jsonBody("POST",{text:byId("route-test-text").value}));
-      byId("route-test-result").textContent = tools[route] || route;
+      const {route,routes} = await api("admin/intelligence/test-routing",jsonBody("POST",{text:byId("route-test-text").value}));
+      byId("route-test-result").textContent = routes?.[0] === "probe" ? "Interne Treffer prüfen, sonst Allgemeine KI" :
+        routes?.length > 1 ? routes.map(item => tools[item] || item).join(" + ") : tools[route] || route;
     } catch (error) { byId("route-test-result").textContent = error.message; }
   });
 

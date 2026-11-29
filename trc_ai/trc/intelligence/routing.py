@@ -11,7 +11,8 @@ from psycopg.rows import dict_row
 from pydantic import BaseModel, ConfigDict, Field
 
 from .. import network, storage
-from ..rag.providers import Services
+from ..rag.extract import Rejected
+from ..rag.providers import Services, Temporary
 from ..rag.store import Store
 from . import store
 
@@ -35,9 +36,21 @@ MARKETS = {
     "wechselkurs": "USD", "dollar": "USD", "usd": "USD",
 }
 READ_ROUTES = {"market", "news", "research", "reports", "home", "system"}
-INTERNAL_REQUEST = r"\b(wissensdatenbank|rag|vault|interne[nsrm]?\s+(wissen|informationen|unterlagen)|(?:mein\w*|unser\w*|gespeicher\w*|eigene\w*)\s+(?:\w+\s+){0,3}(?:dokument\w*|projekt\w*|notiz\w*|unterlagen|information\w*|datei\w*))\b"
+INTERNAL_REQUEST = (
+    r"\b(wissensdatenbank|rag|vault|interne[nsrm]?\s+(wissen|informationen|unterlagen)|"
+    r"(?:mein\w*|unser\w*|gespeicher\w*|eigene\w*)\s+(?:\w+\s+){0,3}"
+    r"(?:dokument\w*|projekt\w*|notiz\w*|unterlagen|information\w*|datei\w*))\b"
+)
 MARKET_REQUEST = r"\b(kurs\w*|preis\w*|marktdaten|wechselkurs\w*|börsenkurs\w*|handelt|notiert)\b"
-PROBE_STOPWORDS = frozenset("wer wem wessen woher viel sag erzähl nenne gib steht heißt kennst kennung frage information bitte kannst du mir datum aktuelle aktuell genau mach macht heißt hoch groß alt wissen weißt heute morgen jetzt mehr noch über dazu damit vergleich vergleiche aktuellen kursdaten gespeicherten informationen".split())
+COMBINE_REQUEST = (
+    r"\b(vergleich\w*|gegenüber|zusammen\s+mit|sowie|"
+    r"und\s+(?:den|die|das|der|wie|was|aktuell\w*)|mit\s+(?:den|dem)\s+aktuell\w*)\b"
+)
+PROBE_STOPWORDS = frozenset((
+    "wer wem wessen woher viel sag erzähl nenne gib steht heißt kennst kennung frage information bitte "
+    "kannst du mir datum aktuelle aktuell genau mach macht hoch groß alt wissen weißt heute morgen "
+    "jetzt mehr noch über dazu damit vergleich vergleiche aktuellen kursdaten gespeicherten informationen"
+).split())
 NO_EVIDENCE = "Im internen Wissensindex liegen für diese Frage keine ausreichenden Belege vor."
 
 
@@ -199,7 +212,7 @@ def plan(question, mode, context, files, value, prefix=""):
         if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht)\b"):
             route = "general"
     if internal:
-        if route in READ_ROUTES and has(question, r"\b(vergleich\w*|gegenüber|zusammen\s+mit|sowie|und\s+(?:den|die|das|der|wie|was|aktuell\w*)|mit\s+(?:den|dem)\s+aktuell\w*)\b"):
+        if route in READ_ROUTES and has(question, COMBINE_REQUEST):
             return ("knowledge", route)
         return ("knowledge",)
     if route in {"general", "knowledge"}:
@@ -420,7 +433,12 @@ async def answer_plan(routes, question, context, files, profile, value, cfg, pre
     if unavailable:
         text, cited = "Die Wissensdatenbank ist zurzeit nicht erreichbar.", []
     else:
-        text, cited = await grounded(search, sources, profile, value, cfg)
+        try:
+            text, cited = await grounded(search, sources, profile, value, cfg)
+        except (Unavailable, httpx.HTTPError):
+            if len(routes) == 1 or optional:
+                raise
+            text, cited = "Das Modell für die Wissensauswertung ist zurzeit nicht erreichbar.", []
     if optional and not cited:
         return "general", *await answer_route("general", question, context, files, profile, value, cfg, prefix, progress)
     if len(routes) == 2 and not optional:
