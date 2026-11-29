@@ -207,7 +207,9 @@ def plan(question, mode, context, files, value, prefix=""):
     route = choose(question, mode, context, files, value)
     if route == "documents" and not prefix and not has(question, r"\b(wissensdatenbank|rag|vault)\b"):
         return (route,)
-    internal = bool(prefix) or has(question, INTERNAL_REQUEST)
+    internal = has(question, INTERNAL_REQUEST) or bool(
+        prefix and has(question, r"\b(diese\w*\s+(?:datei|dokument)|in\s+dieser\s+quelle)\b")
+    )
     if route == "market" and symbol(question) and not has(question, MARKET_REQUEST):
         if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht)\b"):
             route = "general"
@@ -420,7 +422,7 @@ async def answer_plan(routes, question, context, files, profile, value, cfg, pre
         search += " " + previous[:280]
     try:
         async with asyncio.timeout(min(7, value.timeout / 3) if optional else None):
-            sources = await asyncio.to_thread(wiki, cfg, search, prefix, optional=optional)
+            sources = await asyncio.to_thread(wiki, cfg, search, "" if optional else prefix, optional=optional)
     except (Temporary, Rejected, psycopg.Error, OSError, TimeoutError):
         if not optional and len(routes) == 1:
             return "knowledge", "failed", "Die Wissensdatenbank ist zurzeit nicht erreichbar.", {"retryable":True}
@@ -519,9 +521,7 @@ async def answer_route(route, question, context, files, profile, value, cfg, pre
         raw = re.findall(r"\[(\d{1,6})\]", answer)
         used = {int(n) for n in raw}
         if not used or any(index<1 or index>count for index in used):
-            return "done","Gefundene Belege sind verfügbar. Das Modell hat keine überprüfbaren Quellenmarken geliefert.",{
-                "sources":[{**source,"id":n} for n, source in enumerate(sources[:count],1)]
-            }
+            return "done","Das Modell hat keine überprüfbaren Quellenmarken geliefert.",{}
         sources = [{**source,"id":n} for n,source in enumerate(sources[:count],1) if n in used]
     return "done",answer,{"sources":sources}
 
