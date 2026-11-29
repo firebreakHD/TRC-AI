@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.3.2}
+image=${1:-trc-ai:0.3.3}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
 archive="$instance-archive"
 fixture=$(mktemp -d)
 restored="$instance-restored"
+ingress_net="$instance-ingress"
+ingress_proxy="$instance-supervisor"
 export TRC_TEST_ADMIN="admin_test_only_000000000000000000000"
 export TRC_TEST_CHAT="chat_test_only_0000000000000000000000"
 export TRC_TEST_WORKFLOW="workflow_test_only_000000000000000000"
 cleanup() {
+    docker rm -f "$ingress_proxy" >/dev/null 2>&1 || true
     docker rm -f "$instance" >/dev/null 2>&1 || true
+    docker network rm "$ingress_net" >/dev/null 2>&1 || true
     docker volume rm "$data" "$archive" "$restored" >/dev/null 2>&1 || true
     rm -rf -- "$fixture"
 }
@@ -104,7 +108,17 @@ python3 tests/intelligence_smoke.py fresh
 export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"
 if [[ "${TRC_TEST_BROWSER:-0}" = 1 ]]; then
+    docker network create --subnet 172.30.32.0/23 "$ingress_net" >/dev/null
+    docker network connect "$ingress_net" "$instance"
+    docker run -d --name "$ingress_proxy" --network "$ingress_net" --ip 172.30.32.2 \
+        -p 127.0.0.1::8097 --mount "type=bind,src=$PWD/tests/ingress_proxy.py,dst=/tmp/ingress_proxy.py,readonly" \
+        --entrypoint python "$image" /tmp/ingress_proxy.py "$instance" >/dev/null
+    export TRC_TEST_INGRESS="http://$(docker port "$ingress_proxy" 8097/tcp)"
+    curl --retry 8 --retry-connrefused --retry-delay 1 -fsS "$TRC_TEST_INGRESS/" >/dev/null
     python3 tests/browser.py
+    docker rm -f "$ingress_proxy" >/dev/null
+    docker network disconnect "$ingress_net" "$instance"
+    docker network rm "$ingress_net" >/dev/null
 fi
 
 old_pid=$(docker exec "$instance" head -n 1 /data/postgresql/cluster/postmaster.pid)

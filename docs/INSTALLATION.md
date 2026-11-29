@@ -4,8 +4,8 @@
 
 1. Öffne in Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories**. Füge `https://github.com/firebreakHD/TRC-AI#codex/backend-integration` hinzu, falls TRC-AI aus diesem Kanal noch fehlt. Für ein Update behältst du den vorhandenen Repository-Eintrag bei.
 2. Aktualisiere den Store. Öffne **TRC-AI** und installiere oder aktualisiere die App.
-3. Setze bei einer Neuinstallation ein Administrations-Token. `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` erzeugt einen passenden Wert. Für n8n ist ein zweiter, unabhängiger Wert vorgesehen. Ein drittes Token ermöglicht optional einen eigenen Chat-Zugang.
-4. Starte die App und öffne TRC Intelligence über die Home-Assistant-Seitenleiste.
+3. Starte TRC-AI und öffne TRC Intelligence in der Home-Assistant-Seitenleiste. Mit Supervisor 2026.11 oder neuer gilt deine bestehende Home-Assistant-Admin-Sitzung.
+4. Setze bei Bedarf für n8n ein eigenes Workflow-Token. Direkte Browserzugriffe über einen separat konfigurierten Port verwenden weiterhin ein Admin- oder Chat-Token. `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` erzeugt einen geeigneten Wert.
 
 [Upgrade](UPGRADE.md) · [Wissensdatenbank einrichten](KNOWLEDGE.md)
 
@@ -25,7 +25,7 @@ HAOS-Ingress belegt keinen HAOS-Host-Port. Unter **Netzwerk** kannst du einen fr
 ## Lokale Prüfung
 
 ```sh
-docker build --platform linux/amd64 -t trc-ai:0.3.2 trc_ai
+docker build --platform linux/amd64 -t trc-ai:0.3.3 trc_ai
 bash tests/smoke.sh
 ```
 

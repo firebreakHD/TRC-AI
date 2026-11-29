@@ -45,3 +45,9 @@ Bei Domainwechsel öffentliche Adresse und Zertifikat ändern. Für interne Adre
 [HAOS-App-Konfiguration](https://developers.home-assistant.io/docs/apps/configuration/) · [n8n hinter Proxy](https://docs.n8n.io/hosting/configuration/configuration-examples/webhook-url/) · [Caddy reverse_proxy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) · [Traefik Forwarded Headers](https://doc.traefik.io/traefik/routing/entrypoints/) · [Hermes Gateway](https://github.com/firebreakHD/HermesAI-ha/blob/main/hermes_assistant/DOCS.md)
 
 TRC Intelligence verwendet die vorhandenen Dienstprofile für Ollama, Hermes, Home Assistant und n8n. Die Browser-Oberfläche nutzt relative Pfade für Ingress und Proxy. Für Uploads den Proxy auf mindestens das native Uploadlimit einstellen. Ein separater Chat-Token nutzt denselben Transport und berechtigt zu den freigegebenen Chat-API-Pfaden.
+
+## Anmeldung über Home Assistant
+
+TRC-AI verwendet bei Ingress die geprüfte Home-Assistant-Admin-Sitzung. Automatische Anmeldung setzt [Supervisor 2026.11](https://github.com/home-assistant/supervisor/blob/2026.11.0/supervisor/api/ingress.py) oder neuer voraus. Die Anwendung prüft die originale Supervisor-Verbindung und die daraus übermittelte Admin-Mitgliedschaft. Der Ingress-Browser sendet bei API-Aufrufen einen zusätzlichen Header zum Schutz vor fremden Webseiten.
+
+Direkte LAN-/Proxy-Aufrufe verwenden die konfigurierten Admin- oder Chat-Tokens. n8n verwendet weiterhin das Workflow-Token. Normale Home-Assistant-Konten erhalten keinen Zugriff auf das Admin-Panel. Die Abmeldung eines Ingress-Benutzers erfolgt über Home Assistant.

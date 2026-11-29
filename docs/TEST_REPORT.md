@@ -60,3 +60,7 @@ Ollama, Hermes-Fehlerzustände, Home Assistant und der n8n-Bericht-Webhook werde
 ## Zentraler Chat 0.3.2
 
 Die amd64-Abnahme baut 0.3.1 mit einem vorhandenen Chat, Dokument und Workflow-Datensatz als Upgrade-Quelle. Der Integrationstest prüft allgemeine Antworten, automatische Indexsuche, Zitatprüfung, gemischte Kurs- und Wissensquellen, Moduswechsel und blockierte Aktionen im internen Modus. Chromium prüft die dauerhaft sichtbaren Selektoren mit Desktop- und Touch-Viewport. Ollama-Antworten stammen in CI aus einer Protokoll-Fixture. HAOS, das native iPhone und das reale Ollama des Betreibers sind Vor-Ort-Prüfungen.
+
+## Home-Assistant-Sitzung und Desktop-Rahmen 0.3.3
+
+Der Browser-Test verwendet einen Ingress-Proxy als Fixture auf der Supervisor-Adresse eines isolierten Docker-Netzes. Er prüft Anmeldung ohne TRC-Token, Wiederanmeldung nach Laden, Upload, Admin-Rolle, Ablehnung gefälschter Header und getrennte Berechtigungen für n8n. Der Desktop-Chat wird in einem eingebetteten Rahmen mit wechselnder Fensterhöhe gemessen. Der echte Supervisor und die native Home-Assistant-App bleiben Vor-Ort-Tests.

@@ -6,15 +6,21 @@ let refreshSeconds = 15;
 let timer;
 let session = new AbortController();
 
+function uiHeaders() {
+  return token ? {"X-TRC-UI":"1", Authorization:`Bearer ${token}`} : {"X-TRC-UI":"1"};
+}
+
 async function api(path, options = {}) {
   const { timeout = 8000, ...request } = options;
   const response = await fetch(new URL(`./api/v1/${path}`, document.baseURI), {
     ...request,
     signal: AbortSignal.any([session.signal, AbortSignal.timeout(timeout)]),
-    headers: { Authorization: `Bearer ${token}`, ...options.headers },
+    headers: { ...uiHeaders(), ...options.headers },
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message || "Der Dienst ist nicht erreichbar.");
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw Object.assign(new Error(result?.error?.message || "Der Dienst ist nicht erreichbar."), { status:response.status });
+  }
   return result;
 }
 
@@ -55,24 +61,18 @@ function navigate() {
     if (id === page) link?.setAttribute("aria-current", "page");
     else link?.removeAttribute("aria-current");
   }
-  if (token) window.intelligence?.navigate(page);
-  if (page === "dokumente" && token) void loadDocuments();
-  if (page === "betrieb" && token) void loadBackend();
-  if (page === "netzwerk" && token) void loadNetwork();
+  if (accessRole) window.intelligence?.navigate(page);
+  if (page === "dokumente" && accessRole) void loadDocuments();
+  if (page === "betrieb" && accessRole) void loadBackend();
+  if (page === "netzwerk" && accessRole) void loadNetwork();
 }
 window.addEventListener("hashchange", navigate);
 
-byId("login-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = event.submitter;
-  button.disabled = true;
-  token = byId("token").value.trim();
-  byId("login-message").textContent = "Anmeldung wird geprüft …";
+async function signIn(accessToken = "") {
+  token = accessToken;
   try {
     const identity = await api("intelligence/session");
-    accessRole = identity.role;
-    for (const element of document.querySelectorAll("aside [data-admin]")) element.hidden = accessRole !== "admin";
-    if (accessRole === "admin") {
+    if (identity.role === "admin") {
       const { values, schema } = await api("admin/preferences");
       const field = schema.properties.refresh_seconds;
       byId("refresh").min = field.minimum;
@@ -82,6 +82,9 @@ byId("login-form").addEventListener("submit", async (event) => {
       byId("refresh-description").textContent = field.description;
       refreshSeconds = values.refresh_seconds;
     }
+    accessRole = identity.role;
+    for (const element of document.querySelectorAll("aside [data-admin]")) element.hidden = accessRole !== "admin";
+    byId("logout").hidden = identity.auth_method === "home_assistant";
     byId("sidebar").hidden = false;
     byId("app-bar").hidden = false;
     byId("login").hidden = true;
@@ -90,15 +93,25 @@ byId("login-form").addEventListener("submit", async (event) => {
     byId("login-form").reset();
     byId("login-message").textContent = "";
     navigate();
-    byId("sidebar-toggle").focus({preventScroll:true});
+    if (accessToken) byId("sidebar-toggle").focus({preventScroll:true});
     if (accessRole === "admin") void poll();
   } catch (error) {
     token = "";
     accessRole = "";
-    byId("login-message").textContent = error.message;
-  } finally {
-    button.disabled = false;
+    byId("login-form").hidden = false;
+    byId("login-hint").hidden = false;
+    byId("login-message").textContent = !accessToken && error.status === 401 ? "" : error.message;
   }
+}
+
+window.addEventListener("DOMContentLoaded", () => void signIn(), {once:true});
+byId("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  byId("login-message").textContent = "Anmeldung wird geprüft …";
+  try { await signIn(byId("token").value.trim()); }
+  finally { button.disabled = false; }
 });
 
 byId("logout").addEventListener("click", () => {

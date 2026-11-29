@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.3.3
+
+- TRC Intelligence übernimmt die Admin-Sitzung aus Home Assistant Ingress mit Supervisor 2026.11 oder neuer.
+- Chat und Seitenleiste nutzen auf dem Desktop die volle Höhe des eingebetteten Rahmens.
+- Direkte TRC-Zugänge und n8n verwenden weiterhin ihre separaten Tokens.
+
 ## 0.3.2
 
 - Zentraler Chat mit sichtbarer Auswahl zwischen „Alle“ und „Nur internes Wissen“.

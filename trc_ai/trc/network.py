@@ -505,6 +505,7 @@ class TrustedForwarding:
         if scope["type"] not in {"http", "websocket"}:
             return await self.app(scope, receive, send)
         client = (scope.get("client") or ("", 0))[0]
+        scope = {**scope, "trc_socket_peer": client}
         try:
             peer = ip_address(client)
             trusted = any(peer in target for target in self.allow)

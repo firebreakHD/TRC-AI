@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
@@ -27,9 +28,10 @@ from .rag import config as knowledge_config
 from .rag import http as knowledge_http
 from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.3.2"
+VERSION = "0.3.3"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
+SUPERVISOR_PEER = "172.30.32.2"
 logger = logging.getLogger(__name__)
 bearer = HTTPBearer(auto_error=False)
 local_http = build_opener(ProxyHandler({}))
@@ -148,7 +150,20 @@ async def authorize(request, *roles):
     if credentials and settings.TOKEN_PATTERN.fullmatch(credentials.credentials):
         for role, secret in zip(("admin", "workflow", "chat"), request.app.state.tokens, strict=True):
             if role in roles and secret and hmac.compare_digest(credentials.credentials, secret):
+                request.state.auth_method = "token"
                 return role
+    # Supervisor 2026.11 strips client-supplied identity headers and sets its own
+    # after validating the Ingress session. Forwarded IPs never indicate this peer.
+    if ("admin" in roles and "authorization" not in request.headers
+            and request.scope.get("trc_socket_peer") == SUPERVISOR_PEER
+            and request.headers.getlist("x-trc-ui") == ["1"]
+            and request.headers.get("sec-fetch-site") in (None, "same-origin")):
+        users = request.headers.getlist("x-remote-user-id")
+        groups = request.headers.getlist("x-remote-user-groups")
+        if (len(users) == len(groups) == 1 and re.fullmatch(r"[0-9a-f]{32}", users[0])
+                and "system-admin" in groups[0].split(",")):
+            request.state.auth_method = "home_assistant"
+            return "admin"
     raise ApiError(401, "unauthorized", "Ein gültiges Zugriffstoken ist erforderlich.")
 
 

@@ -93,7 +93,8 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def session(request: Request):
         role = await operator(request)
         info = present(config()) if app.state.chat_ready else {"profiles":{},"modes":{}}
-        return {**info,"role":role,"chat_available":app.state.chat_ready}
+        return {**info,"role":role,"chat_available":app.state.chat_ready,
+                "auth_method":request.state.auth_method}
 
     @app.get("/api/v1/admin/intelligence")
     async def admin_settings(request: Request):

@@ -526,7 +526,7 @@
     return new Promise((resolve,reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT",new URL("./api/v1/"+route,document.baseURI));
-      xhr.setRequestHeader("Authorization","Bearer "+token);
+      for (const [key,value] of Object.entries(uiHeaders())) xhr.setRequestHeader(key,value);
       xhr.setRequestHeader("Content-Type","application/octet-stream");
       xhr.responseType = "json";
       xhr.timeout = 310000;

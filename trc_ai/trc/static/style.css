@@ -14,7 +14,7 @@
   --tint: light-dark(#e8edff, #252f51);
   --shadow: 0 12px 35px light-dark(#20366510, #03050a60);
   --bar-height: 3.85rem;
-  --viewport-height: 100dvh;
+  height: 100%;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
@@ -23,7 +23,8 @@
 body {
   display: grid;
   grid-template-columns: 17rem minmax(0,1fr);
-  height: var(--viewport-height);
+  grid-template-rows: minmax(0,1fr);
+  height: var(--viewport-height,100%);
   margin: 0;
   overflow: hidden;
   background: var(--canvas);
@@ -170,7 +171,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   #app-bar { z-index: 5; grid-template-columns: 2.75rem minmax(0,1fr) 2.75rem; text-align: center; }
   #sidebar {
     position: fixed; inset: var(--bar-height) auto auto 0; z-index: 4;
-    width: min(89vw,21rem); height: calc(var(--viewport-height) - var(--bar-height));
+    width: min(89vw,21rem); height: calc(var(--viewport-height,100%) - var(--bar-height));
     box-shadow: var(--shadow); touch-action: pan-y;
   }
   body.sidebar-collapsed #sidebar:not([hidden]) { display: flex; transform: translateX(-101%); visibility: hidden; }

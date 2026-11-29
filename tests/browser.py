@@ -127,6 +127,43 @@ with sync_playwright() as playwright:
         expect(page.get_by_label("Zugriffstoken")).to_be_focused()
         assert not errors, errors
         page.close()
+    if ingress := os.environ.get("TRC_TEST_INGRESS"):
+        page = browser.new_page(viewport={"width":1440,"height":920})
+        session_path = "api/v1/intelligence/session"
+        forged = {"X-Remote-User-Id":"0123456789abcdef"*2,"X-Remote-User-Groups":"system-admin",
+                  "X-Forwarded-For":"172.30.32.2","X-TRC-UI":"1"}
+        assert page.request.get(f"{url}/{session_path}", headers=forged).status == 401
+        for role in ("member", "legacy"):
+            path = f"{ingress}/api/hassio_ingress/{role}/{session_path}"
+            assert page.request.get(path, headers=forged).status == 401
+        admin_path = f"{ingress}/api/hassio_ingress/admin/"
+        assert page.request.get(admin_path+session_path).status == 401
+        assert page.request.get(admin_path+session_path,headers={"X-TRC-UI":"1","Sec-Fetch-Site":"cross-site"}).status == 401
+        assert page.request.get(admin_path+session_path,headers={"X-TRC-UI":"1"}).json()["auth_method"] == "home_assistant"
+        assert page.request.post(admin_path+"api/v1/workflow/records/tasks",headers={"X-TRC-UI":"1"},data={}).status == 401
+
+        page.goto(ingress)
+        frame = page.frame_locator('iframe[title="TRC-AI"]')
+        expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
+        expect(frame.get_by_label("Zugriffstoken")).to_be_hidden()
+        expect(frame.get_by_role("button",name="Abmelden")).to_be_hidden()
+        for height in (920, 590, 1010):
+            page.set_viewport_size({"width":1440,"height":height})
+            bottom = frame.locator(".composer-region").bounding_box()
+            sidebar_area = frame.locator("#sidebar").bounding_box()
+            assert abs(bottom["y"]+bottom["height"]-height) < 2, bottom
+            assert abs(sidebar_area["y"]+sidebar_area["height"]-height) < 2, sidebar_area
+        if path := os.environ.get("TRC_TEST_SCREENSHOTS"):
+            page.screenshot(path=str(Path(path) / "intelligence-ingress-desktop.png"))
+        frame.locator("#chat-picker").set_input_files({"name":"ingress.md","mimeType":"text/markdown",
+                                                      "buffer":b"# Ingress\n\nDer Upload verwendet die HA-Sitzung."})
+        frame.locator("#chat-input").fill("Fasse dieses Dokument zusammen.")
+        frame.get_by_role("button",name="Senden").click()
+        expect(frame.locator(".message-sources summary")).to_contain_text("ingress.md", timeout=20000)
+        page.reload()
+        expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
+        page.close()
+        print("Ingress: HA-Admin ohne TRC-Token, Upload, Rollen, Header-Schutz und Desktop-Rahmenhöhe geprüft.")
     browser.close()
 
 print("Chromium: Chat, Drag-and-drop, Quellen, mobile Wischgesten, Dokumenteinstieg, Darstellung und Verwaltung geprüft.")
