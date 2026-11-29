@@ -8,6 +8,7 @@ data="$instance-data"
 archive="$instance-archive"
 fixture=$(mktemp -d)
 restored="$instance-restored"
+assist_data="$instance-assist"
 ingress_net="$instance-ingress"
 ingress_proxy="$instance-supervisor"
 export TRC_TEST_ADMIN="admin_test_only_000000000000000000000"
@@ -17,7 +18,7 @@ cleanup() {
     docker rm -f "$ingress_proxy" >/dev/null 2>&1 || true
     docker rm -f "$instance" >/dev/null 2>&1 || true
     docker network rm "$ingress_net" >/dev/null 2>&1 || true
-    docker volume rm "$data" "$archive" "$restored" >/dev/null 2>&1 || true
+    docker volume rm "$data" "$archive" "$restored" "$assist_data" >/dev/null 2>&1 || true
     rm -rf -- "$fixture"
 }
 trap cleanup EXIT
@@ -113,12 +114,12 @@ docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"
 python3 tests/rag_smoke.py fresh "$fixture/trc-fake-documents"
 python3 tests/intelligence_smoke.py fresh
 if [[ "${TRC_TEST_ASSIST:-0}" = 1 ]]; then
-    mkdir -p "$fixture/assist/custom_components"
-    cp -R custom_components/trc_conversation "$fixture/assist/custom_components/"
+    docker volume create "$assist_data" >/dev/null
     docker run --rm --network host --entrypoint python3 \
         -e TRC_TEST_URL -e TRC_TEST_CHAT -e TRC_TEST_ADMIN \
-        -v "$fixture/assist:/config" -v "$PWD/tests/assist_runtime.py:/tmp/assist_runtime.py:ro" \
-        ghcr.io/home-assistant/home-assistant:2026.11.0 /tmp/assist_runtime.py
+        -v "$assist_data:/config" -v "$PWD/custom_components:/config/custom_components:ro" \
+        -v "$PWD/tests/assist_runtime.py:/tmp/assist_runtime.py:ro" \
+        ghcr.io/home-assistant/home-assistant:2026.11.0 -B /tmp/assist_runtime.py
 fi
 export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"
