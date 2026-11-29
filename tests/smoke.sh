@@ -109,7 +109,7 @@ export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"
 if [[ "${TRC_TEST_BROWSER:-0}" = 1 ]]; then
     docker network create --subnet 172.30.32.0/23 "$ingress_net" >/dev/null
-    docker network connect "$ingress_net" "$instance"
+    docker network connect --ip 172.30.32.3 "$ingress_net" "$instance"
     docker run -d --name "$ingress_proxy" --network "$ingress_net" --ip 172.30.32.2 \
         -p 127.0.0.1::8097 --mount "type=bind,src=$PWD/tests/ingress_proxy.py,dst=/tmp/ingress_proxy.py,readonly" \
         --entrypoint python "$image" /tmp/ingress_proxy.py "$instance" >/dev/null
