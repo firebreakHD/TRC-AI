@@ -116,8 +116,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 .network-fields input, .network-fields select { display: block; width: 100%; margin-top: .35rem; }
 .check { display: flex; align-items: center; gap: .4rem; }
 #netzwerk h2 { margin-top: 1.75rem; }
-#knowledge-output { white-space: pre-wrap; }
-#document-list, #knowledge-sources { overflow-wrap: anywhere; }
+#document-list { overflow-wrap: anywhere; }
 #document-list { display: grid; gap: .65rem; list-style: none; padding: 0; }
 #document-list li { padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--surface); }
 #document-list p { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
@@ -150,15 +149,10 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #composer:focus-within { border-color: var(--accent); }
 #chat-input { border: 0; background: transparent; resize: none; padding: .52rem .59rem .28rem; font-size: 1rem; line-height: 1.4; max-height: 28vh; }
 #chat-input:focus { outline: none; }
-.composer-actions { display: flex; align-items: center; gap: .4rem; }
-#chat-options { min-width: 0; position: relative; }
-#chat-options summary { display: flex; align-items: center; gap: .28rem; max-width: min(21rem,48vw); min-height: 2.5rem; padding: .25rem .55rem; border-radius: .68rem; color: var(--muted); font-size: .83rem; font-weight: 590; }
-#chat-options summary:hover, #chat-options[open] summary { background: var(--raised); color: var(--text); }
-#chat-option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-option-panel { position: absolute; z-index: 2; bottom: calc(100% + .48rem); left: 0; width: min(16.5rem, calc(100vw - 5rem)); padding: .8rem; box-shadow: var(--shadow); background: var(--surface); border: 1px solid var(--line); border-radius: .9rem; }
-.chat-option-panel label { margin-bottom: .22rem; font-size: .82rem; }
-.chat-option-panel select { width: 100%; padding: .45rem; }
-.chat-option-panel select + label { margin-top: .65rem; }
+.composer-actions { display: flex; align-items: center; gap: .38rem; }
+.composer-select { min-width: 0; min-height: 2.5rem; max-width: 16rem; padding: .24rem .32rem; background: var(--canvas); color: var(--text); font-size: .86rem; }
+#chat-profile { width: min(9.5rem,25%); }
+#chat-mode { width: min(12rem,48%); }
 #chat-send, #chat-stop { margin-left: auto; border-radius: 50%; color: var(--on-button); background: var(--button); }
 #chat-send:hover:not(:disabled), #chat-stop:hover { filter: brightness(1.12); }
 #chat-stop:not([hidden]) ~ #chat-send { display: none; }
@@ -182,9 +176,13 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   body.sidebar-collapsed #sidebar:not([hidden]) { display: flex; transform: translateX(-101%); visibility: hidden; }
   #sidebar { transition: transform .2s ease, visibility .2s; }
   #sidebar-backdrop:not([hidden]) { display: block; position: fixed; inset: var(--bar-height) 0 0; z-index: 3; background: #080c176b; }
-  #chat-search, .chat-option-panel select, #login input { font-size: 1rem; }
+  #chat-search, #login input { font-size: 1rem; }
   #chat-scroll { touch-action: pan-y; }
   #chat-input { max-height: 22vh; }
+  .composer-actions { gap: .25rem; }
+  .composer-select { font-size: .81rem; }
+  #chat-profile { width: auto; flex: 1 1 5.8rem; }
+  #chat-mode { width: auto; flex: 0 1 9.35rem; }
 }
 @media (max-width:48rem) and (max-height:34rem) {
   #sidebar { padding-top: .48rem; }

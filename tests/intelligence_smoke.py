@@ -54,7 +54,12 @@ def tool(path, id, action, body=None, status=200):
     return call("POST",path+"/messages/"+id+"/"+action,body,status)
 
 
-if sys.argv[1] == "fresh":
+if sys.argv[1] == "seed":
+    previous = session("general", "jarvis")
+    call("PATCH", previous, {"title":"Chat vor 0.3.2"})
+    saved = wait(previous, send(previous, "Diese alte Nachricht bleibt erhalten."))
+    assert saved["state"] == "done" and saved["body"], saved
+elif sys.argv[1] == "fresh":
     assert call("GET","intelligence/session")["role"] == "chat"
     call("GET","intelligence/session",status=401,key=workflow)
     call("GET","admin/intelligence",status=401)
@@ -67,6 +72,22 @@ if sys.argv[1] == "fresh":
     call("PUT","admin/intelligence",policy,key=admin)
     for service in ("ollama","home-assistant","hermes","n8n"):
         call("PUT","admin/network/services/"+service,{"enabled":True,"internal_url":"http://127.0.0.1:11435"},key=admin)
+    if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
+        previous = call("GET", "intelligence/chats?q=Chat vor 0.3.2")["chats"][0]
+        assert previous["mode"] == "auto" and previous["profile"] == "jarvis"
+        messages = call("GET", "intelligence/chats/"+previous["id"])["messages"]
+        assert any("alte Nachricht" in item["body"] for item in messages)
+    identity = session()
+    assert wait(identity,send(identity,"Wer bist du?"))["route"] == "general"
+    assert wait(identity,send(identity,"Was ist eine Zvorkalische Zahl?"))["route"] == "general"
+    proof = wait(identity,send(identity,"BLAUKOMET?"))
+    assert proof["route"] == "knowledge" and "BLAUKOMET" in proof["body"], proof
+    call("PATCH", identity, {"mode":"knowledge","profile":"friday"})
+    assert call("GET",identity)["chat"]["mode"] == "knowledge"
+    rejected = wait(identity,send(identity,"BLAUKOMET FALSCHZITAT"))
+    assert not rejected["sources"] and "keine ausreichenden Belege" in rejected["body"], rejected
+    absent = wait(identity,send(identity,"Schalte das Wohnzimmerlicht ein."))
+    assert absent["route"] == "knowledge" and absent["state"] == "done" and not absent.get("action"), absent
     full = session("general","jarvis")
     uid = str(uuid4())
     ident = send(full,"VORHERTEST",request=uid)
@@ -100,6 +121,9 @@ if sys.argv[1] == "fresh":
     assert initial["sources"][0]["excerpt"]=="off"
     cmd=send(reading,"Schalte das Wohnzimmerlicht ein.")
     assert wait(reading,cmd)["state"]=="confirmation"
+    call("PATCH",reading,{"mode":"knowledge"})
+    tool(reading,cmd,"confirm",{"confirmed":True},409)
+    call("PATCH",reading,{"mode":"home"})
     assert tool(reading,cmd,"confirm",{"confirmed":True})["state"]=="done"
     tool(reading,cmd,"confirm",{"confirmed":True},409)
     assert wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))["sources"][0]["excerpt"]=="on"
@@ -108,12 +132,21 @@ if sys.argv[1] == "fresh":
     from datetime import UTC,datetime
     call("POST","workflow/records/market-prices",{
         "source":"synthetic",
-        "records":[{"external_id":"gold-fixture","observed_at":datetime.now(UTC).isoformat(),
-                    "payload":{"symbol":"XAU","price":4200,"currency":"USD","unit":"troy-ounce","quality":"spot"}}]
+        "records":[{"external_id":symbol+"-fixture","observed_at":datetime.now(UTC).isoformat(),
+                    "payload":{"symbol":symbol,"price":price,"currency":"USD","unit":unit,"quality":"spot"}}
+                   for symbol,price,unit in (("XAU",4200,"troy-ounce"),("NVDA",155.2,"share"))]
     },key=workflow, idempotency=True)
     market=session("market")
     quote=wait(market,send(market,"Wie steht Gold aktuell?"))
     assert quote.get("sources") and "4200" in quote["sources"][0]["excerpt"],quote
+    strict_market = wait(identity,send(identity,"Wie steht Gold aktuell?"))
+    assert strict_market["route"] == "knowledge" and "4200" not in strict_market["body"], strict_market
+    if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
+        comparison = session()
+        mixed = wait(comparison,send(comparison,"Vergleiche meine gespeicherten Informationen über NVIDIA mit den aktuellen Kursdaten."))
+        assert mixed["route"] == "combined" and "155.2" in mixed["body"], mixed
+        assert any("NVIDIA" in source["excerpt"] for source in mixed["sources"]), mixed
+        assert any("155.2" in source["excerpt"] for source in mixed["sources"]), mixed
     knowledge=session("knowledge")
     proof=wait(knowledge,send(knowledge,"Wie lautet BLAUKOMET?"))
     assert proof.get("sources") and "BLAUKOMET" in proof["sources"][0]["excerpt"],proof
@@ -136,7 +169,7 @@ if sys.argv[1] == "fresh":
     direct=session("general")
     assert wait(direct,send(direct,"Frage ohne Modell"))["state"]=="failed"
     call("PUT","admin/network/services/ollama",{"enabled":True,"internal_url":"http://127.0.0.1:11435"},key=admin)
-    print("Chat-Rollen, Kontext, Neustartmarker, Abbruch, private Anhänge, Archiv, HA-Quellen und sichere Aktion geprüft.")
+    print("Chat-Rollen, beide Wissensmodi, Quellenkombination, Zitatprüfung, Kontext, Anhänge und kontrollierte HA-Aktion geprüft.")
 else:
     rows=call("GET","intelligence/chats?q=Integrationstest")["chats"]
     assert rows and rows[0]["profile"]=="friday"

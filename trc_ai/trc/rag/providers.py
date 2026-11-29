@@ -185,12 +185,12 @@ class Services:
                 json={"points": [str(point) for point in ids]},
             )
 
-    def search(self, vector, limit, prefix):
+    def search(self, vector, limit, prefix, *, threshold=0.45):
         body = {
             "query": vector,
             "limit": limit,
             "with_payload": False,
-            "score_threshold": 0.45,
+            "score_threshold": threshold,
         }
         if prefix:
             body["filter"] = {"must": [{"key": "scope", "match": {"value": prefix}}]}
@@ -237,10 +237,12 @@ class Services:
             raise Temporary("docling_output")
         return text
 
-    def rerank(self, question, hits):
+    def rerank(self, question, hits, *, allow_remote=True):
         if len(hits) < 2:
             return hits, "none"
         try:
+            if not allow_remote:
+                raise Temporary("local_rerank")
             data = self.provider(
                 "reranker",
                 "/rerank",

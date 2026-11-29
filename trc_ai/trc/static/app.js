@@ -46,7 +46,7 @@ async function poll() {
 }
 
 function navigate() {
-  const pages = ["chat", "routing", "uebersicht", "wissen", "dokumente", "betrieb", "system", "netzwerk"];
+  const pages = ["chat", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk"];
   const hash = location.hash.slice(1);
   const page = pages.includes(hash) && (hash === "chat" || accessRole === "admin") ? hash : "chat";
   for (const id of pages) {
@@ -110,8 +110,8 @@ byId("logout").addEventListener("click", () => {
   window.intelligence?.logout();
   byId("sidebar").hidden = true;
   byId("app-bar").hidden = true;
-  for (const id of ["knowledge-query", "document-upload"]) byId(id).reset();
-  for (const id of ["knowledge-sources", "knowledge-output", "knowledge-message", "document-list", "documents-message", "backend-errors", "backend-message", "backend-jobs"]) byId(id).replaceChildren();
+  byId("document-upload").reset();
+  for (const id of ["document-list", "documents-message", "backend-errors", "backend-message", "backend-jobs"]) byId(id).replaceChildren();
   byId("backend-pause").disabled = true;
   byId("documents-next").hidden = true;
   networkServices.clear();
@@ -295,11 +295,6 @@ const stateLabels = {
   idle: "Bereit", starting: "Startet", processing: "Verarbeitet", embedding: "Berechnet Vektoren",
   repairing: "Gleicht Vektorindex ab", paused: "Pausiert", pending: "Wartet", running: "In Arbeit", done: "Indexiert", failed: "Fehlgeschlagen",
 };
-const answerLabels = {
-  model_not_configured: "Kein Antwortmodell konfiguriert.", model_unavailable: "Das Antwortmodell ist derzeit nicht erreichbar.",
-  no_evidence: "Keine passenden Belege gefunden.", unverified_citations: "Die Modellantwort enthielt keine gültigen Quellenmarken.",
-};
-
 async function perform(button, output, operation) {
   const signal = session.signal;
   button.disabled = true;
@@ -312,32 +307,6 @@ async function perform(button, output, operation) {
     button.disabled = false;
   }
 }
-
-byId("knowledge-query").addEventListener("submit", event => {
-  event.preventDefault();
-  const message = byId("knowledge-message");
-  byId("knowledge-sources").replaceChildren();
-  byId("knowledge-output").textContent = "";
-  void perform(event.submitter, message, async signal => {
-    const result = await api("knowledge/query", {
-      ...jsonBody("POST", { question: byId("knowledge-question").value, answer: byId("knowledge-answer").checked,
-        profile: byId("knowledge-profile").value }),
-      timeout: 95000,
-    });
-    if (signal.aborted) return;
-    byId("knowledge-output").textContent = result.answer || answerLabels[result.answer_status] || "";
-    message.textContent = result.sources.length ? "Belege: " + result.sources.length : "Keine passenden Belege gefunden.";
-    for (const resultSource of result.sources) {
-      const item = document.createElement("li");
-      const title = document.createElement("strong");
-      const excerpt = document.createElement("p");
-      title.textContent = `[${resultSource.id}] ${resultSource.path} · ${resultSource.location}`;
-      excerpt.textContent = resultSource.excerpt;
-      item.append(title, excerpt);
-      byId("knowledge-sources").append(item);
-    }
-  });
-});
 
 let documentCursor;
 async function loadDocuments(append = false) {

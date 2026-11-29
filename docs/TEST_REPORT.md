@@ -56,3 +56,7 @@ Die dokumentierten Befehle unter Installation verwenden ausschließlich syntheti
 Die AMD64-Abnahme prüft den veröffentlichten Stand 0.2.0 als Upgrade-Quelle. Sie legt dort zuerst einen Bestandsdatensatz und einen bereits indexierten Beleg an. Der neue Stand prüft deren Erhalt, weiterhin funktionierende RAG-Suche und n8n-Import, Chatrollen, private und globale Anhänge, Streaming-Vertrag, Kontext, Abbruch, Archivierung, Löschung, Routing, kontrollierte Home-Assistant-Aktionen und Persistenz nach Neustart und kalter Rücksicherung. Chromium prüft Desktop und Smartphone, Drag-and-drop, Hell/Dunkel und einklappbare Administration. Der CI-Lauf veröffentlicht die visuellen Prüfaufnahmen.
 
 Ollama, Hermes-Fehlerzustände, Home Assistant und der n8n-Bericht-Webhook werden mit synthetischen Loopback-Fixtures geprüft. Die Live-Abnahme von 0.3.0 auf dem Fujitsu, echte Modellantworten und die installierten Integrationen bleiben separate Prüfungen.
+
+## Zentraler Chat 0.3.2
+
+Die amd64-Abnahme baut 0.3.1 mit einem vorhandenen Chat, Dokument und Workflow-Datensatz als Upgrade-Quelle. Der Integrationstest prüft allgemeine Antworten, automatische Indexsuche, Zitatprüfung, gemischte Kurs- und Wissensquellen, Moduswechsel und blockierte Aktionen im internen Modus. Chromium prüft die dauerhaft sichtbaren Selektoren mit Desktop- und Touch-Viewport. Ollama-Antworten stammen in CI aus einer Protokoll-Fixture. HAOS, das native iPhone und das reale Ollama des Betreibers sind Vor-Ort-Prüfungen.

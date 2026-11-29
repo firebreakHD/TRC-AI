@@ -559,19 +559,19 @@ class Store:
             "repair_requested": repair,
         }
 
-    def lookup(self, question, prefix, limit):
+    def lookup(self, question, prefix, limit, *, threshold=0.45, ignored_terms=()):
         terms = list(
             dict.fromkeys(
                 word
                 for word in words(question.casefold())
-                if word.isalnum() and word not in STOPWORDS and len(word) >= 2
+                if word.isalnum() and word not in STOPWORDS and word not in ignored_terms and len(word) >= 2
             )
         )[:32]
         dense = []
         dense_available = True
         try:
             (vector,) = self.services.embeddings([question])
-            dense = self.services.search(vector, min(100, limit * 4), prefix)
+            dense = self.services.search(vector, min(100, limit * 4), prefix, threshold=threshold)
         except Temporary:
             dense_available = False
         uuids = [uuid.UUID(point) for point in dense]

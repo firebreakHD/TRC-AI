@@ -17,6 +17,10 @@ class Busy(Exception):
     pass
 
 
+class AttachmentScope(Exception):
+    pass
+
+
 def now():
     return datetime.now(UTC).isoformat()
 
@@ -48,10 +52,13 @@ def initialize():
         DB.chmod(0o600)
         conn.execute("PRAGMA journal_mode=WAL")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1):
+        if version not in (0, 1, 2):
             raise RuntimeError("unsupported_chat_schema")
         if not version:
             conn.executescript("BEGIN;\n" + Path(__file__).with_name("schema.sql").read_text() + "\nCOMMIT;")
+        if version < 2:
+            conn.execute("UPDATE chats SET mode='auto' WHERE mode NOT IN ('auto','knowledge')")
+            conn.execute("PRAGMA user_version=2")
         conn.execute("UPDATE messages SET state='interrupted' WHERE state IN ('running','acting')")
 
 
@@ -86,6 +93,10 @@ def chat(conn, value):
 def update_chat(value, changes):
     with connect(True) as conn:
         existing = chat(conn, value)
+        if changes.get("mode", existing["mode"]) != existing["mode"] and conn.execute(
+            "SELECT 1 FROM messages WHERE chat=? AND state IN ('running','acting')", (value,)
+        ).fetchone():
+            raise Busy
         fields = {**existing, **changes, "updated": now()}
         conn.execute("""
             UPDATE chats SET title=:title,profile=:profile,mode=:mode,archived=:archived,updated=:updated WHERE id=:id
@@ -155,6 +166,8 @@ def begin(value, prompt, files, request_id):
                 raise Busy
             row = conn.execute("SELECT id FROM messages WHERE chat=? AND seq=?", (value, previous["seq"]+1)).fetchone()
             return row["id"], False
+        if session["mode"] == "knowledge" and files:
+            raise AttachmentScope
         if session["archived"] or conn.execute(
             "SELECT 1 FROM messages WHERE chat=? AND state IN ('running','acting')", (value,)
         ).fetchone():
@@ -214,7 +227,8 @@ def retry(value, message):
 
 def action_claim(value, message):
     with connect(True) as conn:
-        if chat(conn,value)["archived"]:
+        session = chat(conn, value)
+        if session["archived"] or session["mode"] == "knowledge":
             raise Busy
         row = found(conn.execute("SELECT route,state,result FROM messages WHERE id=? AND chat=?", (message,value)).fetchone())
         if row["state"] != "confirmation":

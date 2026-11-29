@@ -35,7 +35,12 @@ class Handler(BaseHTTPRequestHandler):
             evidence = prompt["belege"]
             if "BLAUKOMET" in prompt["frage"]:
                 evidence = [item for item in evidence if "BLAUKOMET" in item["text"]]
-            if evidence:
+            if data.get("format") == "json":
+                quotes = [{"id":evidence[0]["id"], "text":evidence[0]["text"]}] if evidence else []
+                if quotes and "FALSCHZITAT" in prompt["frage"]:
+                    quotes[0]["text"] = "Vom Modell erfundene Passage."
+                answer = json.dumps({"zitate":quotes}, ensure_ascii=False)
+            elif evidence:
                 answer = f"Synthetische Antwort [{evidence[0]['id']}]."
         if "KONTEXTTEST" in content and any("VORHERTEST" in entry["content"] for entry in data["messages"][:-1]):
             answer = "Gesprächskontext übernommen."

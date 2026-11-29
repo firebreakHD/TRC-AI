@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.3.2
+
+- Zentraler Chat mit sichtbarer Auswahl zwischen „Alle“ und „Nur internes Wissen“.
+- Automatische Suche nach passenden internen Belegen und kombinierte Antworten aus Wissensindex und strukturierten Daten.
+- Der interne Modus zeigt ausschließlich serverseitig geprüfte Zitate. Bestehende Chats, Quellen und Anhänge bleiben erhalten.
+
 ## 0.3.1
 
 - Überarbeitete Chat-Oberfläche mit einer Werkzeugleiste für Verlauf und neue Chats.

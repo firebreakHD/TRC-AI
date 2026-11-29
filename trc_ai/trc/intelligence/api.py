@@ -69,6 +69,8 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(404,"chat_record","Eintrag nicht gefunden.") from None
         except store.Busy:
             raise ApiError(409,"chat_busy","Der Auftrag ist belegt oder das Chatlimit ist erreicht.") from None
+        except store.AttachmentScope:
+            raise ApiError(422,"chat_attachment_scope","Für neue Anhänge den Wissensmodus Alle wählen.") from None
         except sqlite3.Error:
             raise ApiError(503,"chat_storage","Der Chat-Speicher ist zurzeit nicht erreichbar.") from None
 
@@ -112,8 +114,9 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def test_routing(request: Request):
         await authorize(request,"admin")
         payload=await read_model(request,RouteTest)
-        route=routing.choose(payload.text,payload.mode,[{"id":"","role":"user","body":payload.text}],[],config())
-        return {"route":route}
+        routes=routing.plan(payload.text,payload.mode,[{"id":"","role":"user","body":payload.text}],[],config())
+        route = "general" if routes[0] == "probe" else "combined" if len(routes) > 1 else routes[0]
+        return {"route":route,"routes":routes}
 
     @app.get("/api/v1/intelligence/chats")
     async def chats(request: Request, q: Annotated[str,Query(max_length=150)]="", archived: bool=False,
@@ -245,12 +248,10 @@ def install(app, authorize, read_model, require_database, ApiError):
             session_data,context,files=restricted(store.generation,chat_id,message,value.turns)
             profile=value.profiles[session_data["profile"]]
             question=context[-1]["body"]
-            mode=session_data["mode"]
-            if mode=="auto":
-                mode=profile.preferred
-            route=routing.choose(question,mode,context,files,value)
+            routes=routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
+            route="general" if routes[0]=="probe" else routes[0]
             async with asyncio.timeout(value.timeout):
-                state,body,extra=await routing.answer_route(route,question,context,files,profile,value,
+                route,state,body,extra=await routing.answer_plan(routes,question,context,files,profile,value,
                     app.state.knowledge_config,session_data["document"],lambda partial:app.state.chat_partials.__setitem__(message,partial))
             restricted(store.finish,chat_id,message,state,body,route,extra)
         except asyncio.CancelledError:

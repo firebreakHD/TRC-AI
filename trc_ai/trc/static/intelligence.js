@@ -3,7 +3,7 @@
   const modes = { auto: "Automatisch", general: "Allgemeine KI", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
-    ha_action: "Licht schalten", automation: "n8n-Bericht" };
+    ha_action: "Licht schalten", automation: "n8n-Bericht", combined: "Mehrere Quellen" };
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
   const scroll = byId("chat-scroll");
@@ -43,7 +43,6 @@
   const sidebar = byId("sidebar");
   const sidebarToggle = byId("sidebar-toggle");
   const sidebarBackdrop = byId("sidebar-backdrop");
-  const chatOptions = byId("chat-options");
   let sidebarOpen = false;
 
   function updateTitle() {
@@ -65,7 +64,6 @@
     sidebarToggle.setAttribute("aria-label", label);
     sidebarToggle.title = label;
     sidebarToggle.querySelector("use").setAttribute("href", overlayOpen ? "#i-close" : "#i-panel");
-    if (overlayOpen) chatOptions.open = false;
     if (moveFocus) (overlayOpen ? sidebar : sidebarToggle).focus({preventScroll:true});
     updateTitle();
   }
@@ -84,14 +82,7 @@
     if (mobile.matches && event.target.closest("a[href^='#']")) setSidebar(false, true);
   });
   document.addEventListener("keydown", event => {
-    if (event.key !== "Escape") return;
-    if (chatOptions.open) {
-      chatOptions.open = false;
-      chatOptions.querySelector("summary").focus();
-    } else if (sidebarOpen && mobile.matches) setSidebar(false, true);
-  });
-  document.addEventListener("pointerdown", event => {
-    if (!chatOptions.contains(event.target)) chatOptions.open = false;
+    if (event.key === "Escape" && sidebarOpen && mobile.matches) setSidebar(false, true);
   });
 
   let swipe;
@@ -211,12 +202,11 @@
     input.value = "";
     input.rows = 2;
     notice.textContent = "";
-    chatOptions.open = false;
     render();
   }
 
   async function pick(id) {
-    if (sending) return;
+    if (sending || savingSelection) return;
     if (selected !== id) {
       resetChat();
       selected = id;
@@ -241,49 +231,48 @@
       await api(base + "/" + id, jsonBody("PATCH", values));
       if (selected === id) await refreshDetail();
       refreshHistory();
-    } catch (error) { reportError(error); }
+    } catch (error) {
+      if (selected === id && detail?.chat) selections(identity.profiles,detail.chat);
+      reportError(error);
+    }
   }
 
   byId("new-chat").addEventListener("click", () => {
-    if (sending) return;
+    if (sending || savingSelection) return;
     resetChat();
-    selections(identity.profiles, identity.modes, {profile:"general", mode:"auto"});
+    selections(identity.profiles, {profile:"general", mode:"auto"});
     refreshHistory();
     if (location.hash !== "#chat") location.hash = "#chat";
     if (mobile.matches && sidebarOpen) setSidebar(false);
     input.focus();
   });
-  byId("chat-profile").addEventListener("change", event => {
-    updateOptionsLabel();
-    if (selected) void modify(selected, {profile:event.target.value});
-  });
-  byId("chat-mode").addEventListener("change", event => {
-    updateOptionsLabel();
-    if (selected) void modify(selected, {mode:event.target.value});
-  });
-
-  function updateOptionsLabel() {
-    const profile = byId("chat-profile");
-    const mode = byId("chat-mode").value;
-    const label = profile.value === "general" ? "Assistent" : profile.selectedOptions[0]?.textContent || "Assistent";
-    byId("chat-option-label").textContent = mode && mode !== "auto" ? label + " · " + modes[mode] : label;
+  let savingSelection = false;
+  for (const [id, field] of [["chat-profile", "profile"], ["chat-mode", "mode"]]) {
+    byId(id).addEventListener("change", async event => {
+      if (!selected) return;
+      savingSelection = true;
+      render();
+      try {
+        await modify(selected, {[field]:event.target.value});
+      } finally {
+        savingSelection = false;
+        render();
+      }
+    });
   }
 
-  let optionSignature;
-  function selections(profiles, available, row) {
-    const p = byId("chat-profile"), m = byId("chat-mode");
-    const chosenProfile = row?.profile || p.value || "general";
-    const chosenMode = row?.mode || m.value || "auto";
-    const signature = JSON.stringify([profiles, available]);
-    if (signature !== optionSignature) {
-      p.replaceChildren(...Object.entries(profiles).map(([key,value]) => choice(value.name,key)));
-      m.replaceChildren(...Object.entries(modes).map(([key,value]) =>
-        choice(value + (available[key] === false ? " · nicht eingerichtet" : ""),key,available[key] === false)));
-      optionSignature = signature;
+  let profileSignature;
+  function selections(profiles, row) {
+    const profile = byId("chat-profile");
+    const mode = byId("chat-mode");
+    const chosen = row?.profile || profile.value || "general";
+    const signature = JSON.stringify(profiles);
+    if (signature !== profileSignature) {
+      profile.replaceChildren(...Object.entries(profiles).map(([key,value]) => choice(value.name,key)));
+      profileSignature = signature;
     }
-    p.value = chosenProfile;
-    m.value = chosenMode;
-    updateOptionsLabel();
+    profile.value = chosen;
+    if (row) mode.value = row.mode === "knowledge" ? "knowledge" : "auto";
   }
 
   function inline(parent, text, sources) {
@@ -399,7 +388,7 @@
       !["ha_action","automation"].includes(row.route)) {
       footer.append(button("Erneut versuchen", () => void messageAction(chat,row.id,"retry")));
     }
-    if (row.state === "confirmation") footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
+    if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
     item.append(sourceGroup,footer);
     return item;
   }
@@ -414,8 +403,11 @@
     byId("chat-empty").hidden = messages.length > 0;
     byId("chat-stop").hidden = !live;
     byId("chat-older").hidden = !(detail?.more || older.length);
-    byId("chat-send").disabled = live || sending || acting || !!detail?.chat.archived || !identity?.chat_available;
-    const signature = JSON.stringify(messages);
+    const blocked = live || sending || acting || savingSelection || !!detail?.chat.archived || !identity?.chat_available;
+    byId("chat-send").disabled = blocked;
+    byId("chat-mode").disabled = blocked;
+    byId("chat-profile").disabled = blocked;
+    const signature = JSON.stringify([detail?.chat.mode, messages]);
     if (renderingSignature !== signature) {
       const following = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 90;
       const target = byId("chat-messages");
@@ -434,7 +426,7 @@
       const value = await api(base + "/" + id);
       if (turn !== detailSequence || id !== selected) return;
       detail = value;
-      selections(identity.profiles,value.modes,detail.chat);
+      selections(identity.profiles,detail.chat);
       render();
       if (detail.messages.some(row => ["running","acting"].includes(row.state))) {
         pollTimer = setTimeout(refreshDetail,520);
@@ -496,8 +488,14 @@
     }
   }
 
+  function canAttach() {
+    if (byId("chat-mode").value !== "knowledge") return true;
+    notice.textContent = "Für neue Anhänge den Wissensmodus Alle wählen.";
+    return false;
+  }
+
   function addFiles(list) {
-    if (sending) return;
+    if (sending || !canAttach()) return;
     for (const file of list) {
       if (files.length >= 4) { notice.textContent = "Bis zu vier Anhänge pro Nachricht."; break; }
       if (!/\.(pdf|md|txt|docx|xlsx|csv|tsv|png|jpe?g|tiff?)$/i.test(file.name) || !file.size) {
@@ -507,7 +505,7 @@
     requestID = "";
     renderDrafts();
   }
-  byId("attach-button").addEventListener("click", () => byId("chat-picker").click());
+  byId("attach-button").addEventListener("click", () => { if (canAttach()) byId("chat-picker").click(); });
   byId("chat-picker").addEventListener("change",event => { addFiles(event.target.files); event.target.value = ""; });
   const chatArea = byId("chat");
   chatArea.addEventListener("dragover",event => {
@@ -557,7 +555,7 @@
     event.preventDefault();
     if (byId("chat-send").disabled) return;
     const text = input.value.trim();
-    if (!text && !files.length) return;
+    if (!text && !files.length || files.length && !canAttach()) return;
     sending = true;
     notice.textContent = "";
     render();
@@ -593,7 +591,7 @@
     const id = byId("routing-profile").value;
     if (!settingsDraft?.profiles[id]) return;
     const profile = settingsDraft.profiles[id];
-    for (const field of ["name","description","instruction","model","language","voice","preferred"]) {
+    for (const field of ["name","description","instruction","model","language","voice"]) {
       profile[field] = byId("profile-"+field).value;
     }
     profile.tools = [...byId("profile-tools").querySelectorAll("input:checked")].map(input => input.value);
@@ -602,7 +600,7 @@
   function loadProfile(id) {
     byId("routing-profile").value = id;
     const profile = settingsDraft.profiles[id];
-    for (const field of ["name","description","instruction","model","language","voice","preferred"]) {
+    for (const field of ["name","description","instruction","model","language","voice"]) {
       byId("profile-"+field).value = profile[field];
     }
     byId("profile-tools").replaceChildren(...Object.entries(tools).filter(([key])=>key!=="auto").map(([key,label])=>{
@@ -633,7 +631,6 @@
       byId("routing-actions").value=data.policy.actions.join("\n");
       byId("routing-webhook").value=data.policy.automation_path;
       byId("routing-profile").replaceChildren(...Object.entries(data.policy.profiles).map(([id,p])=>choice(p.name,id)));
-      byId("profile-preferred").replaceChildren(...Object.entries(modes).map(([id,label])=>choice(label,id)));
       loadProfile("general");
       byId("routing-profile").dataset.active="general";
       byId("route-availability").textContent=Object.entries(data.modes).map(([id,on])=>modes[id]+(on?" ✓":" · aus")).join(" · ");
@@ -660,7 +657,7 @@
       settingsDraft.automation_path=byId("routing-webhook").value.trim();
       await api("admin/intelligence",jsonBody("PUT",settingsDraft));
       identity=await api("intelligence/session");
-      selections(identity.profiles,identity.modes,detail?.chat);
+      selections(identity.profiles,detail?.chat);
       byId("routing-message").textContent="Gespeichert.";
     } catch (error) { byId("routing-message").textContent=error.message; }
   });
@@ -678,7 +675,7 @@
       identity=value;
       restoreSidebar();
       fitViewport();
-      selections(value.profiles,value.modes);
+      selections(value.profiles, {profile:"general",mode:"auto"});
       refreshHistory();
       render();
     },
@@ -693,7 +690,7 @@
       settingsDraft=null;
     },
     async fromDocument(path) {
-      if (sending) return;
+      if (sending || savingSelection) return;
       resetChat();
       try { await pick(await create(path)); } catch (error) { reportError(error); }
     },
@@ -705,7 +702,6 @@
       byId("back-to-chat").hidden = page === "chat";
       if (changed) {
         byId("workspace").scrollTop = 0;
-        chatOptions.open = false;
         if (mobile.matches && sidebarOpen) setSidebar(false);
       }
       updateTitle();
