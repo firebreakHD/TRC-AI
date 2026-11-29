@@ -30,10 +30,10 @@ jobs:
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
         run: docker build --platform linux/amd64 -t trc-ai:0.4.0 trc_ai
-      - name: Build the 0.3.1 upgrade fixture
+      - name: Build the 0.3.3 upgrade fixture
         run: |
           baseline_dir=$(mktemp -d)
-          git archive v0.3.1 trc_ai | tar -x -C "$baseline_dir"
+          git archive v0.3.3 trc_ai | tar -x -C "$baseline_dir"
           docker build --platform linux/amd64 -t trc-ai:upgrade-fixture "$baseline_dir/trc_ai"
       - name: Chrome, API, migration, knowledge and backup restore
         env:

@@ -125,5 +125,13 @@ def read_market(symbols):
                              rows=[[card.quote.symbol,card.price,card.quote.currency,card.quote.unit,
                                     card.change.percent if card.change else None] for card in cards]))
     # Keep the existing plain-text contract for external clients and copying.
-    text = "\n".join(f"{c.quote.symbol} · {c.price:.12g} {c.quote.currency} · {c.observed_at.isoformat()}" for c in cards)
-    return text or "Für die angefragten Anlagen fehlen Kursdaten.", sources, blocks
+    text = []
+    for card in cards:
+        quote = card.quote
+        freshness = "veraltet" if card.stale else "letzter verfügbarer Stand"
+        summary = (f"{quote.symbol} · {card.price:.12g} {quote.currency} ({quote.unit})\n"
+                   f"{card.observed_at.isoformat()} · {freshness} · {quote.source}")
+        if card.change:
+            summary += f"\nGegenüber {card.change.since.isoformat()}: {card.change.percent:+.2f} %."
+        text.append(summary)
+    return "\n\n".join(text) or "Für die angefragten Anlagen fehlen Kursdaten.", sources, blocks

@@ -56,7 +56,7 @@ def tool(path, id, action, body=None, status=200):
 
 
 if sys.argv[1] == "seed":
-    previous = session("general", "jarvis")
+    previous = session("auto", "jarvis")
     call("PATCH", previous, {"title":"Chat vor 0.3.2"})
     saved = wait(previous, send(previous, "Diese alte Nachricht bleibt erhalten."))
     assert saved["state"] == "done" and saved["body"], saved
@@ -170,7 +170,7 @@ elif sys.argv[1] == "fresh":
     call("PATCH",rich,{"mode":"knowledge"})
     call("GET",history,status=403)
     call("PATCH",rich,{"mode":"auto"})
-    call("POST","workflow/records/news",{"source":"RSS-Fixture","records":[
+    call("POST","workflow/records/news",{"source":"rss-fixture","records":[
         {"external_id":"article","observed_at":now.isoformat(),"payload":{"title":"Lokal importierter Artikel",
          "description":"<b>Belegte Zusammenfassung</b><script>verwerfen</script>","url":"https://example.invalid/artikel"}}
     ]},key=workflow,idempotency=True)

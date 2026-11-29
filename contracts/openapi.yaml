@@ -325,7 +325,24 @@ paths:
       summary: Nachrichten, Quellen und Anhänge lesen
       description: Erfordert das Admin- oder Chat-Token.
       responses:
-        '200': {description: Erfolgreich}
+        '200':
+          description: Nachrichten können gespeicherte Antwortkomponenten enthalten.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, role, body]
+                      properties:
+                        id: {type: string}
+                        role: {enum: [user, assistant]}
+                        body: {type: string}
+                        component_intro: {type: string}
+                        components: {type: array, maxItems: 16, items: {$ref: '#/components/schemas/RichComponent'}}
         '401': {$ref: '#/components/responses/Unauthorized'}
     patch:
       operationId: updateConversation
@@ -341,6 +358,32 @@ paths:
       responses:
         '200': {description: Erfolgreich}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /intelligence/chats/{chat_id}/messages/{message}/market-history:
+    get:
+      operationId: readConversationMarketHistory
+      summary: Historische Punkte einer gespeicherten Marktkarte lesen
+      parameters:
+        - {name: chat_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: message, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: component, in: query, required: true, schema: {type: integer, minimum: 0, maximum: 15}}
+        - {name: period, in: query, schema: {enum: [1w, 1m, 3m, 1y, max], default: 1m}}
+      responses:
+        '200':
+          description: Höchstens 240 gespeicherte Messpunkte mit optionaler Veränderung.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period, points, partial, sampled]
+                properties:
+                  period: {enum: [1w, 1m, 3m, 1y, max]}
+                  points: {type: array, maxItems: 240, items: {$ref: '#/components/schemas/ChartPoint'}}
+                  change: {$ref: '#/components/schemas/MarketChange'}
+                  partial: {type: boolean}
+                  sampled: {type: boolean}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {description: Die aktuelle Chat- oder Profilfreigabe erlaubt keine Marktdaten.}
+        '404': {description: Die gespeicherte Komponente hat keine Verlaufsreihe.}
   /intelligence/chats/{chat_id}/attachments/{name}:
     parameters:
       - {name: chat_id, in: path, required: true, schema: {type: string, format: uuid}}
@@ -456,6 +499,33 @@ components:
       type: http
       scheme: bearer
   schemas:
+    ChartPoint:
+      type: object
+      required: [value]
+      properties:
+        value: {type: number}
+        time: {type: [string, 'null'], format: date-time}
+        label: {type: string}
+    MarketChange:
+      type: [object, 'null']
+      required: [absolute, percent, since]
+      properties:
+        absolute: {type: number}
+        percent: {type: number}
+        since: {type: string, format: date-time}
+    RichComponent:
+      type: object
+      required: [type]
+      oneOf:
+        - {properties: {type: {const: notice}}, required: [text]}
+        - {properties: {type: {const: markdown}}, required: [text]}
+        - {properties: {type: {const: metric}}, required: [title, value]}
+        - {properties: {type: {const: table}}, required: [title, columns, rows]}
+        - {properties: {type: {const: status}}, required: [title, entity, state]}
+        - {properties: {type: {const: chart}}, required: [title, variant, points]}
+        - {properties: {type: {const: news}}, required: [title, source, observed_at]}
+        - {properties: {type: {const: agenda}}, required: [title, variant, items]}
+        - {properties: {type: {const: market}}, required: [title, quote, price, observed_at, stale]}
     IntegrationSettings:
       type: object
       properties:

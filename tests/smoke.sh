@@ -93,7 +93,7 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
     TRC_TEST_URL="$legacy_api" python3 tests/intelligence_smoke.py seed
     export TRC_TEST_UPGRADE_SEEDED=1
     stop
-    printf 'Release 0.3.1 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
+    printf 'Release 0.3.3 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
 fi
 
 start "$data"
