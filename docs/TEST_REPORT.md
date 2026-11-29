@@ -72,3 +72,11 @@ Die isolierte Abnahme prüft Kursdaten und getrennte Spot-/Tagesreihen in Postgr
 ## Home Assistant Assist 0.5.0
 
 Die Abnahme startet Home Assistant Core 2026.11 im offiziellen Container gegen ein isoliertes Add-on. Sie prüft den Config-Flow, die Chat-Token-Rolle, Antworten, Kontext nach Reload, getrennte Nutzerzuordnungen und die Aktionsgrenze. Das Upgrade-Fixture bewahrt Chats, Einstellungen, indexierte Dokumente und Workflow-Daten aus 0.4.0.
+
+## Chat- und Assist-Streaming 0.6.0
+
+Die Pipeline testet den vorherigen Add-on-Stand 0.5.0 und das Update mit demselben Datenvolumen. Sie prüft Einstellungen und bestehende Chatverläufe, gesicherte Dokumente, den n8n-Vertrag und die Wiederherstellung aus einer Sicherung. PostgreSQL, Qdrant, SQLite, die TRC-API, Chromium und der offizielle Core-Container 2026.11.0 sind reale Testkomponenten.
+
+Der reproduzierbare Ollama- und Home-Assistant-Datendienst liefert synthetische Testdaten. Die Tests prüfen frühe Deltas in Browser und Core, Deutsch-Anweisung und bereinigte Sprache, Kontext und Profile, direkte Berechnung, Anwesenheit, gespeicherte Börsenwerte und eine Kursfolgefrage, Rich Responses, Abbruch, Browser-Ingress, Ablehnung eines Workflow-Tokens am Ereignisstrom, simulierten Ollama- und TRC-Ausfall sowie eine einzige Lichtaktion bei wiederholter Bestätigung. Die Budgetfrage zu Stark Alpha nutzt ein ausdrücklich synthetisches Dokument. Die [Messung](PERFORMANCE.md) vergleicht den alten Statuspfad und den neuen Stream.
+
+Auf dem Fujitsu offen sind die reale Ollama-Inferenz, das vorhandene Stark-Alpha-Dokument, gesprochenes Deutsch mit dem installierten Whisper und Piper, frühe hörbare Ausgabe und Abbruch am verwendeten Assist-Gerät sowie CPU und RAM unter gleichzeitiger Last.

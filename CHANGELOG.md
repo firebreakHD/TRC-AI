@@ -1,5 +1,12 @@
 # Änderungsverlauf
 
+## 0.6.0
+
+- Ollama-Antworten im Webchat live anzeigen, kontrolliert abbrechen und fertige Antworten mit Quellen speichern.
+- Native Assist-Deltas ab Home Assistant Core 2026.11, deutsche Sprachaufbereitung und separate Einstellungen für kurze Antworten.
+- Eindeutige Zeit-, Datums- und Rechenfragen direkt beantworten. Kursfolgefragen nutzen verfügbare historische Daten desselben Instruments.
+- Monotone Zeitmessung für Routing, Datenabruf, RAG, Embeddings und Antwortausgabe in der bestehenden Administration.
+
 ## 0.5.0
 
 - Nativer Home-Assistant-Assist-Agent für TRC AI mit JARVIS, FRIDAY oder dem allgemeinen Profil.

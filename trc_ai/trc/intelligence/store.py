@@ -124,9 +124,10 @@ def message_components(value, message):
 def assistant_message(value, message):
     with connect() as conn:
         row = found(conn.execute("""
-            SELECT id, body, state FROM messages WHERE chat=? AND id=? AND role='assistant'
+            SELECT id, body, state, result FROM messages WHERE chat=? AND id=? AND role='assistant'
         """, (value, message)).fetchone())
-        return row
+        result = json.loads(row.pop("result"))
+        return {**row, "speech":result.get("speech", "")}
 
 
 def show(value, offset=0):
@@ -172,14 +173,15 @@ def detach(value, aid):
             raise Missing
 
 
-def begin(value, prompt, files, request_id):
+def begin(value, prompt, files, request_id, channel="chat", timezone="Europe/Berlin"):
     with connect(True) as conn:
         session = chat(conn, value)
-        previous = conn.execute("SELECT chat,body,seq FROM messages WHERE id=? AND role='user'", (request_id,)).fetchone()
+        previous = conn.execute("SELECT chat,body,seq,result FROM messages WHERE id=? AND role='user'", (request_id,)).fetchone()
         if previous:
-            if previous["chat"] != value or previous["body"] != prompt or set(files) != {
+            if (previous["chat"] != value or previous["body"] != prompt or
+                    json.loads(previous["result"]).get("channel", "chat") != channel or set(files) != {
                 item["id"] for item in attachments(conn,value,request_id)
-            }:
+            }):
                 raise Busy
             row = conn.execute("SELECT id FROM messages WHERE chat=? AND seq=?", (value, previous["seq"]+1)).fetchone()
             return row["id"], False
@@ -192,8 +194,8 @@ def begin(value, prompt, files, request_id):
         count = conn.execute("SELECT coalesce(max(seq),0) FROM messages WHERE chat=?", (value,)).fetchone()[0]
         if count >= 2000:
             raise Busy
-        conn.execute("INSERT INTO messages (id,chat,seq,role,body,created) VALUES (?,?,?,'user',?,?)",
-                     (request_id,value,count+1,prompt,now()))
+        conn.execute("INSERT INTO messages (id,chat,seq,role,body,created,result) VALUES (?,?,?,'user',?,?,?)",
+                     (request_id,value,count+1,prompt,now(),encode({"channel":channel,"timezone":timezone})))
         for aid in files:
             if not conn.execute("UPDATE attachments SET message=? WHERE id=? AND chat=? AND message IS NULL",
                                 (request_id,aid,value)).rowcount:
@@ -212,14 +214,16 @@ def generation(value, message, turns):
         session = chat(conn,value)
         row = found(conn.execute("SELECT seq FROM messages WHERE chat=? AND id=? AND role='assistant'", (value,message)).fetchone())
         rows = conn.execute("""
-            SELECT role,body,route,id FROM messages
+            SELECT role,body,route,id,result FROM messages
             WHERE chat=? AND seq<? AND state='done' ORDER BY seq DESC LIMIT ?
         """, (value,row["seq"],turns*2+1)).fetchall()
         files = conn.execute("""
             SELECT a.* FROM attachments a JOIN messages m ON m.id=a.message AND m.chat=a.chat
             WHERE a.chat=? AND m.seq<? ORDER BY m.seq DESC, a.id LIMIT 12
         """, (value,row["seq"])).fetchall()
-        return session, [dict(item) for item in reversed(rows)], [dict(item) for item in files]
+        settings = json.loads(rows[0]["result"])
+        context = [{key:row[key] for key in ("role","body","route","id")} for row in reversed(rows)]
+        return session, context, [dict(item) for item in files], settings
 
 
 def finish(value, message, state, body, route, result, prior="running"):
@@ -268,7 +272,9 @@ def save_config(name, body):
 
 def recent_routes():
     with connect() as conn:
-        return [dict(row) for row in conn.execute("""
-            SELECT route,state,created FROM messages WHERE role='assistant' AND route!=''
-            ORDER BY created DESC LIMIT 20
-        """)]
+        rows = conn.execute("""
+            SELECT route,state,created,result FROM messages WHERE role='assistant' AND state NOT IN ('running','acting')
+            ORDER BY created DESC, rowid DESC LIMIT 20
+        """)
+        return [{**{key:row[key] for key in ("route","state","created")},
+                 "timings":json.loads(row["result"]).get("timings", {})} for row in rows]

@@ -1,4 +1,5 @@
 """Native Assist conversation agent backed by TRC."""
+from contextlib import aclosing
 import hashlib
 import json
 import time
@@ -27,6 +28,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 class TrcConversation(conversation.ConversationEntity, conversation.AbstractConversationAgent):
     """Routes Assist text to the selected TRC profile."""
+
+    _attr_supports_streaming = True
 
     def __init__(self, entry):
         self.entry = entry
@@ -67,9 +70,12 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                     chat = UUID(former["chat"]).hex
                 except (AttributeError, KeyError, TypeError, ValueError):
                     pass
+            timezone = self.hass.config.time_zone
             if chat:
                 try:
-                    body = await runtime.client.reply(chat, text)
+                    async with aclosing(runtime.client.reply(chat,text,timezone)) as parts:
+                        async for part in parts:
+                            yield part
                 except TrcError as exc:
                     if exc.code != "missing":
                         raise
@@ -78,9 +84,11 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                 chat = await runtime.client.new_chat(self.entry.data[CONF_PROFILE], self.entry.data[CONF_MODE])
                 if key:
                     await self.save_session(key, chat, now)
-                return await runtime.client.reply(chat, text)
-            await self.save_session(key, chat, now)
-            return body
+                async with aclosing(runtime.client.reply(chat,text,timezone)) as parts:
+                    async for part in parts:
+                        yield part
+            elif key:
+                await self.save_session(key, chat, now)
 
     async def save_session(self, key, chat, now):
         runtime = self.entry.runtime_data
@@ -99,13 +107,24 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
             try:
                 key = self.session_key(user_input, chat_log.conversation_id)
                 prior = self.session_key(user_input, user_input.conversation_id)
-                answer = await self.answer(key, prior, text)
+                async def deltas():
+                    first = True
+                    async with aclosing(self.answer(key, prior, text)) as parts:
+                        async for part in parts:
+                            if first:
+                                yield {"role":"assistant"}
+                                first = False
+                            yield {"content":part}
+
+                answer = ""
+                async with aclosing(deltas()) as deltas_stream:
+                    async for content in chat_log.async_add_delta_content_stream(self.entity_id, deltas_stream):
+                        if isinstance(content, conversation.AssistantContent):
+                            answer += content.content or ""
+                if not answer:
+                    raise TrcError("no_answer")
+                reply.async_set_speech(answer)
             except (TrcError, OSError) as exc:
                 error = ERRORS.get(getattr(exc, "code", ""), "TRC AI ist gerade nicht erreichbar.")
                 reply.async_set_error(intent.IntentResponseErrorCode.UNKNOWN, error)
-            else:
-                chat_log.async_add_assistant_content_without_tools(
-                    conversation.AssistantContent(agent_id=self.entity_id, content=answer)
-                )
-                reply.async_set_speech(answer)
         return conversation.ConversationResult(response=reply, conversation_id=chat_log.conversation_id)

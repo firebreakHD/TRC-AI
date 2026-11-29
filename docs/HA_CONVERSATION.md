@@ -1,6 +1,6 @@
 # TRC AI mit Home Assistant Assist
 
-Voraussetzung für die Custom Integration ist Home Assistant Core 2026.11. Der HAOS-App-Store liefert das TRC-AI-Update für amd64 über den bestehenden Repository-Kanal.
+Voraussetzung für die Custom Integration ist Home Assistant Core 2026.11. Für das Update zuerst TRC-AI und anschließend die Conversation Custom Integration aktualisieren. Der HAOS-App-Store liefert das TRC-AI-Update für amd64 über den bestehenden Repository-Kanal.
 
 ## TRC-AI aktualisieren
 
@@ -9,7 +9,7 @@ Voraussetzung für die Custom Integration ist Home Assistant Core 2026.11. Der H
 3. Für eine Neuinstallation im App-Store bei Bedarf `https://github.com/firebreakHD/TRC-AI#codex/backend-integration` als Repository hinzufügen. Das Archiv `trc-ai-haos-amd64.zip` enthält alternativ den Quellordner `trc_ai` für eine lokale Installation.
 4. In der App-Konfiguration einen gültigen `chat_token` setzen oder den vorhandenen verwenden. Bei einer Änderung TRC-AI neu starten. Das Workflow-Token bleibt für n8n vorgesehen.
 
-Aktualisieren übernimmt das bestehende Add-on-Datenverzeichnis mit Chatverläufen, PostgreSQL, Qdrant, Dokumenten, Konfiguration und Tokens. Die Home-Assistant-Sitzung für den TRC-Webchat funktioniert wie in 0.4.0. Assist verwendet seinen Chat-Token für Serveranfragen.
+Aktualisieren übernimmt das bestehende Add-on-Datenverzeichnis mit Chatverläufen, PostgreSQL, Qdrant, Dokumenten, Konfiguration und Tokens. Die Home-Assistant-Sitzung für den TRC-Webchat funktioniert weiterhin per Ingress. Assist verwendet seinen Chat-Token für Serveranfragen.
 
 ## Custom Integration installieren
 
@@ -21,10 +21,12 @@ Aktualisieren übernimmt das bestehende Add-on-Datenverzeichnis mit Chatverläuf
 
 Konfiguration und Agentenauswahl liegen in Home Assistant. Eine Aktualisierung ersetzt nur den Integrationsordner und übernimmt den bestehenden Konfigurationseintrag. Assist ordnet identifizierbare Benutzer oder Geräte getrennt ihren TRC-Chats zu. Eine Folgefrage braucht die fortgesetzte Konversations-ID. Die Zuordnung wird bis zu 30 Tage gespeichert. Die Chats selbst bleiben in TRC. Das Entfernen der Custom Integration löscht ihre lokale Zuordnung.
 
-Assist gibt Text aus den von TRC freigegebenen Routen zurück. Bestätigungspflichtige Aktionen können im TRC-Webchat bestätigt werden. Rich-Response-Diagramme sind im Webchat sichtbar.
+Assist gibt kurze deutsche Antworten aus den von TRC freigegebenen Routen zurück. Bestätigungspflichtige Aktionen können im TRC-Webchat bestätigt werden. Rich Responses sind im Webchat sichtbar.
+
+Unter **Einstellungen → Sprachassistenten** die Sprache auf Deutsch setzen und die vorhandenen lokalen Whisper- und Piper-Entitäten auswählen. Die Stimme bleibt in der jeweiligen Assist-Pipeline konfiguriert. Eine zweite native Pipeline mit dem Home-Assistant-Agenten lässt sich bei einem TRC-Ausfall separat auswählen. Für frühe Audioausgabe müssen Piper, Core und der Wiedergabeclient Streaming unterstützen. [Sprachpipeline und Grenzen](VOICE_STREAMING.md)
 
 ## Prüfsummen
 
 `SHA256SUMS` und die Release-Dateien in dasselbe Verzeichnis legen und unter Linux `sha256sum -c SHA256SUMS` ausführen. Unter Windows kann die einzelne Datei mit `Get-FileHash -Algorithm SHA256 <Datei>` geprüft werden.
 
-[Release v0.5.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.5.0) · [HAOS-Upgrade](https://github.com/firebreakHD/TRC-AI/blob/v0.5.0/docs/UPGRADE.md)
+[Release v0.6.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.6.0) · [HAOS-Upgrade](https://github.com/firebreakHD/TRC-AI/blob/v0.6.0/docs/UPGRADE.md)

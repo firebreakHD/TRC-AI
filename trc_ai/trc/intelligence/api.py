@@ -8,12 +8,14 @@ from pathlib import Path
 import sqlite3
 import sys
 import tempfile
+from time import perf_counter
 from typing import Annotated, Literal
 from uuid import UUID
 
 import httpx
 import psycopg
 from fastapi import Query, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..rag.config import UPLOADS
@@ -21,7 +23,8 @@ from ..rag.extract import Rejected
 from ..rag.providers import Temporary
 from ..rag.store import Store, relative
 from ..rag.upload import QuotaReached, filename, publish
-from . import market, routing, store
+from . import market, routing, speech, store
+from .streaming import Generation, event
 from .components import COMPONENTS, History, Market, Period
 
 Mode = Literal["auto","general","knowledge","documents","market","home","hermes"]
@@ -49,6 +52,8 @@ class Message(Command):
     request_id: UUID
     text: str = Field(max_length=3000)
     attachments: list[UUID] = Field(default_factory=list,max_length=4)
+    channel: Literal["chat","voice"] = "chat"
+    timezone: str = Field(default="Europe/Berlin",max_length=64,pattern=r"^[A-Za-z0-9_+/-]+$")
 
 
 class RouteTest(Command):
@@ -95,7 +100,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         role = await operator(request)
         info = present(config()) if app.state.chat_ready else {"profiles":{},"modes":{}}
         return {**info,"role":role,"chat_available":app.state.chat_ready,
-                "auth_method":request.state.auth_method,"message_polling":True}
+                "auth_method":request.state.auth_method,"message_polling":True,"message_streaming":True}
 
     @app.get("/api/v1/admin/intelligence")
     async def admin_settings(request: Request):
@@ -144,7 +149,8 @@ def install(app, authorize, read_model, require_database, ApiError):
         result["modes"]=present(config())["modes"]
         for message in result["messages"]:
             if message["state"]=="running":
-                message["body"]=app.state.chat_partials.get(message["id"],"")
+                if (active := app.state.chat_streams.get(message["id"])):
+                    message["body"] = active.text
         return result
 
     @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}/market-history",response_model=History)
@@ -171,6 +177,37 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def assistant_message(request: Request, chat_id: UUID, message: UUID):
         await operator(request)
         return restricted(store.assistant_message,chat_id.hex,message.hex)
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}/events")
+    async def message_events(request: Request, chat_id: UUID, message: UUID):
+        await operator(request)
+        chat_key, message_key = chat_id.hex, message.hex
+        first = restricted(store.assistant_message, chat_key, message_key)
+
+        async def stream():
+            snapshot = None
+            row = first
+            while row["state"] == "running":
+                active = app.state.chat_streams.get(message_key)
+                if active is None:
+                    row = restricted(store.assistant_message, chat_key, message_key)
+                    break
+                changed = active.changed
+                current = (active.text, active.speech)
+                if current != snapshot:
+                    snapshot = current
+                    yield event("update", {"text":current[0], "speech":current[1]})
+                try:
+                    await asyncio.wait_for(changed.wait(), 6)
+                except TimeoutError:
+                    yield ": heartbeat\n\n"
+                if app.state.chat_streams.get(message_key) is not active:
+                    row = restricted(store.assistant_message, chat_key, message_key)
+                    break
+            yield event("done", row)
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"X-Accel-Buffering":"no","Cache-Control":"no-store"})
 
     @app.patch("/api/v1/intelligence/chats/{chat_id}")
     async def edit(request: Request,chat_id: UUID):
@@ -268,34 +305,81 @@ def install(app, authorize, read_model, require_database, ApiError):
         restricted(store.detach,chat_id.hex,attachment.hex)
         return {"removed":True}
 
-    async def generate(chat_id,message):
-        route=""
+    async def generate(chat_id, message, active):
+        value = active.policy
         try:
-            value=config()
-            session_data,context,files=restricted(store.generation,chat_id,message,value.turns)
-            profile=value.profiles[session_data["profile"]]
-            question=context[-1]["body"]
-            routes=routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
-            route="general" if routes[0]=="probe" else routes[0]
-            async with asyncio.timeout(value.timeout):
-                route,state,body,extra=await routing.answer_plan(routes,question,context,files,profile,value,
-                    app.state.knowledge_config,session_data["document"],lambda partial:app.state.chat_partials.__setitem__(message,partial))
-            if extra.get("components"):
-                extra["components"] = COMPONENTS.dump_python(COMPONENTS.validate_python(extra["components"]),mode="json")
-            restricted(store.finish,chat_id,message,state,body,route,extra)
-        except asyncio.CancelledError:
-            restricted(store.finish,chat_id,message,"cancelled","Antwort abgebrochen.",route,{})
-        except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
-                KeyError,IndexError,ValueError,TypeError,ApiError):
-            restricted(store.finish,chat_id,message,"failed","Diese Route ist zurzeit nicht verfügbar.",
-                       route,{"retryable":True})
-        finally:
-            app.state.chat_partials.pop(message,None)
+            started = perf_counter()
+            session_data,context,files,settings = restricted(store.generation,chat_id,message,value.turns)
+            active.measure("chat_storage", started)
+            profile = value.profiles[session_data["profile"]]
+            question = context[-1]["body"]
+            voice = settings.get("channel") == "voice"
+            started = perf_counter()
+            direct = None
+            if (value.fast_path and session_data["mode"] in {"auto","general"}
+                    and "general" in profile.tools and not files and not session_data["document"]
+                    and profile.preferred in {"auto","general"}):
+                direct = speech.fast_answer(question, settings.get("timezone", "Europe/Berlin"))
+            routes = ("fast",) if direct else routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
+            active.route = "general" if routes[0] == "probe" else routes[0]
+            active.measure("routing", started)
 
-    def start(chat_id,message):
-        task=asyncio.create_task(generate(chat_id,message))
-        app.state.chat_tasks[message]=task
-        task.add_done_callback(lambda _:app.state.chat_tasks.pop(message,None))
+            def progress(partial):
+                active.first("first_llm_text")
+                if not value.streaming:
+                    return
+                if voice:
+                    candidate = speech.prefix(partial, active.speech, value.speech_length)
+                    if candidate:
+                        active.first("first_spoken_sentence")
+                    active.speech = candidate
+                active.text = partial
+                active.notify()
+
+            if direct:
+                state, body, extra = "done", direct, {}
+            else:
+                async with asyncio.timeout(value.timeout):
+                    active.route,state,body,extra = await routing.answer_plan(
+                        routes,question,context,files,profile,value,app.state.knowledge_config,
+                        session_data["document"],progress,active,voice and value.speech_optimization)
+            blocks = COMPONENTS.validate_python(extra.get("components", []))
+            if blocks:
+                extra["components"] = COMPONENTS.dump_python(blocks,mode="json")
+            if voice and state == "done":
+                spoken = speech.bounded(speech.facts(body,blocks,question,active.route),value.speech_length)
+                # A speech prefix already sent to Assist cannot be revised.
+                extra["speech"] = spoken if spoken.startswith(active.speech) else active.speech
+                if extra["speech"]:
+                    active.first("first_spoken_sentence")
+            finish(chat_id,message,active,state,body,extra)
+        except asyncio.CancelledError:
+            finish(chat_id,message,active,"cancelled",active.text or "Antwort abgebrochen.",{})
+            raise
+        except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
+                KeyError,IndexError,ValueError,TypeError,ApiError) as exc:
+            reason = "Zeitlimit erreicht." if isinstance(exc, TimeoutError) else "Diese Route ist zurzeit nicht verfügbar."
+            finish(chat_id,message,active,"failed",active.text or reason,{"retryable":True,"error":reason})
+
+    def finish(chat_id, message, active, state, body, extra):
+        if active:
+            active.first("total")
+            if active.policy.diagnostics:
+                extra["timings"] = dict(active.timings)
+        return restricted(store.finish,chat_id,message,state,body,active.route if active else "",extra)
+
+    def start(chat_id,message,value):
+        active = Generation(value)
+        app.state.chat_streams[message] = active
+        task = asyncio.create_task(generate(chat_id,message,active))
+        app.state.chat_tasks[message] = task
+
+        def completed(_):
+            app.state.chat_tasks.pop(message,None)
+            app.state.chat_streams.pop(message,None)
+            active.notify()
+
+        task.add_done_callback(completed)
 
     @app.post("/api/v1/intelligence/chats/{chat_id}/messages",status_code=202)
     async def send(request: Request,chat_id: UUID):
@@ -307,9 +391,11 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(422,"chat_message","Text oder einen Anhang hinzufügen.")
         if app.state.chat_tasks:
             raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
-        message,created=restricted(store.begin,chat_id.hex,text or "Fasse diese Anhänge zusammen.",files,command.request_id.hex)
+        value = config()
+        message,created=restricted(store.begin,chat_id.hex,text or "Fasse diese Anhänge zusammen.",files,
+                                   command.request_id.hex,command.channel,command.timezone)
         if created:
-            start(chat_id.hex,message)
+            start(chat_id.hex,message,value)
         return {"id":message}
 
     @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/retry",status_code=202)
@@ -317,14 +403,17 @@ def install(app, authorize, read_model, require_database, ApiError):
         await operator(request)
         if app.state.chat_tasks:
             raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
+        value = config()
         restricted(store.retry,chat_id.hex,message.hex)
-        start(chat_id.hex,message.hex)
+        start(chat_id.hex,message.hex,value)
         return {"id":message.hex}
 
     @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/cancel")
     async def cancel(request: Request,chat_id: UUID,message: UUID):
         await operator(request)
-        stopped=restricted(store.finish,chat_id.hex,message.hex,"cancelled","Antwort abgebrochen.","",{})
+        active = app.state.chat_streams.get(message.hex)
+        stopped = finish(chat_id.hex,message.hex,active,"cancelled",
+                         (active.text if active else "") or "Antwort abgebrochen.",{})
         if stopped and (task:=app.state.chat_tasks.get(message.hex)):
             task.cancel()
         return {"cancelled":stopped}

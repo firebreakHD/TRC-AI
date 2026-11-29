@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=0.5.0">
-  <script src="./ui/app.js?v=0.5.0" defer></script>
-  <script src="./ui/components.js?v=0.5.0" defer></script>
-  <script src="./ui/intelligence.js?v=0.5.0" defer></script>
+  <link rel="stylesheet" href="./ui/style.css?v=0.6.0">
+  <script src="./ui/app.js?v=0.6.0" defer></script>
+  <script src="./ui/components.js?v=0.6.0" defer></script>
+  <script src="./ui/intelligence.js?v=0.6.0" defer></script>
 </head>
 <body>
   <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -127,6 +127,15 @@
         <form id="routing-form">
           <label>Kontext-Nachrichtenpaare <input id="routing-turns" type="number" min="1" max="20" required></label>
           <label>Maximale Anfragezeit (Sekunden) <input id="routing-timeout" type="number" min="3" max="45" required></label>
+          <fieldset>
+            <legend>Antwort und Sprache</legend>
+            <label><input id="routing-streaming" type="checkbox"> Antwortteile während der Generierung anzeigen und an Assist weitergeben</label>
+            <label><input id="routing-speech_optimization" type="checkbox"> Ollama für kurze, natürliche deutsche Sprachantworten anweisen</label>
+            <label><input id="routing-fast_path" type="checkbox"> Eindeutige Zeit-, Datums- und Rechenfragen direkt beantworten</label>
+            <label>Sprachantwort, maximal so viele Zeichen <input id="routing-speech-length" type="number" min="100" max="1600" required></label>
+            <label>Ollama-Modell nach der Antwort so viele Sekunden im RAM halten, 0 entlädt sofort <input id="routing-keep-alive" type="number" min="0" max="300" required></label>
+            <label><input id="routing-diagnostics" type="checkbox"> Antwortzeiten für neue Chat- und Assist-Anfragen erfassen</label>
+          </fieldset>
           <label>Home Assistant-Entitäten, je Zeile Alias = Entität<textarea id="routing-entities" rows="4"></textarea></label>
           <label>Schaltfreigaben für Licht, eine Entität je Zeile<textarea id="routing-actions" rows="3"></textarea></label>
           <label>Freigegebener n8n-Bericht-Webhook <input id="routing-webhook" placeholder="/webhook/…"></label>
@@ -147,7 +156,9 @@
           <button>Testen</button>
           <p id="route-test-result" role="status"></p>
         </form>
-        <h2>Letzte Routingergebnisse</h2><ul id="routing-recent"></ul>
+        <h2>Letzte Routingergebnisse</h2>
+        <p>Spracherkennung und tatsächlicher Wiedergabebeginn sind in TRC nicht verfügbar. CPU-Last und RAM stehen in der Systemübersicht.</p>
+        <ul id="routing-recent"></ul>
       </section>
       <section id="uebersicht" data-admin aria-labelledby="overview-title">
         <h1 class="visually-hidden" id="overview-title">Systemübersicht</h1>

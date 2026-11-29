@@ -122,6 +122,8 @@ class Market(Block):
     attribution: Annotated[str, Field(max_length=300)] = ""
     change: Change | None = None
     history: Series | None = None
+    period: Period | None = None
+    period_partial: bool = False
 
 
 class History(Block):

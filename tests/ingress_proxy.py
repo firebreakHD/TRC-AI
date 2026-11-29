@@ -49,7 +49,14 @@ class Ingress(BaseHTTPRequestHandler):
                 if value := response.getheader(name):
                     self.send_header(name, value)
             self.end_headers()
-            self.wfile.write(response.read())
+            if response.headers.get_content_type() == "text/event-stream":
+                for line in response:
+                    self.wfile.write(line)
+                    self.wfile.flush()
+            else:
+                self.wfile.write(response.read())
+        except (BrokenPipeError, ConnectionResetError):
+            pass
         finally:
             upstream.close()
 

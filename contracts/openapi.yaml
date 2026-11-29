@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TRC-AI Backend API
-  version: 0.5.0
+  version: 0.6.0
   description: Vertrag für Hintergrundimporte, Statusabfragen und administrative Netzwerkeinstellungen.
 servers:
   - url: /api/v1

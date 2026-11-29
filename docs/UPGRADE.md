@@ -1,4 +1,4 @@
-# Upgrade auf 0.5.0
+# Upgrade auf 0.6.0
 
 1. Eine HAOS-Sicherung der laufenden App anlegen und die bestehende Repository-Adresse notieren.
 2. Für ein direktes Store-Update dieselbe Repository-Adresse und denselben Branch-Kanal behalten. Ein anderer Repository-Eintrag ergibt eine andere App-ID.
@@ -13,3 +13,5 @@ Ist die alte App mitsamt Daten entfernt worden, kann eine passende Sicherung vor
 0.4.0 ergänzt zwei PostgreSQL-Indizes für Marktserien. Die Chat-Datenbank verwendet weiterhin dasselbe Schema. Neue Antworten können optionale Komponenten enthalten. Für ein Downgrade das Backup von vor dem Update wiederherstellen.
 
 0.5.0 verwendet dieselben Datenbank- und Chat-Schemata wie 0.4.0. Der Assist-Agent wird separat in Home Assistant eingerichtet. [Installationsanleitung](HA_CONVERSATION.md)
+
+0.6.0 verwendet das bestehende Chat- und PostgreSQL-Schema. Zuerst die App über den bestehenden Store-Kanal aktualisieren. Anschließend die Dateien der bestehenden Custom Integration ersetzen und Core neu starten. Die Sitzungseinstellungen, Profile, Tokens und Zuordnungen bleiben im vorhandenen HA-Konfigurationsspeicher. [Assist-Update](HA_CONVERSATION.md)

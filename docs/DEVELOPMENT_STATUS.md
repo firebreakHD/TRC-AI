@@ -19,3 +19,5 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 0.4.0 speichert und rendert strukturierte Antworten. Nächster Vor-Ort-Test sind vorhandene Kursfeeds, freigegebene Sensoren und tatsächlich aufgezeichnete Home-Assistant-Historie.
 
 0.5.0 bietet einen optionalen nativen Assist-Agenten. Nächster Vor-Ort-Test ist eine Unterhaltung über die laufende HAOS-Installation und die vorhandene Sprachpipeline.
+
+0.6.0 ergänzt Ollama-Streaming im Chat, native Assist-Deltas und deutsche Sprachaufbereitung. Nächster Vor-Ort-Test ist der Zeitpunkt der ersten hörbaren Antwort mit den installierten Whisper- und Piper-Diensten auf dem Fujitsu.

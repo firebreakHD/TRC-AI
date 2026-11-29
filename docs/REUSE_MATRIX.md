@@ -11,3 +11,5 @@
 | Dokumentbibliotheken | Docling Slim MIT, pdfplumber MIT, Python-Docx MIT, OpenPyXL MIT, Tesseract Apache-2.0, Poppler GPL | Upstream-Distributionen mit Versions- und Hashbindung der Python-Pakete. | Upstream-Lizenzen gelten. Parser und OCR im amd64-Container ausgeführt. |
 
 Die Integration übernimmt ausschließlich Projektcode und die vom Nutzer freigegebene eigenständige Referenz.
+
+Für 0.6.0 sind die Quellpfade und Revisionen der Voice-Incubator-Referenzen sowie die verwendeten Home-Assistant-Schnittstellen in [Voice Incubator und TRC-AI](VOICE_STREAMING.md) dokumentiert. Die Verwendung der öffentlichen Core-Schnittstellen wird durch den Core-Integrationstest geprüft.

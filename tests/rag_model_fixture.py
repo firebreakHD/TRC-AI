@@ -16,7 +16,11 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        if self.path == "/api/states/light.fixture":
+        if self.path == "/test/light-actions":
+            data = {"count":getattr(self.server, "light_actions", 0)}
+        elif self.path == "/api/states/person.fixture":
+            data = {"entity_id":"person.fixture","state":"home"}
+        elif self.path == "/api/states/light.fixture":
             data = {"entity_id": "light.fixture", "state": getattr(self.server, "light", "off"),
                     "last_updated": "2026-11-27T18:00:00Z"}
         elif self.path == "/api/states/sensor.temperature_fixture":
@@ -39,6 +43,27 @@ class Handler(BaseHTTPRequestHandler):
         content = data["messages"][-1]["content"]
         if "LANGSAMTEST" in content:
             time.sleep(15)
+        if "OLLAMAFEHLERTEST" in content:
+            self.send_error(503)
+            return
+        if "STREAMTEST" in content:
+            system = data["messages"][0]["content"]
+            assert data["keep_alive"] == 60 or data["keep_alive"] == "1m"
+            if "VOICE" in content:
+                assert "natürlichem Deutsch" in system and ("JARVIS" in system or "FRIDAY" in system)
+            chunks = ["Der erste Satz steht bereits fest und ist lang genug für den Test. Ein ", "zweiter Satz folgt [1]."]
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.end_headers()
+            try:
+                for chunk in chunks:
+                    self.wfile.write(json.dumps({"message":{"content":chunk},"done":False}).encode()+b"\n")
+                    self.wfile.flush()
+                    time.sleep(1.2)
+                self.wfile.write(b'{"done":true}\n')
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            return
         answer = "Synthetische Antwort."
         if content.startswith('{"frage":'):
             prompt = json.loads(content)
@@ -71,6 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.path == "/api/services/light/turn_on" and data == {"entity_id":"light.fixture"}:
             self.server.light = "on"
+            self.server.light_actions = getattr(self.server, "light_actions", 0) + 1
             result = []
         elif self.path == "/webhook/fixture" and data == {"request":"daily-report"}:
             result = {"accepted": True}

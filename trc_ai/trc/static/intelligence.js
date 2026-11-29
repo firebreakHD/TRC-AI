@@ -4,13 +4,13 @@
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
     ha_action: "Licht schalten", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
-  const routeLabel = route => route === "combined" ? "Mehrere Quellen" : tools[route] || route;
+  const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort" })[route] || tools[route] || route;
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
   const scroll = byId("chat-scroll");
   const notice = byId("chat-notice");
   const input = byId("chat-input");
-  let identity, selected, detail, pollTimer, files = [], requestID = "", sending = false;
+  let identity, selected, detail, detailStream, files = [], requestID = "", sending = false;
   let historySequence = 0, detailSequence = 0, historyOffset = 0, older = [], settingsDraft;
   let currentPage = "chat";
   let renderingSignature = "";
@@ -193,7 +193,7 @@
   byId("history-more").addEventListener("click", () => refreshHistory(true));
 
   function resetChat() {
-    clearTimeout(pollTimer);
+    detailStream?.abort();
     detailSequence++;
     selected = null;
     detail = null;
@@ -395,7 +395,7 @@
       route.textContent = routeLabel(row.route);
       footer.append(route);
     }
-    if (status[row.state]) footer.append(document.createTextNode(status[row.state]));
+    if (status[row.state]) footer.append(document.createTextNode(row.error || status[row.state]));
     if (row.state === "done" && row.role === "assistant") footer.append(button("Kopieren", async () => {
       try { await navigator.clipboard.writeText(row.body); }
       catch { notice.textContent = "Kopieren ist über diese Verbindung nicht verfügbar."; }
@@ -454,18 +454,67 @@
     renderDrafts();
   }
 
-  async function refreshDetail() {
-    clearTimeout(pollTimer);
+  async function watchAnswer(chat, message, controller) {
+    const path = base + "/" + chat + "/messages/" + message.id + "/events";
+    const signal = AbortSignal.any([controller.signal,session.signal,AbortSignal.timeout(55000)]);
+    try {
+      const response = await fetch(new URL("./api/v1/" + path, document.baseURI), {
+        headers:{ ...uiHeaders(), Accept:"text/event-stream" }, signal,
+      });
+      if (!response.ok || !response.body || !response.headers.get("Content-Type")?.startsWith("text/event-stream")) {
+        throw new Error("Der Antwortstream ist nicht erreichbar.");
+      }
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let pending = "";
+      try {
+        for (;;) {
+          const {value, done} = await reader.read();
+          if (signal.aborted || detailStream !== controller) return;
+          if (done) throw new Error("Die Verbindung zur laufenden Antwort wurde unterbrochen.");
+          pending += value;
+          let boundary;
+          while ((boundary = pending.indexOf("\n\n")) !== -1) {
+            const [event,data] = pending.slice(0,boundary).split("\n");
+            pending = pending.slice(boundary+2);
+            if (event === "event: done") {
+              void refreshDetail();
+              return;
+            }
+            if (event === "event: update" && data?.startsWith("data: ")) {
+              const {text} = JSON.parse(data.slice(6));
+              if (typeof text === "string" && message.body !== text) {
+                message.body = text;
+                render();
+              }
+            }
+          }
+          if (pending.length > 200000) throw new Error("Der Antwortstream ist ungültig.");
+        }
+      } finally {
+        void reader.cancel().catch(() => {});
+      }
+    } catch (error) {
+      if (!controller.signal.aborted && !session.signal.aborted) {
+        reportError(error);
+        void refreshDetail(false);
+      }
+    }
+  }
+
+  async function refreshDetail(watch = true) {
+    detailStream?.abort();
     if (!selected || !identity || currentPage !== "chat") return;
     const id = selected, turn = ++detailSequence;
     try {
       const value = await api(base + "/" + id);
-      if (turn !== detailSequence || id !== selected) return;
+      if (turn !== detailSequence || id !== selected || currentPage !== "chat") return;
       detail = value;
       selections(identity.profiles,detail.chat);
       render();
-      if (detail.messages.some(row => ["running","acting"].includes(row.state))) {
-        pollTimer = setTimeout(refreshDetail,520);
+      const active = detail.messages.at(-1);
+      if (watch && active?.state === "running") {
+        detailStream = new AbortController();
+        void watchAnswer(id,active,detailStream);
       }
     } catch (error) { reportError(error); }
   }
@@ -602,7 +651,8 @@
         entry.progress = entry.kind === "private" ? "Gelesen" : "Zur Indexierung vorgemerkt";
       }
       requestID ||= freshRequestID();
-      await api(base+"/"+id+"/messages",jsonBody("POST",{request_id:requestID,text,attachments:files.map(entry=>entry.saved.id)}));
+      await api(base+"/"+id+"/messages",jsonBody("POST",{request_id:requestID,text,attachments:files.map(entry=>entry.saved.id),
+        timezone:Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin"}));
       input.value = "";
       input.rows = 2;
       requestID = "";
@@ -656,6 +706,11 @@
     event.target.dataset.active=next;
   });
 
+  const toggles = ["streaming","speech_optimization","fast_path","diagnostics"];
+  const timingLabels = { routing:"Routing", chat_storage:"Chat-Speicher", data_query:"Datenabfrage",
+    rag:"RAG", embedding:"Embedding", first_llm_text:"Erster Modelltext",
+    first_spoken_sentence:"Erster Sprechsatz", total:"Gesamt" };
+
   async function loadAdmin() {
     try {
       const data = await api("admin/intelligence");
@@ -663,6 +718,9 @@
       settingsDraft=data.policy;
       byId("routing-turns").value=data.policy.turns;
       byId("routing-timeout").value=data.policy.timeout;
+      byId("routing-speech-length").value=data.policy.speech_length;
+      byId("routing-keep-alive").value=data.policy.ollama_keep_alive;
+      for (const key of toggles) byId("routing-"+key).checked=data.policy[key];
       byId("routing-entities").value=Object.entries(data.policy.entities).map(([a,e])=>a+" = "+e).join("\n");
       byId("routing-actions").value=data.policy.actions.join("\n");
       byId("routing-webhook").value=data.policy.automation_path;
@@ -672,7 +730,10 @@
       byId("route-availability").textContent=Object.entries(data.modes).map(([id,on])=>modes[id]+(on?" ✓":" · aus")).join(" · ");
       byId("routing-recent").replaceChildren(...data.recent.map(row=>{
         const li=document.createElement("li");
-        li.textContent=routeLabel(row.route)+" · "+row.state+" · "+new Date(row.created).toLocaleString("de-AT");
+        li.textContent=[routeLabel(row.route) || "Anfrage",status[row.state] || row.state,
+          new Date(row.created).toLocaleString("de-AT"),
+          ...Object.entries(timingLabels).filter(([key])=>key in row.timings)
+            .map(([key,label])=>label+" "+bytes.format(row.timings[key])+" ms")].join(" · ");
         return li;
       }));
     } catch (error) { byId("routing-message").textContent=error.message; }
@@ -684,6 +745,9 @@
       applyProfileDraft();
       settingsDraft.turns=Number(byId("routing-turns").value);
       settingsDraft.timeout=Number(byId("routing-timeout").value);
+      settingsDraft.speech_length=Number(byId("routing-speech-length").value);
+      settingsDraft.ollama_keep_alive=Number(byId("routing-keep-alive").value);
+      for (const key of toggles) settingsDraft[key]=byId("routing-"+key).checked;
       settingsDraft.entities=Object.fromEntries(byId("routing-entities").value.split("\n").filter(line=>line.trim()).map(line=>{
         const parts=line.split("=");
         if (parts.length!==2) throw new Error("Entitäten als Alias = Entität eintragen.");
@@ -744,7 +808,7 @@
       }
       updateTitle();
       if (page==="chat") void refreshDetail();
-      else clearTimeout(pollTimer);
+      else detailStream?.abort();
       if (page==="routing" && identity?.role==="admin") void loadAdmin();
     }
   };

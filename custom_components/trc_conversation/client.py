@@ -1,5 +1,6 @@
 """Bounded client for the TRC Chat API."""
 import asyncio
+from contextlib import suppress
 import json
 import re
 from urllib.parse import urlsplit
@@ -84,33 +85,67 @@ class TrcClient:
         if data.get("role") != "chat":
             raise TrcError("invalid_auth")
         profiles = data.get("profiles")
-        if (data.get("chat_available") is not True or data.get("message_polling") is not True
+        if (data.get("chat_available") is not True or data.get("message_streaming") is not True
                 or not isinstance(profiles, dict) or profile not in profiles):
             raise TrcError("cannot_connect")
 
     async def new_chat(self, profile, mode):
         return identifier(await self.request("POST", "chats", {"profile": profile, "mode": mode}))
 
-    async def reply(self, chat, text):
+    async def reply(self, chat, text, timezone):
         base = f"chats/{chat}/messages"
-        answer = identifier(await self.request("POST", base, {"request_id": uuid4().hex, "text": text}))
+        answer = identifier(await self.request("POST", base, {
+            "request_id":uuid4().hex, "text":text, "channel":"voice", "timezone":timezone,
+        }))
+        path = f"{base}/{answer}"
+        previous = ""
+        terminal = False
         try:
-            async with asyncio.timeout(50):
-                while True:
-                    try:
-                        row = await self.request("GET", f"{base}/{answer}")
-                    except TrcError as exc:
-                        if exc.code == "missing":
-                            raise TrcError("no_answer") from None
-                        raise
-                    state, body = row.get("state"), row.get("body")
-                    if state == "running":
-                        await asyncio.sleep(.5)
-                        continue
-                    if state == "confirmation":
-                        return "Diese Aktion muss im TRC-Chat bestätigt werden."
-                    if state == "done" and isinstance(body, str) and body.strip():
-                        return body[:16000]
+            async with self.session.get(
+                self.url + "/api/v1/intelligence/" + path + "/events",
+                headers={**self.headers,"Accept":"text/event-stream"}, allow_redirects=False,
+                timeout=aiohttp.ClientTimeout(total=50, sock_read=15),
+            ) as response:
+                if response.status in (401, 403):
+                    raise TrcError("invalid_auth")
+                if response.status != 200 or response.content_type != "text/event-stream":
                     raise TrcError("no_answer")
+                event = ""
+                async for raw in response.content:
+                    if len(raw) > MAX_RESPONSE:
+                        raise TrcError("invalid_response")
+                    if raw.startswith(b"event: "):
+                        event = raw[7:].strip().decode("ascii")
+                    if event not in {"update","done"} or not raw.startswith(b"data: "):
+                        continue
+                    row = json.loads(raw[6:])
+                    if not isinstance(row, dict):
+                        raise TrcError("invalid_response")
+                    spoken = row.get("speech", "")
+                    if event == "done":
+                        terminal = True
+                        if row.get("state") == "confirmation":
+                            spoken = "Diese Aktion muss im TRC-Chat bestätigt werden."
+                        elif row.get("state") != "done" or not spoken:
+                            raise TrcError("no_answer")
+                    if not isinstance(spoken, str) or len(spoken) > 16000 or not spoken.startswith(previous):
+                        raise TrcError("invalid_response")
+                    if len(spoken) > len(previous):
+                        yield spoken[len(previous):]
+                        previous = spoken
+                    if terminal:
+                        return
+                raise TrcError("no_answer")
         except TimeoutError as exc:
             raise TrcError("timeout") from exc
+        except aiohttp.ClientError as exc:
+            raise TrcError("cannot_connect") from exc
+        except (ValueError, RecursionError) as exc:
+            raise TrcError("invalid_response") from exc
+        finally:
+            if not terminal:
+                # The accepted request is already identified. Never replay it on
+                # a stream failure or attempt to confirm a pending action.
+                with suppress(TrcError, TimeoutError):
+                    async with asyncio.timeout(2):
+                        await self.request("POST", path + "/cancel")

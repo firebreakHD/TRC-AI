@@ -219,7 +219,9 @@ const chatComponents = (() => {
     timeline.append(node("p",heading,"rich-muted"), controls, region);
     controls.append(...choices);
     body.append(timeline);
-    pendingPlots.set(timeline,() => void draw("1m",choices[1]));
+    const initial = periods.findIndex(([id]) => id === data.period);
+    const defaultIndex = initial >= 0 ? initial : 1;
+    pendingPlots.set(timeline,() => void draw(periods[defaultIndex][0],choices[defaultIndex]));
     visiblePlots.observe(timeline);
     return body;
   }

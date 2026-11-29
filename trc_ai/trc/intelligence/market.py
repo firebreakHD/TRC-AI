@@ -71,7 +71,7 @@ def read_history(series, anchor, period):
                    sampled=bool(rows and rows[0]["total"] > len(rows)))
 
 
-def read_market(symbols):
+def read_market(symbols, period=None):
     if not symbols:
         return "Für welches Symbol möchtest du den gespeicherten Kurs sehen?", [], []
     cards, missing, sources = [], [], []
@@ -119,6 +119,13 @@ def read_market(symbols):
             if earlier:
                 sources.append({"title":series.source,"location":earlier["observed_at"].isoformat(),
                                 "excerpt":f"{symbol} | {earlier['price']} {series.currency} | Vergleichsbasis"})
+    if period:
+        selected = []
+        for card in cards:
+            facts = read_history(card.history, card.observed_at, period) if card.history else None
+            selected.append(card.model_copy(update={"period":period, "change":facts.change if facts else None,
+                                                     "period_partial":bool(facts and facts.partial)}))
+        cards = selected
     blocks = [*cards,*missing]
     if len(cards) > 1:
         blocks.insert(0,Table(title="Anlagen im Vergleich",columns=["Anlage","Kurs","Währung","Einheit","Δ %","Vergleichsbasis"],
@@ -132,6 +139,10 @@ def read_market(symbols):
         freshness = "veraltet" if card.stale else "letzter verfügbarer Stand"
         summary = (f"{quote.symbol} · {card.price:.12g} {quote.currency} ({quote.unit})\n"
                    f"{card.observed_at.isoformat()} · {freshness} · {quote.source}")
+        if card.period and not card.change:
+            summary += "\nFür den abgefragten Zeitraum fehlen vergleichbare Kurspunkte."
+        if card.period_partial and card.change:
+            summary += "\nDer abgefragte Zeitraum ist nur teilweise abgedeckt."
         if card.change:
             summary += f"\nGegenüber {card.change.since.isoformat()}: {card.change.percent:+.2f} %."
         text.append(summary)

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.5.0}
+image=${1:-trc-ai:0.6.0}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
@@ -78,7 +78,7 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
     curl -fsS -X PUT "$legacy_api/api/v1/admin/network/services/ollama" \
          -H "Authorization: Bearer $TRC_TEST_ADMIN" -H "Content-Type: application/json" \
          --data '{"enabled":true,"internal_url":"http://127.0.0.1:11435"}' >/dev/null
-    printf '# Bestehender Beleg\n\nALTBELEG bleibt nach dem Upgrade abrufbar. NVIDIA ist im internen Beobachtungsbericht erfasst.\n' |         curl -fsS -X PUT "$legacy_api/api/v1/knowledge/documents/altbeleg.md" \
+    printf '# Bestehender Beleg\n\nALTBELEG bleibt nach dem Upgrade abrufbar. NVIDIA ist im internen Beobachtungsbericht erfasst.\n\nDas Budget für das Projekt Stark Alpha beträgt viertausendfünfhundert Euro.\n' |         curl -fsS -X PUT "$legacy_api/api/v1/knowledge/documents/altbeleg.md" \
              -H "Authorization: Bearer $TRC_TEST_ADMIN" -H "Content-Type: application/octet-stream" \
              --data-binary @- >/dev/null
     migrated_source=0
@@ -92,12 +92,13 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
     done
     test "$migrated_source" = 1
     TRC_TEST_URL="$legacy_api" python3 tests/intelligence_smoke.py seed
+    TRC_TEST_URL="$legacy_api" python3 tests/intelligence_smoke.py benchmark-old
     curl -fsS -X PUT "$legacy_api/api/v1/admin/preferences" \
         -H "Authorization: Bearer $TRC_TEST_ADMIN" -H "Content-Type: application/json" \
         --data '{"refresh_seconds":29}' >/dev/null
     export TRC_TEST_UPGRADE_SEEDED=1
     stop
-    printf 'Release 0.4.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
+    printf 'Release 0.5.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
 fi
 
 start "$data"
@@ -113,6 +114,8 @@ docker exec -i "$instance" python - /tmp/trc-fake-documents < tests/rag_fixtures
 docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"
 python3 tests/rag_smoke.py fresh "$fixture/trc-fake-documents"
 python3 tests/intelligence_smoke.py fresh
+python3 tests/intelligence_smoke.py benchmark-new
+docker exec "$instance" python -c 'import json, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:11435/test/light-actions")) == {"count": 1}'
 if [[ "${TRC_TEST_ASSIST:-0}" = 1 ]]; then
     docker volume create "$assist_data" >/dev/null
     docker run --rm --network host --entrypoint python3 \
