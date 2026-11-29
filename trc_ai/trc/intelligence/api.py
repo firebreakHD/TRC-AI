@@ -348,7 +348,9 @@ def install(app, authorize, read_model, require_database, ApiError):
                     if (value.fast_path and routing.enabled("home-assistant") and "home" in profile.tools
                             and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action"}
                             and not files and not session_data["document"]):
-                        hinted = routes[0] in {"home","ha_action"}
+                        hinted = routes[0] in {"home","ha_action"} or routing.has(
+                            question,r"^(?:schalt|dimm|entriegel|verriegel|öffn|schließ|aktivier)\w*\b"
+                        )
                         if restricted(store.reserve_home,chat_id,message):
                             planned_route = active.route
                             active.route = "ha_native"

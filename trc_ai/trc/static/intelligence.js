@@ -685,7 +685,7 @@
     const id = byId("routing-profile").value;
     if (!settingsDraft?.profiles[id]) return;
     const profile = settingsDraft.profiles[id];
-    for (const field of ["name","description","instruction","model","language","voice"]) {
+    for (const field of ["name","description","instruction","model","language"]) {
       profile[field] = byId("profile-"+field).value;
     }
     profile.tools = [...byId("profile-tools").querySelectorAll("input:checked")].map(input => input.value);
@@ -694,7 +694,7 @@
   function loadProfile(id) {
     byId("routing-profile").value = id;
     const profile = settingsDraft.profiles[id];
-    for (const field of ["name","description","instruction","model","language","voice"]) {
+    for (const field of ["name","description","instruction","model","language"]) {
       byId("profile-"+field).value = profile[field];
     }
     byId("profile-tools").replaceChildren(...Object.entries(tools).filter(([key])=>key!=="auto").map(([key,label])=>{

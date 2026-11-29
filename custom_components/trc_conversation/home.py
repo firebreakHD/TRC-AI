@@ -390,4 +390,3 @@ class HomeView(http.HomeAssistantView):
         if not isinstance(data,dict):
             return self.json_message("Ungültige Anfrage.",400)
         return self.json(await self.gateway.process(request[http.KEY_HASS_USER],data))
-
