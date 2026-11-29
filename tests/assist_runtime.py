@@ -54,6 +54,8 @@ async def main():
         assert await agent.answer(other_key, None, "KONTEXTTEST") == "Synthetische Antwort."
         _, speech = await ask("Schalte das Wohnzimmerlicht aus.")
         assert speech == "Diese Aktion muss im TRC-Chat bestätigt werden.", speech
+        _, speech = await ask("Ist das Wohnzimmerlicht an?")
+        assert "Ein" in speech, speech
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
         assert conversation.async_get_agent(hass, agent_id) is None

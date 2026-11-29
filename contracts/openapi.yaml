@@ -358,6 +358,27 @@ paths:
       responses:
         '200': {description: Erfolgreich}
         '401': {$ref: '#/components/responses/Unauthorized'}
+  /intelligence/chats/{chat_id}/messages/{message}:
+    get:
+      operationId: getConversationAssistantMessage
+      summary: Eine Assistentenantwort für Home Assistant Assist abrufen
+      parameters:
+        - {name: chat_id, in: path, required: true, schema: {type: string, format: uuid}}
+        - {name: message, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Gespeicherter Antworttext und Auftragszustand
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, body, state]
+                properties:
+                  id: {type: string}
+                  body: {type: string}
+                  state: {type: string}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {description: Keine Assistentennachricht mit dieser ID im angegebenen Chat.}
   /intelligence/chats/{chat_id}/messages/{message}/market-history:
     get:
       operationId: readConversationMarketHistory

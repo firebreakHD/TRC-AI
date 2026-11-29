@@ -61,7 +61,7 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
         async with runtime.lock:
             now = int(time.time())
             chat = None
-            former = runtime.sessions.get(key) or runtime.sessions.get(prior_key) if key else None
+            former = (runtime.sessions.get(key) or runtime.sessions.get(prior_key)) if key else None
             if isinstance(former, dict) and type(former.get("time")) is int and now - former["time"] < RETENTION:
                 try:
                     chat = UUID(former["chat"]).hex
