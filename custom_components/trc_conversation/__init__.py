@@ -9,6 +9,7 @@ from homeassistant.helpers.storage import Store
 
 from .client import TrcClient, TrcError
 from .const import CONF_PROFILE, DOMAIN
+from .home import HomeGateway, HomeView
 
 PLATFORMS = (Platform.CONVERSATION,)
 
@@ -25,6 +26,13 @@ def link_store(hass, entry):
     return Store(hass, 1, f"{DOMAIN}.{entry.entry_id}", private=True, atomic_writes=True)
 
 
+async def async_setup(hass, config):
+    gateway = HomeGateway(hass)
+    hass.data[DOMAIN] = gateway
+    hass.http.register_view(HomeView(gateway))
+    return True
+
+
 async def async_setup_entry(hass, entry):
     try:
         client = TrcClient(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_API_KEY])
@@ -38,11 +46,15 @@ async def async_setup_entry(hass, entry):
     sessions = await links.async_load()
     entry.runtime_data = Runtime(client, links, sessions if isinstance(sessions, dict) else {}, asyncio.Lock())
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    hass.data[DOMAIN].entries.add(entry.entry_id)
     return True
 
 
 async def async_unload_entry(hass, entry):
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    hass.data[DOMAIN].entries.discard(entry.entry_id)
+    return True
 
 
 async def async_remove_entry(hass, entry):

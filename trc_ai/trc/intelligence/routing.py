@@ -1,10 +1,8 @@
 """Bounded routing. Only operator-defined tools can generate side effects."""
 import asyncio
-from datetime import UTC, datetime, timedelta
 import json
 import re
 from time import perf_counter
-from urllib.parse import urlencode
 
 import httpx
 import psycopg
@@ -32,12 +30,6 @@ PROMPTS = {
 ENTITY = r"(?:light|switch|sensor|binary_sensor|person|device_tracker|climate|cover|lock|alarm_control_panel)\.[a-z0-9_]+"
 READ_ROUTES = {"market", "news", "research", "reports", "home", "system", "calendar", "tasks"}
 HA_REQUEST = r"\b(ha[xs]?os|home assistant|haustür|zimmerlicht|zu hause|anwesend\w*|temperatur\w*|luftfeuchtigkeit|energieverbrauch|stromverbrauch|batterie\w*|akkustand)\b"
-HA_METRICS = {
-    r"temperatur|warm|kalt": r"temperatur|temperature",
-    r"luftfeuchtigkeit|feuchtigkeit": r"luftfeuchtigkeit|feuchtigkeit|humidity",
-    r"energieverbrauch|stromverbrauch": r"energie|energy|verbrauch|consumption",
-    r"batterie|akkustand": r"batterie|battery|akku",
-}
 INTERNAL_REQUEST = (
     r"\b(wissensdatenbank|rag|vault|interne[nsrm]?\s+(wissen|informationen|unterlagen)|"
     r"(?:mein\w*|unser\w*|gespeicher\w*|eigene\w*)\s+(?:\w+\s+){0,3}"
@@ -77,6 +69,7 @@ class Policy(BaseModel):
     profiles: dict[str, Profile]
     entities: dict[str, str] = Field(default_factory=dict, max_length=40)
     actions: list[str] = Field(default_factory=list, max_length=20)
+    protected_home_entities: list[str] = Field(default_factory=list, max_length=20)
     automation_path: str = Field(default="", pattern=r"^(?:/webhook/[a-zA-Z0-9_/-]{1,120})?$")
     turns: int = Field(default=8, ge=1, le=20)
     timeout: int = Field(default=25, ge=3, le=45)
@@ -105,6 +98,8 @@ def check_policy(value):
     if set(value.profiles) != LABELS.keys():
         return False
     if not all(set(profile.tools) <= set(TOOLS) and profile.preferred in MODES for profile in value.profiles.values()):
+        return False
+    if not all(re.fullmatch(r"(?:scene|script|lock|cover)\.[a-z0-9_]+", entity) for entity in value.protected_home_entities):
         return False
     return all(
         bool(alias.strip()) and len(alias) <= 70 and re.fullmatch(ENTITY, entity)
@@ -427,22 +422,6 @@ async def answer_plan(routes, question, context, files, profile, value, cfg, pre
     return "knowledge", "done", text, {"sources":cited}
 
 
-def entities(question, value, allowed=None):
-    text = question.casefold()
-    pool = value.entities if allowed is None else {a:e for a,e in value.entities.items() if e in allowed}
-    explicit = [(alias, entity) for alias, entity in pool.items() if alias.casefold() in text or entity in text]
-    if explicit:
-        return list(dict.fromkeys(entity for _,entity in explicit))[:4]
-    if allowed is None:
-        if has(question, r"zu hause|anwesend"):
-            return list(dict.fromkeys(entity for entity in pool.values() if entity.startswith(("person.","device_tracker."))))[:4]
-        metric = next((pattern for clue,pattern in HA_METRICS.items() if has(question,clue)), None)
-        if metric:
-            return list(dict.fromkeys(entity for alias,entity in pool.items()
-                                      if entity.startswith("sensor.") and has(alias+" "+entity,metric)))[:4]
-    return []
-
-
 async def answer_route(route, question, context, files, profile, value, cfg, prefix, progress, generation, voice):
     from asyncio import to_thread
 
@@ -469,52 +448,8 @@ async def answer_route(route, question, context, files, profile, value, cfg, pre
         finally:
             generation.measure("data_query", started)
         return "done", text, {"sources":sources,"components":blocks}
-    if route == "home":
-        targets = entities(question,value)
-        if not targets:
-            return "done", "Für diese Anfrage passt keine freigegebene Home-Assistant-Entität.", {}
-        readings, blocks, text = [], [], []
-        want_history = has(question, r"verlauf|historie|entwicklung")
-        aliases = {entity:alias for alias,entity in value.entities.items()}
-        started = perf_counter()
-        try:
-            results = await asyncio.gather(*(
-                upstream("home-assistant","GET","/api/states/"+target,value.timeout) for target in targets
-            ), return_exceptions=True)
-        finally:
-            generation.measure("data_query", started)
-        for target, result in zip(targets, results, strict=True):
-            if isinstance(result, BaseException):
-                raise Unavailable from result
-            if not isinstance(result,dict) or result.get("entity_id") != target or not isinstance(result.get("state"),str):
-                raise Unavailable
-            card = views.state_card(result,aliases.get(target))
-            blocks.append(card)
-            text.append(f"**{card.title}** · {card.state} {card.unit}".rstrip())
-            stamp = card.observed_at.isoformat() if card.observed_at else ""
-            readings.append({"title":target,"location":stamp,"excerpt":result["state"][:120]})
-            if want_history and card.value is not None:
-                end = datetime.now(UTC)
-                start = end - timedelta(hours=24)
-                params = urlencode({"filter_entity_id":target,"end_time":end.isoformat(),
-                                    "minimal_response":"true","no_attributes":"true","significant_changes_only":"false"})
-                try:
-                    async with asyncio.timeout(min(3,value.timeout / (len(targets)+1))):
-                        raw = await upstream("home-assistant","GET","/api/history/period/"+start.isoformat()+"?"+params,value.timeout)
-                        history = views.state_history(raw,card,start,end)
-                except (Unavailable, httpx.HTTPError, TimeoutError, ValueError):
-                    history = None
-                blocks.append(history or Notice(text=f"Für {card.title} ist kein Verlauf verfügbar."))
-        return "done", "\n".join(text), {"sources":readings,"components":blocks}
-    if route == "ha_action":
-        targets = entities(question,value,value.actions)
-        on = has(question,r"\b(ein|an|on)\b")
-        off = has(question,r"\b(aus|off)\b")
-        if len(targets) != 1 or on == off or has(question,r"\b(nicht|kein\w*|ohne|stop)\b"):
-            return "done", "Nenne genau ein freigegebenes Licht und ob es ein- oder ausgeschaltet werden soll.", {}
-        action = {"entity":targets[0],"service":"turn_on" if on else "turn_off"}
-        text = f"Licht `{targets[0]}` {'einschalten' if on else 'ausschalten'}?"
-        return "confirmation",text,{"action":action}
+    if route in {"home","ha_action"}:
+        return "failed","Die native Home-Assistant-Geräteanbindung ist zurzeit nicht erreichbar.",{}
     if route == "automation":
         if not value.automation_path or not enabled("n8n"):
             return "failed", "Es ist kein freigegebener Bericht-Webhook eingerichtet.", {}
@@ -550,12 +485,6 @@ async def answer_route(route, question, context, files, profile, value, cfg, pre
 async def apply_action(route, data, value, profile):
     if route not in profile.tools:
         raise Unavailable
-    if route == "ha_action":
-        target, verb = data.get("entity"), data.get("service")
-        if target not in value.actions or verb not in {"turn_off","turn_on"}:
-            raise Unavailable
-        await upstream("home-assistant","POST","/api/services/light/"+verb,value.timeout,body={"entity_id":target})
-        return "Home Assistant hat den Dienstaufruf angenommen. Den tatsächlichen Zustand kannst du separat abfragen."
     if route == "automation" and value.automation_path and data.get("path") == value.automation_path:
         await upstream("n8n","POST",value.automation_path,value.timeout,body={"request":"daily-report"})
         return "n8n hat den Aufruf angenommen. Den Ausführungsstatus findest du in n8n."

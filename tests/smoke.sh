@@ -36,7 +36,7 @@ printf '{"admin_token":"%s","workflow_token":"%s","chat_token":"%s","rag_chat_mo
     docker run --rm -i -v "$data:/data" --entrypoint sh "$backup_tool" -c 'umask 077; cat > /data/options.json'
 
 start() {
-    docker run -d --name "$instance" -v "$fixture/shared:/share:ro" -p 127.0.0.1::8099 -v "$1:/data" "$image" >/dev/null
+    docker run -d --name "$instance" --add-host host.docker.internal:host-gateway -v "$fixture/shared:/share:ro" -p 127.0.0.1::8099 -v "$1:/data" "$image" >/dev/null
     docker cp tests/rag_model_fixture.py "$instance:/tmp/trc_model_fixture.py"
     docker exec -d "$instance" python /tmp/trc_model_fixture.py
     export TRC_TEST_URL="http://$(docker port "$instance" 8099/tcp)"
@@ -115,7 +115,6 @@ docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"
 python3 tests/rag_smoke.py fresh "$fixture/trc-fake-documents"
 python3 tests/intelligence_smoke.py fresh
 python3 tests/intelligence_smoke.py benchmark-new
-docker exec "$instance" python -c 'import json, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:11435/test/light-actions")) == {"count": 1}'
 if [[ "${TRC_TEST_ASSIST:-0}" = 1 ]]; then
     docker volume create "$assist_data" >/dev/null
     docker run --rm --network host --entrypoint python3 \
@@ -135,6 +134,7 @@ if [[ "${TRC_TEST_BROWSER:-0}" = 1 ]]; then
     export TRC_TEST_INGRESS="http://$(docker port "$ingress_proxy" 8097/tcp)"
     curl --retry 8 --retry-all-errors --retry-delay 1 -fsS "$TRC_TEST_INGRESS/" >/dev/null
     python3 tests/browser.py
+    docker exec "$instance" python -c 'import json, urllib.request; assert json.load(urllib.request.urlopen("http://127.0.0.1:11435/test/light-actions")) == {"count": 1}'
     docker rm -f "$ingress_proxy" >/dev/null
     docker network disconnect "$ingress_net" "$instance"
     docker network rm "$ingress_net" >/dev/null

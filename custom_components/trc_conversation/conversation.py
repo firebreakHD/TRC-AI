@@ -10,7 +10,7 @@ from homeassistant.const import CONF_URL, MATCH_ALL
 from homeassistant.helpers import intent
 
 from .client import TrcError
-from .const import CONF_MODE, CONF_PROFILE, PROFILES
+from .const import CONF_MODE, CONF_PROFILE, DOMAIN, PROFILES
 
 MAX_SESSIONS = 512
 RETENTION = 30 * 86400
@@ -57,7 +57,7 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
         scope = [settings[CONF_URL], settings[CONF_PROFILE], settings[CONF_MODE]]
         return hashlib.sha256(json.dumps([scope, bool(user_input.context.user_id), actor, conversation_id]).encode()).hexdigest()
 
-    async def answer(self, key, prior_key, text):
+    async def answer(self, key, prior_key, text, user_input):
         runtime = self.entry.runtime_data
         if runtime.lock.locked():
             raise TrcError("busy")
@@ -72,9 +72,10 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                     pass
             timezone = self.hass.config.time_zone
             profile, mode = self.entry.data[CONF_PROFILE], self.entry.data[CONF_MODE]
+            proof = self.hass.data[DOMAIN].ticket(user_input,text,profile,mode)
             if chat:
                 try:
-                    async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode)) as parts:
+                    async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode,proof)) as parts:
                         async for part in parts:
                             yield part
                 except TrcError as exc:
@@ -85,7 +86,7 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                 chat = await runtime.client.new_chat(profile,mode)
                 if key:
                     await self.save_session(key, chat, now)
-                async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode)) as parts:
+                async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode,proof)) as parts:
                     async for part in parts:
                         yield part
             elif key:
@@ -110,7 +111,7 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                 prior = self.session_key(user_input, user_input.conversation_id)
                 async def deltas():
                     first = True
-                    async with aclosing(self.answer(key, prior, text)) as parts:
+                    async with aclosing(self.answer(key, prior, text, user_input)) as parts:
                         async for part in parts:
                             if first:
                                 yield {"role":"assistant"}

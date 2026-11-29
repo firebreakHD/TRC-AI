@@ -23,7 +23,7 @@ from ..rag.extract import Rejected
 from ..rag.providers import Temporary
 from ..rag.store import Store, relative
 from ..rag.upload import QuotaReached, filename, publish
-from . import market, routing, speech, store
+from . import home, market, routing, speech, store
 from .streaming import Generation, event
 from .components import COMPONENTS, History, Market, Period
 
@@ -56,6 +56,7 @@ class Message(Command):
     timezone: str = Field(default="Europe/Berlin",max_length=64,pattern=r"^[A-Za-z0-9_+/-]+$")
     expected_profile: ProfileId | None = None
     expected_mode: Literal["auto","knowledge"] | None = None
+    home_proof: str | None = Field(default=None,pattern=r"^[A-Za-z0-9_-]{32}$")
 
 
 class RouteTest(Command):
@@ -91,7 +92,7 @@ def install(app, authorize, read_model, require_database, ApiError):
     def present(value):
         availability = {
             "auto": True, "general": routing.enabled("ollama"), "knowledge": True, "documents": True,
-            "market": True, "home": routing.enabled("home-assistant") and bool(value.entities),
+            "market": True, "home": routing.enabled("home-assistant"),
             "hermes": routing.enabled("hermes") and any("hermes" in p.tools for p in value.profiles.values()),
         }
         return {"profiles":{k:{"name":p.name,"description":p.description} for k,p in value.profiles.items()},
@@ -108,7 +109,8 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def admin_settings(request: Request):
         await authorize(request,"admin")
         value = config()
-        return {"policy":value.model_dump(),"recent":restricted(store.recent_routes),**present(value)}
+        return {"policy":value.model_dump(),"recent":restricted(store.recent_routes),
+                "home":await home.inventory(),**present(value)}
 
     @app.put("/api/v1/admin/intelligence")
     async def admin_update(request: Request):
@@ -307,7 +309,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         restricted(store.detach,chat_id.hex,attachment.hex)
         return {"removed":True}
 
-    async def generate(chat_id, message, active):
+    async def generate(chat_id, message, active, credentials):
         value = active.policy
         try:
             started = perf_counter()
@@ -341,14 +343,27 @@ def install(app, authorize, read_model, require_database, ApiError):
             if direct:
                 state, body, extra = "done", direct, {}
             else:
+                native = None
                 async with asyncio.timeout(value.timeout):
-                    active.route,state,body,extra = await routing.answer_plan(
-                        routes,question,context,files,profile,value,app.state.knowledge_config,
-                        session_data["document"],progress,active,voice and value.speech_optimization)
+                    if (value.fast_path and routing.enabled("home-assistant") and "home" in profile.tools
+                            and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action"}
+                            and not files and not session_data["document"]):
+                        hinted = routes[0] in {"home","ha_action"}
+                        if restricted(store.reserve_home,chat_id,message):
+                            planned_route = active.route
+                            active.route = "ha_native"
+                            native = await home.resolve(question,session_data,message,credentials,profile,value,active,hinted)
+                            active.route = planned_route
+                    if native:
+                        active.route,state,body,extra = native
+                    else:
+                        active.route,state,body,extra = await routing.answer_plan(
+                            routes,question,context,files,profile,value,app.state.knowledge_config,
+                            session_data["document"],progress,active,voice and value.speech_optimization)
             blocks = COMPONENTS.validate_python(extra.get("components", []))
             if blocks:
                 extra["components"] = COMPONENTS.dump_python(blocks,mode="json")
-            if voice and state == "done":
+            if voice and (state == "done" or (state == "failed" and active.route in {"home","ha_native","ha_action"})):
                 spoken = speech.bounded(speech.facts(body,blocks,question,active.route),value.speech_length)
                 # A speech prefix already sent to Assist cannot be revised.
                 extra["speech"] = spoken if spoken.startswith(active.speech) else active.speech
@@ -372,10 +387,10 @@ def install(app, authorize, read_model, require_database, ApiError):
                 extra["timings"] = dict(active.timings)
         return restricted(store.finish,chat_id,message,state,body,active.route if active else "",extra)
 
-    def start(chat_id,message,value):
+    def start(chat_id,message,value,credentials):
         active = Generation(value)
         app.state.chat_streams[message] = active
-        task = asyncio.create_task(generate(chat_id,message,active))
+        task = asyncio.create_task(generate(chat_id,message,active,credentials))
         app.state.chat_tasks[message] = task
 
         def completed(_):
@@ -400,7 +415,9 @@ def install(app, authorize, read_model, require_database, ApiError):
                                    command.request_id.hex,command.channel,command.timezone,
                                    command.expected_profile, command.expected_mode)
         if created:
-            start(chat_id.hex,message,value)
+            credentials = {"web_actor":getattr(request.state,"home_actor",None),
+                           "voice_ticket":command.home_proof if command.channel == "voice" else None}
+            start(chat_id.hex,message,value,credentials)
         return {"id":message}
 
     @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/retry",status_code=202)
@@ -410,13 +427,15 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
         value = config()
         restricted(store.retry,chat_id.hex,message.hex)
-        start(chat_id.hex,message.hex,value)
+        start(chat_id.hex,message.hex,value,{})
         return {"id":message.hex}
 
     @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/cancel")
     async def cancel(request: Request,chat_id: UUID,message: UUID):
         await operator(request)
         active = app.state.chat_streams.get(message.hex)
+        if active and active.route == "ha_native":
+            return {"cancelled":False}
         stopped = finish(chat_id.hex,message.hex,active,"cancelled",
                          (active.text if active else "") or "Antwort abgebrochen.",{})
         if stopped and (task:=app.state.chat_tasks.get(message.hex)):
@@ -428,11 +447,22 @@ def install(app, authorize, read_model, require_database, ApiError):
         await operator(request)
         await read_model(request,Confirm)
         value=config()
-        route,data,profile_id=restricted(store.action_claim,chat_id.hex,message.hex)
+        actor = getattr(request.state,"home_actor",None)
+        route,data,profile_id=restricted(store.action_claim,chat_id.hex,message.hex,actor is not None)
         try:
             async with asyncio.timeout(value.timeout):
-                output=await routing.apply_action(route,data,value,value.profiles[profile_id])
-            state="done"
+                profile = value.profiles[profile_id]
+                if route == "ha_action":
+                    if not actor or "ha_action" not in profile.tools or "home" not in profile.tools or not isinstance(data.get("native"),str):
+                        raise routing.Unavailable
+                    response = await home.request(
+                        {"op":"confirm","id":message.hex,"web_actor":actor,"confirmation":data["native"],
+                         "restricted":value.protected_home_entities}, min(7,value.timeout))
+                    state = "done" if response.get("state") == "done" and response.get("acted") else "failed"
+                    output = response.get("text") or home.UNCERTAIN
+                else:
+                    output=await routing.apply_action(route,data,value,profile)
+                    state="done"
         except (routing.Unavailable,ValueError,TimeoutError,httpx.HTTPError,OSError):
             state="failed"
             output="Der Dienstaufruf konnte nicht bestätigt werden. Prüfe den Dienst vor einem weiteren Versuch."

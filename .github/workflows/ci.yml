@@ -88,7 +88,7 @@ jobs:
           unzip -tq trc-ai-n8n-contract.zip
           sha256sum trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip > SHA256SUMS
           cat > release-notes.md <<NOTES
-          TRC-AI mit Ollama-Streaming im Webchat, nativen Antwortdeltas in Home Assistant Core 2026.11 und deutschen Sprachantworten. HAOS-Update für amd64.
+          TRC-AI mit Ollama-Streaming im Webchat, nativen Antwortdeltas in Home Assistant Core 2026.11 deutschen Sprachantworten und dynamischer Gerätesteuerung. HAOS-Update für amd64.
 
           - \`trc-ai-haos-amd64.zip\` enthält den vollständigen Quellordner für ein lokales HAOS-Add-on mit Dockerfile und gesperrten Abhängigkeiten. Das vorhandene Ollama wird über die interne Adresse eingebunden.
           - \`trc-ai-n8n-contract.zip\` enthält OpenAPI, Vertrag, Beispiel und n8n-Anleitung.
@@ -96,7 +96,7 @@ jobs:
           - \`trc-ai-installation.md\` beschreibt Update, Installation und Einrichtung.
           - \`SHA256SUMS\` enthält die Prüfsummen aller vier Dateien.
 
-          [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Messungen](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/PERFORMANCE.md) · [Voice-Referenz](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/VOICE_STREAMING.md)
+          [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Messungen](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/PERFORMANCE.md) · [Gerätesteuerung](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/HA_DEVICES.md) · [Voice-Referenz](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/VOICE_STREAMING.md)
           NOTES
           gh release create "$TAG" --verify-tag --title "TRC-AI $version" --prerelease --notes-file release-notes.md \
             trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip SHA256SUMS

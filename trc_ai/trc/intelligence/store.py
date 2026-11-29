@@ -143,6 +143,8 @@ def show(value, offset=0):
         for row in rows[-80:]:
             item = dict(row)
             item.update(json.loads(item.pop("result")))
+            if isinstance(item.get("action"),dict) and "native" in item["action"]:
+                item["action"] = {"native":True}
             item["attachments"] = attachments(conn, value, row["id"])
             result.append(item)
         return {"chat": session, "messages": result, "more": more}
@@ -231,6 +233,13 @@ def generation(value, message, turns):
         return session, context, [dict(item) for item in files], settings
 
 
+def reserve_home(value, message):
+    with connect(True) as conn:
+        return bool(conn.execute("""
+            UPDATE messages SET route='ha_native' WHERE chat=? AND id=? AND state='running'
+        """,(value,message)).rowcount)
+
+
 def finish(value, message, state, body, route, result, prior="running"):
     with connect(True) as conn:
         return bool(conn.execute("""
@@ -246,18 +255,18 @@ def retry(value, message):
             "done","failed","cancelled","interrupted"
         }:
             raise Busy
-        if conn.execute("SELECT route FROM messages WHERE id=?", (message,)).fetchone()["route"] in {"ha_action","automation"}:
+        if conn.execute("SELECT route FROM messages WHERE id=?", (message,)).fetchone()["route"] in {"ha_native","ha_action","automation"}:
             raise Busy
         conn.execute("UPDATE messages SET body='',route='',result='{}',state='running' WHERE id=?", (message,))
 
 
-def action_claim(value, message):
+def action_claim(value, message, linked_home_user=False):
     with connect(True) as conn:
         session = chat(conn, value)
         if session["archived"] or session["mode"] == "knowledge":
             raise Busy
         row = found(conn.execute("SELECT route,state,result FROM messages WHERE id=? AND chat=?", (message,value)).fetchone())
-        if row["state"] != "confirmation":
+        if row["state"] != "confirmation" or (row["route"] == "ha_action" and not linked_home_user):
             raise Busy
         conn.execute("UPDATE messages SET state='acting' WHERE id=?", (message,))
         return row["route"], json.loads(row["result"])["action"], session["profile"]

@@ -180,6 +180,12 @@ with sync_playwright() as playwright:
         page.goto(ingress)
         frame = page.frame_locator('iframe[title="TRC-AI"]')
         expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
+        frame.get_by_label("Assistent",exact=True).select_option("friday")
+        frame.locator("#chat-input").fill("Schalte das Licht im Wohnzimmer ein.")
+        frame.locator("#chat-send").click()
+        expect(frame.get_by_text("Das Licht im Wohnzimmer wurde eingeschaltet.")).to_be_visible(timeout=10000)
+        frame.locator("#new-chat").click()
+        expect(frame.get_by_text("Wobei kann ich helfen?")).to_be_visible()
         expect(frame.get_by_label("Zugriffstoken")).to_be_hidden()
         expect(frame.get_by_role("button",name="Abmelden")).to_be_hidden()
         for height in (920, 590, 1010):

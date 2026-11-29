@@ -136,8 +136,19 @@
             <label>Ollama-Modell nach der Antwort so viele Sekunden im RAM halten, 0 entlädt sofort <input id="routing-keep-alive" type="number" min="0" max="300" required></label>
             <label><input id="routing-diagnostics" type="checkbox"> Antwortzeiten für neue Chat- und Assist-Anfragen erfassen</label>
           </fieldset>
-          <label>Home Assistant-Entitäten, je Zeile Alias = Entität<textarea id="routing-entities" rows="4"></textarea></label>
-          <label>Schaltfreigaben für Licht, eine Entität je Zeile<textarea id="routing-actions" rows="3"></textarea></label>
+          <fieldset>
+            <legend>Home Assistant</legend>
+            <p id="routing-home-status" role="status"></p>
+            <p>Geräte, Räume und Assist-Freigaben werden in Home Assistant verwaltet. Geschützte Aktionen benötigen zusätzlich eine Bestätigung.</p>
+            <label>Geschützte Ziele zusätzlich freigeben, eine Entität je Zeile
+              <textarea id="routing-protected-home" rows="3" placeholder="scene.filmabend"></textarea>
+            </label>
+            <details>
+              <summary>Frühere TRC-Einstellungen</summary>
+              <label>Bisherige Anzeigenamen, je Zeile Alias = Entität<textarea id="routing-entities" rows="4"></textarea></label>
+              <label>Bisherige Lichtfreigaben, zur Referenz<textarea id="routing-actions" rows="3" readonly></textarea></label>
+            </details>
+          </fieldset>
           <label>Freigegebener n8n-Bericht-Webhook <input id="routing-webhook" placeholder="/webhook/…"></label>
           <h2>Assistentenprofile</h2>
           <label>Profil <select id="routing-profile"></select></label>

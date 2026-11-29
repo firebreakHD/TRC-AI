@@ -5,6 +5,7 @@
 - Ollama-Antworten im Webchat live anzeigen, kontrolliert abbrechen und fertige Antworten mit Quellen speichern.
 - Native Assist-Deltas ab Home Assistant Core 2026.11, deutsche Sprachaufbereitung und separate Einstellungen für kurze Antworten.
 - Eindeutige Zeit-, Datums- und Rechenfragen direkt beantworten. Kursfolgefragen nutzen verfügbare historische Daten desselben Instruments.
+- Dynamische Home-Assistant-Geräte aus Assist-Freigaben, native Gerätebefehle ohne Ollama und gesonderte Bestätigung geschützter Ziele.
 - Monotone Zeitmessung für Routing, Datenabruf, RAG, Embeddings und Antwortausgabe in der bestehenden Administration.
 
 ## 0.5.0

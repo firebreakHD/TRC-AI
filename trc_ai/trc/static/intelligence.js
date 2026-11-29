@@ -3,8 +3,8 @@
   const modes = { auto: "Automatisch", general: "Allgemeine KI", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
-    ha_action: "Licht schalten", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
-  const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort" })[route] || tools[route] || route;
+    ha_action: "Geräte steuern", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
+  const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort", ha_native:"Home Assistant" })[route] || tools[route] || route;
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
   const scroll = byId("chat-scroll");
@@ -401,7 +401,7 @@
       catch { notice.textContent = "Kopieren ist über diese Verbindung nicht verfügbar."; }
     }));
     if (last && row.role === "assistant" && ["done","failed","interrupted","cancelled"].includes(row.state) &&
-      !["ha_action","automation"].includes(row.route)) {
+      !["ha_native","ha_action","automation"].includes(row.route)) {
       footer.append(button("Erneut versuchen", () => void messageAction(chat,row.id,"retry")));
     }
     if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
@@ -711,7 +711,7 @@
   });
 
   const toggles = ["streaming","speech_optimization","fast_path","diagnostics"];
-  const timingLabels = { routing:"Routing", chat_storage:"Chat-Speicher", data_query:"Datenabfrage",
+  const timingLabels = { routing:"Routing", chat_storage:"Chat-Speicher", data_query:"Datenabfrage", home:"Home Assistant",
     rag:"RAG", embedding:"Embedding", first_llm_text:"Erster Modelltext",
     first_spoken_sentence:"Erster Sprechsatz", total:"Gesamt" };
 
@@ -727,6 +727,13 @@
       for (const key of toggles) byId("routing-"+key).checked=data.policy[key];
       byId("routing-entities").value=Object.entries(data.policy.entities).map(([a,e])=>a+" = "+e).join("\n");
       byId("routing-actions").value=data.policy.actions.join("\n");
+      byId("routing-protected-home").value=data.policy.protected_home_entities.join("\n");
+      const home = data.home;
+      byId("routing-home-status").textContent = home.status === "available"
+        ? [home.available+" verfügbar",home.exposed+" für Assist sichtbar",new Date(home.updated).toLocaleString("de-AT"),
+           home.areas?.join(", "),home.floors?.join(", "),home.domains?.join(", ")].filter(Boolean).join(" · ")
+        : home.status === "disabled" ? "Home Assistant ist als Dienst deaktiviert."
+        : "Die native Geräteanbindung ist nicht erreichbar. Prüfe die Custom Integration, URL und das HA-Token.";
       byId("routing-webhook").value=data.policy.automation_path;
       byId("routing-profile").replaceChildren(...Object.entries(data.policy.profiles).map(([id,p])=>choice(p.name,id)));
       loadProfile("general");
@@ -757,7 +764,7 @@
         if (parts.length!==2) throw new Error("Entitäten als Alias = Entität eintragen.");
         return parts.map(part=>part.trim());
       }));
-      settingsDraft.actions=byId("routing-actions").value.split("\n").map(v=>v.trim()).filter(Boolean);
+      settingsDraft.protected_home_entities=byId("routing-protected-home").value.split("\n").map(v=>v.trim()).filter(Boolean);
       settingsDraft.automation_path=byId("routing-webhook").value.trim();
       await api("admin/intelligence",jsonBody("PUT",settingsDraft));
       identity=await api("intelligence/session");

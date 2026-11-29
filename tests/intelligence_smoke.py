@@ -209,15 +209,18 @@ elif sys.argv[1] == "fresh":
     assert [item["type"] for item in sensor["components"]]==["status","chart"],sensor
     assert [point["value"] for point in sensor["components"][1]["points"]]==[20.3,21.6]
     cmd=send(reading,"Schalte das Wohnzimmerlicht ein.")
-    assert wait(reading,cmd)["state"]=="confirmation"
-    call("PATCH",reading,{"mode":"knowledge"})
+    denied = wait(reading,cmd)
+    assert denied["state"]=="failed" and not denied.get("action"), denied
     tool(reading,cmd,"confirm",{"confirmed":True},409)
-    call("PATCH",reading,{"mode":"home"})
-    assert tool(reading,cmd,"confirm",{"confirmed":True})["state"]=="done"
-    tool(reading,cmd,"confirm",{"confirmed":True},409)
-    assert wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))["sources"][0]["excerpt"]=="on"
+    assert wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))["sources"][0]["excerpt"]=="off"
     blocked=wait(reading,send(reading,"Schalte das Wohnzimmerlicht nicht aus."))
-    assert blocked["state"]=="done" and not blocked.get("action")
+    assert blocked["state"]=="failed" and not blocked.get("action")
+    lost = wait(reading,send(reading,"Hausausfalltest",channel="voice"))
+    assert lost["state"]=="failed" and lost["route"]=="ha_native",lost
+    tool(reading,lost["id"],"retry",status=409)
+    assert wait(full,send(full,"Was ist 2 plus 3?"))["body"]=="Das Ergebnis ist 5."
+    status = call("GET","admin/intelligence",key=admin)["home"]
+    assert status["status"] == "available" and status["exposed"] == 3,status
     from datetime import UTC,datetime,timedelta
     now=datetime.now(UTC)
     call("POST","workflow/records/market-prices",{

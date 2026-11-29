@@ -163,6 +163,7 @@ async def authorize(request, *roles):
         if (len(users) == len(groups) == 1 and re.fullmatch(r"[0-9a-f]{32}", users[0])
                 and "system-admin" in groups[0].split(",")):
             request.state.auth_method = "home_assistant"
+            request.state.home_actor = users[0]
             return "admin"
     raise ApiError(401, "unauthorized", "Ein gültiges Zugriffstoken ist erforderlich.")
 

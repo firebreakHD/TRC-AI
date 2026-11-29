@@ -89,12 +89,46 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def home(self, data):
+        command = data.get("text", "").lower()
+        if data.get("op") == "inventory":
+            return {"exposed":3,"available":3,"areas":["Wohnzimmer"],"floors":["Erdgeschoss"],
+                    "domains":["light","person","sensor"],"updated":datetime.now(UTC).isoformat()}
+        if self.server.__dict__.get("home_down") or "hausausfalltest" in command:
+            return None
+        if "temperatur" in command:
+            return {"state":"done","readings":[{"entity_id":"sensor.temperature_fixture","state":"21.6",
+                                               "attributes":{"friendly_name":"Wohnzimmer","unit_of_measurement":"°C"},
+                                               "last_updated":datetime.now(UTC).isoformat()}]}
+        if "jemand zu hause" in command:
+            return {"state":"done","text":"Ja, es ist jemand zu Hause.","readings":[
+                {"entity_id":"person.fixture","state":"home","attributes":{"friendly_name":"Hausbewohner"},
+                 "last_updated":datetime.now(UTC).isoformat()}]}
+        if "wohnzimmerlicht" in command or "licht im wohnzimmer" in command:
+            if command.startswith("schalt"):
+                if "nicht " in command:
+                    return {"state":"failed","text":"Das ist kein eindeutiger Schaltbefehl."}
+                if not data.get("web_actor") or not data.get("write"):
+                    return {"state":"failed","text":"Ein zugeordneter Home-Assistant-Benutzer ist erforderlich."}
+                self.server.light = "on"
+                self.server.light_actions = getattr(self.server, "light_actions", 0) + 1
+                return {"state":"done","text":"Das Licht im Wohnzimmer wurde eingeschaltet.","acted":True}
+            return {"state":"done","readings":[{"entity_id":"light.fixture","state":getattr(self.server,"light","off"),
+                                               "attributes":{"friendly_name":"Wohnzimmerlicht"},
+                                               "last_updated":datetime.now(UTC).isoformat()}]}
+        return {"state":"miss"}
+
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/api/chat" and data.get("stream"):
             self.stream_chat(data)
             return
-        if self.path == "/api/services/light/turn_on" and data == {"entity_id":"light.fixture"}:
+        if self.path == "/api/trc_conversation/home":
+            result = self.home(data)
+            if result is None:
+                self.send_error(503)
+                return
+        elif self.path == "/api/services/light/turn_on" and data == {"entity_id":"light.fixture"}:
             self.server.light = "on"
             self.server.light_actions = getattr(self.server, "light_actions", 0) + 1
             result = []
