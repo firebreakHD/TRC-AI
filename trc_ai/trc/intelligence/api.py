@@ -428,11 +428,10 @@ def install(app, authorize, read_model, require_database, ApiError):
         await operator(request)
         await read_model(request,Confirm)
         value=config()
-        session_data,_,_=restricted(store.generation,chat_id.hex,message.hex,1)
-        route,data=restricted(store.action_claim,chat_id.hex,message.hex)
+        route,data,profile_id=restricted(store.action_claim,chat_id.hex,message.hex)
         try:
             async with asyncio.timeout(value.timeout):
-                output=await routing.apply_action(route,data,value,value.profiles[session_data["profile"]])
+                output=await routing.apply_action(route,data,value,value.profiles[profile_id])
             state="done"
         except (routing.Unavailable,ValueError,TimeoutError,httpx.HTTPError,OSError):
             state="failed"

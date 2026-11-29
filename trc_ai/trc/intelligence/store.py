@@ -260,7 +260,7 @@ def action_claim(value, message):
         if row["state"] != "confirmation":
             raise Busy
         conn.execute("UPDATE messages SET state='acting' WHERE id=?", (message,))
-        return row["route"], json.loads(row["result"])["action"]
+        return row["route"], json.loads(row["result"])["action"], session["profile"]
 
 
 def load_config(name):
