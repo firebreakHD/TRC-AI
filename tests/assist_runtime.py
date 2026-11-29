@@ -1,21 +1,24 @@
 """Native Assist smoke, executed in the official Home Assistant Core container."""
 import asyncio
 import os
+from pathlib import Path
 from types import SimpleNamespace
 
 from homeassistant import bootstrap
 from homeassistant.components import conversation
 from homeassistant.config_entries import ConfigEntryState, SOURCE_USER
-from homeassistant.core import Context, HomeAssistant
+from homeassistant.core import Context
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry
+from homeassistant.runner import RuntimeConfig
 
 DOMAIN = "trc_conversation"
 
 
 async def main():
-    hass = HomeAssistant("/config")
-    assert await bootstrap.async_from_config_dict({"conversation": {}}, hass) is hass
+    Path("/config/configuration.yaml").write_text("homeassistant: {}\nconversation: {}\n", encoding="utf-8")
+    hass = await bootstrap.async_setup_hass(RuntimeConfig(config_dir="/config", skip_pip=True))
+    assert hass and "conversation" in hass.config.components
     await hass.async_start()
     try:
         flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
