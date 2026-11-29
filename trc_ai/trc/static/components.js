@@ -5,7 +5,6 @@ const chatComponents = (() => {
   const dateOnly = new Intl.DateTimeFormat(locale, {dateStyle:"medium"});
   const number = new Intl.NumberFormat(locale, {maximumFractionDigits:8});
   const sign = new Intl.NumberFormat(locale, {maximumFractionDigits:2, signDisplay:"exceptZero"});
-  const compact = new Intl.NumberFormat(locale, {notation:"compact",maximumFractionDigits:3});
   const prices = new Map();
   const history = new Map();
   const pendingPlots = new WeakMap();
@@ -81,18 +80,20 @@ const chatComponents = (() => {
     if (low === high) { low -= Math.max(Math.abs(low)*.01,1e-9); high += Math.max(Math.abs(high)*.01,1e-9); }
     const timestamps = points.map(point => Date.parse(point.time));
     const timed = !bar && timestamps.every(Number.isFinite) && timestamps[0] !== timestamps.at(-1);
+    const scale = new Intl.NumberFormat(locale, Math.max(Math.abs(low),Math.abs(high)) >= 1e6
+      ? {notation:"compact",maximumFractionDigits:2}
+      : {maximumFractionDigits:Math.min(7,Math.max(0,Math.ceil(-Math.log10((high-low)/3))))});
     const plot = svg("svg",{viewBox:"0 0 590 186",role:"img","aria-label":data.title || "Kursverlauf"});
-    const x = i => 78 + (bar ? (i+.5)/points.length : timed ? (timestamps[i]-timestamps[0])/(timestamps.at(-1)-timestamps[0])
-      : points.length===1 ? .5 : i/(points.length-1))*488;
+    const x = i => 101 + (bar ? (i+.5)/points.length : timed ? (timestamps[i]-timestamps[0])/(timestamps.at(-1)-timestamps[0])
+      : points.length===1 ? .5 : i/(points.length-1))*466;
     const y = value => 164-(value-low)/(high-low)*146;
     for (let i=0;i<=3;i++) {
       const tick = low+(high-low)*i/3;
-      plot.append(svg("line",{x1:77,x2:569,y1:y(tick),y2:y(tick),class:"chart-guide"}));
-      plot.append(svg("text",{x:71,y:y(tick)+4,"text-anchor":"end",class:"chart-text"},
-                      compact.format(tick)));
+      plot.append(svg("line",{x1:100,x2:569,y1:y(tick),y2:y(tick),class:"chart-guide"}));
+      plot.append(svg("text",{x:94,y:y(tick)+4,"text-anchor":"end",class:"chart-text"},scale.format(tick)));
     }
     if (bar) {
-      const width = Math.min(39,488/points.length*.66);
+      const width = Math.min(39,466/points.length*.66);
       points.forEach((point,i) => plot.append(svg("rect",{x:x(i)-width/2,y:Math.min(y(0),y(point.value)),
         width,height:Math.max(1,Math.abs(y(0)-y(point.value))),rx:2,class:"chart-bar"})));
     } else {
@@ -159,7 +160,7 @@ const chatComponents = (() => {
     const badge = node("span",data.stale ? "Veralteter Kurs" : (qualities[quote.quality] || quote.quality),
                        data.stale ? "rich-tag warning" : "rich-tag");
     header.append(node("h3",data.title+" · "+quote.symbol),badge);
-    const metadata = [stamp(data.observed_at),quote.source,qualities[quote.quality] || quote.quality].filter(Boolean);
+    const metadata = [stamp(data.observed_at),quote.source,quote.currency,qualities[quote.quality] || quote.quality].filter(Boolean);
     body.append(header,node("strong",price(data.price,quote.currency),"rich-number"),
                 node("p",units[quote.unit] || quote.unit,"rich-muted"),
                 node("p",change(data.change,quote.currency),data.change ? "rich-change" : "rich-muted"),
@@ -238,7 +239,8 @@ const chatComponents = (() => {
     head.append(header);
     for (const row of data.rows) {
       const tr = node("tr");
-      for (const field of row) tr.append(node("td",typeof field==="number" ? number.format(field) : field ?? "—"));
+      for (const field of row) tr.append(node("td",typeof field==="number" ? number.format(field) :
+        /^\d{4}-\d{2}-\d{2}T/.test(field ?? "") ? stamp(field) : field ?? "—"));
       body.append(tr);
     }
     grid.append(head,body);

@@ -121,9 +121,10 @@ def read_market(symbols):
                                 "excerpt":f"{symbol} | {earlier['price']} {series.currency} | Vergleichsbasis"})
     blocks = [*cards,*missing]
     if len(cards) > 1:
-        blocks.insert(0,Table(title="Anlagen im Vergleich",columns=["Anlage","Kurs","Währung","Einheit","Δ %"],
+        blocks.insert(0,Table(title="Anlagen im Vergleich",columns=["Anlage","Kurs","Währung","Einheit","Δ %","Vergleichsbasis"],
                              rows=[[card.quote.symbol,card.price,card.quote.currency,card.quote.unit,
-                                    card.change.percent if card.change else None] for card in cards]))
+                                    card.change.percent if card.change else None,
+                                    card.change.since.isoformat() if card.change else None] for card in cards]))
     # Keep the existing plain-text contract for external clients and copying.
     text = []
     for card in cards:

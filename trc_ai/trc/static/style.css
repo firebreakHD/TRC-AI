@@ -253,5 +253,6 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 @media (max-width:48rem) {
   .rich-panel, .rich-chart, .rich-table { padding: .7rem .65rem; }
   .rich-periods button { min-height: 2.35rem; }
+  .chart-text { font-size: 19px; }
   .rich-table table { font-size: .83rem; }
 }
