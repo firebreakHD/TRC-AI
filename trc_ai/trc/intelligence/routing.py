@@ -167,7 +167,7 @@ def has(text, pattern):
 def symbols(question):
     tokens = re.findall(r"[a-z0-9]+", question.casefold())
     known = [market.ALIASES[token] for token in tokens if token in market.ALIASES]
-    explicit = re.findall(r"\b(?:symbol|ticker|aktie)\s*[:=]?\s*([A-Za-z][A-Za-z0-9.-]{0,15})\b",question,re.I)
+    explicit = re.findall(r"\b(?:symbol|ticker)\s*[:=]?\s*([A-Za-z][A-Za-z0-9.-]{0,15})\b",question,re.I)
     return list(dict.fromkeys([*known,*(item.upper() for item in explicit)]))[:4]
 
 

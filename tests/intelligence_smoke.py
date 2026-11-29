@@ -184,6 +184,19 @@ elif sys.argv[1] == "fresh":
     ]},key=workflow,idempotency=True)
     report=wait(rich,send(rich,"Zeige den letzten Bericht."))
     assert [part["type"] for part in report["components"]]==["markdown","metric","chart"],report
+    assert wait(rich,send(rich,"Welche Termine habe ich?"))["state"]=="failed"
+    policy["profiles"]["general"]["tools"].extend(["calendar","tasks"])
+    call("PUT","admin/intelligence",policy,key=admin)
+    tomorrow=(now+timedelta(days=1)).date().isoformat()
+    for area,payload in (("calendar",{"title":"Synthetischer Termin","start":tomorrow,"status":"confirmed"}),
+                         ("tasks",{"title":"Synthetische Aufgabe","due":tomorrow,"state":"needsAction"})):
+        call("POST",f"workflow/records/{area}",{"source":"agenda-fixture","records":[
+            {"external_id":area,"observed_at":now.isoformat(),"payload":payload}
+        ]},key=workflow,idempotency=True)
+    appointment=wait(rich,send(rich,"Welche Termine habe ich?"))["components"][0]
+    task=wait(rich,send(rich,"Zeige meine Aufgabenliste."))["components"][0]
+    assert appointment["variant"]=="calendar" and appointment["items"][0]["date"]==tomorrow
+    assert task["variant"]=="tasks" and task["items"][0]["title"]=="Synthetische Aufgabe"
     strict_market = wait(identity,send(identity,"Wie steht Gold aktuell?"))
     assert strict_market["route"] == "knowledge" and "4200" not in strict_market["body"], strict_market
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):

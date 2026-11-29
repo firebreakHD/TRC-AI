@@ -12,4 +12,4 @@ Ein dauerhaft gespeicherter Anhang erfordert das Admin-Token und eine bewusste A
 
 Ollama sendet Text über seine Streaming-API. Die Oberfläche liest Zwischenstände während der Generierung. Wissensantworten und ihre tatsächlich verwendeten Quellen erscheinen nach der Prüfung zusammen.
 
-[Routing](ROUTING.md) · [Administration](ADMINISTRATION.md)
+[Routing](ROUTING.md) · [Strukturierte Antworten](RICH_RESPONSES.md) · [Administration](ADMINISTRATION.md)
