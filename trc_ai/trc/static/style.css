@@ -182,14 +182,14 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   .composer-actions { gap: .25rem; }
   .composer-select { font-size: .81rem; }
   #chat-profile { width: auto; flex: 1 1 5.8rem; }
-  #chat-mode { width: auto; flex: 0 1 9.85rem; }
+  #chat-mode { width: auto; flex: 0 0 9.85rem; }
 }
 @media (max-width:23rem) {
   .composer-region { padding-inline: .4rem; }
   #composer { padding: .35rem; }
   .composer-actions .icon-button { width: 2.45rem; }
   .composer-select { font-size: .75rem; padding-inline: .2rem; }
-  #chat-mode { flex-basis: 8.7rem; }
+  #chat-mode { flex-basis: 9rem; }
 }
 @media (max-width:48rem) and (max-height:34rem) {
   #sidebar { padding-top: .48rem; }
