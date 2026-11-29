@@ -68,3 +68,7 @@ Der Browser-Test verwendet einen Ingress-Proxy als Fixture auf der Supervisor-Ad
 ## Strukturierte Antworten 0.4.0
 
 Die isolierte Abnahme prüft Kursdaten und getrennte Spot-/Tagesreihen in PostgreSQL, Fensterwahl, Berechnungen, sichere Zugriffsgrenzen, Sensordaten und Recorder-Fixture, bereinigte Nachrichten, Berichtskomponenten und Wiederherstellung. Chromium prüft Desktop und Touch-Ansicht, deutsche Zahlenformate sowie die Tastaturwahl von Messpunkten. Tests auf dem Fujitsu mit realen Feeds und Geräten stehen aus.
+
+## Home Assistant Assist 0.5.0
+
+Die Abnahme startet Home Assistant Core 2026.11 im offiziellen Container gegen ein isoliertes Add-on. Sie prüft den Config-Flow, die Chat-Token-Rolle, Antworten, Kontext nach Reload, getrennte Nutzerzuordnungen und die Aktionsgrenze. Das Upgrade-Fixture bewahrt Chats, Einstellungen, indexierte Dokumente und Workflow-Daten aus 0.4.0.

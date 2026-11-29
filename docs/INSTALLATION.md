@@ -25,8 +25,10 @@ HAOS-Ingress belegt keinen HAOS-Host-Port. Unter **Netzwerk** kannst du einen fr
 ## Lokale Prüfung
 
 ```sh
-docker build --platform linux/amd64 -t trc-ai:0.4.0 trc_ai
+docker build --platform linux/amd64 -t trc-ai:0.5.0 trc_ai
 bash tests/smoke.sh
 ```
 
 Bei verwalteter TLS-Inspektion kann der lokale CA-Verbund über das BuildKit-Secret `--secret id=pip_ca,src=/etc/ssl/certs/ca-certificates.crt` übergeben werden. Das Zertifikatsbündel wird dabei nicht im Image gespeichert.
+
+[Home Assistant Assist einrichten](HA_CONVERSATION.md)

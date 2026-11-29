@@ -121,6 +121,14 @@ def message_components(value, message):
         return conversation, json.loads(row["result"]).get("components", [])
 
 
+def assistant_message(value, message):
+    with connect() as conn:
+        row = found(conn.execute("""
+            SELECT id, body, state FROM messages WHERE chat=? AND id=? AND role='assistant'
+        """, (value, message)).fetchone())
+        return row
+
+
 def show(value, offset=0):
     with connect() as conn:
         session = chat(conn, value)

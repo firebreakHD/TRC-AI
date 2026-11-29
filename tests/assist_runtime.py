@@ -1,0 +1,65 @@
+"""Native Assist smoke, executed in the official Home Assistant Core container."""
+import asyncio
+import os
+from types import SimpleNamespace
+
+from homeassistant import bootstrap
+from homeassistant.components import conversation
+from homeassistant.config_entries import ConfigEntryState, SOURCE_USER
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry
+
+DOMAIN = "trc_conversation"
+
+
+async def main():
+    hass = HomeAssistant("/config")
+    assert await bootstrap.async_from_config_dict({"conversation": {}}, hass) is hass
+    await hass.async_start()
+    try:
+        flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+        assert flow["type"] is FlowResultType.FORM, flow.get("type")
+        values = {"url": os.environ["TRC_TEST_URL"], "api_key": os.environ["TRC_TEST_ADMIN"],
+                  "profile": "jarvis", "mode": "auto"}
+        rejected = await hass.config_entries.flow.async_configure(flow["flow_id"], values)
+        assert rejected["errors"] == {"base": "invalid_auth"}, rejected.get("errors")
+        values["api_key"] = os.environ["TRC_TEST_CHAT"]
+        created = await hass.config_entries.flow.async_configure(flow["flow_id"], values)
+        assert created["type"] is FlowResultType.CREATE_ENTRY, created.get("type")
+        entry = created["result"]
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED, entry.state
+        agent_id = entity_registry.async_get(hass).async_get_entity_id("conversation", DOMAIN, entry.entry_id)
+        assert agent_id and conversation.async_get_agent(hass, agent_id)
+
+        async def ask(text, handle=None, actor="assist-test-owner"):
+            result = await conversation.async_converse(
+                hass, text, handle, Context(user_id=actor), "de", agent_id=agent_id
+            )
+            speech = result.response.as_dict().get("speech", {}).get("plain", {}).get("speech")
+            assert speech, result.response.as_dict()
+            return result.conversation_id, speech
+
+        handle, speech = await ask("VORHERTEST")
+        assert handle and speech == "Synthetische Antwort.", speech
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        _, speech = await ask("KONTEXTTEST", handle)
+        assert speech == "Gesprächskontext übernommen.", speech
+        agent = conversation.async_get_agent(hass, agent_id)
+        other_actor = SimpleNamespace(context=Context(user_id="assist-test-other"),device_id=None)
+        other_key = agent.session_key(other_actor, handle)
+        assert other_key not in entry.runtime_data.sessions
+        assert await agent.answer(other_key, None, "KONTEXTTEST") == "Synthetische Antwort."
+        _, speech = await ask("Schalte das Wohnzimmerlicht aus.")
+        assert speech == "Diese Aktion muss im TRC-Chat bestätigt werden.", speech
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+        assert conversation.async_get_agent(hass, agent_id) is None
+        print("HA Core: native Konfiguration, Chat-Token, Antwort, Kontext nach Reload, getrennte Benutzer und Aktionsgrenze geprüft.")
+    finally:
+        await hass.async_stop(force=True)
+
+
+asyncio.run(main())

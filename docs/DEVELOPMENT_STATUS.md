@@ -17,3 +17,5 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 0.3.3 übernimmt die Home-Assistant-Admin-Sitzung über Ingress und füllt den Desktop-Rahmen. Der nächste Vor-Ort-Test prüft automatisches Öffnen, erneutes Laden und die Rahmenhöhe in Home Assistant am PC und am iPhone.
 
 0.4.0 speichert und rendert strukturierte Antworten. Nächster Vor-Ort-Test sind vorhandene Kursfeeds, freigegebene Sensoren und tatsächlich aufgezeichnete Home-Assistant-Historie.
+
+0.5.0 bietet einen optionalen nativen Assist-Agenten. Nächster Vor-Ort-Test ist eine Unterhaltung über die laufende HAOS-Installation und die vorhandene Sprachpipeline.

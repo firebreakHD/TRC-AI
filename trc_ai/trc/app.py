@@ -28,7 +28,7 @@ from .rag import config as knowledge_config
 from .rag import http as knowledge_http
 from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
 SUPERVISOR_PEER = "172.30.32.2"

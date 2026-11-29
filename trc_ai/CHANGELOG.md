@@ -1,5 +1,10 @@
 # Änderungsverlauf
 
+## 0.5.0
+
+- Nativer Home-Assistant-Assist-Agent für TRC AI mit JARVIS, FRIDAY oder dem allgemeinen Profil.
+- Separate Chat-Zugangsdaten, Sitzungszuordnung und getrennte Release-Pakete für Add-on und Custom Integration.
+
 ## 0.4.0
 
 - Chat-Antworten mit Kurskarten, lokalen Diagrammen, Statusanzeigen, Nachrichten und typisierten Berichtskomponenten.

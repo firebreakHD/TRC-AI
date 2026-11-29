@@ -1,0 +1,11 @@
+{
+  "domain": "trc_conversation",
+  "name": "TRC AI Conversation",
+  "codeowners": ["@firebreakHD"],
+  "config_flow": true,
+  "dependencies": ["conversation"],
+  "documentation": "https://github.com/firebreakHD/TRC-AI/blob/v0.5.0/docs/HA_CONVERSATION.md",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "version": "0.5.0"
+}

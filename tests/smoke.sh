@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.4.0}
+image=${1:-trc-ai:0.5.0}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
@@ -91,12 +91,19 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
     done
     test "$migrated_source" = 1
     TRC_TEST_URL="$legacy_api" python3 tests/intelligence_smoke.py seed
+    curl -fsS -X PUT "$legacy_api/api/v1/admin/preferences" \
+        -H "Authorization: Bearer $TRC_TEST_ADMIN" -H "Content-Type: application/json" \
+        --data '{"refresh_seconds":29}' >/dev/null
     export TRC_TEST_UPGRADE_SEEDED=1
     stop
-    printf 'Release 0.3.3 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
+    printf 'Release 0.4.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
 fi
 
 start "$data"
+if [[ -n "${TRC_TEST_UPGRADE_SEEDED:-}" ]]; then
+    curl -fsS "$TRC_TEST_URL/api/v1/admin/preferences" -H "Authorization: Bearer $TRC_TEST_ADMIN" | \
+        python3 -c 'import json, sys; assert json.load(sys.stdin)["values"]["refresh_seconds"] == 29'
+fi
 docker exec -i "$instance" python - fresh < tests/vector_store.py
 python3 tests/smoke.py fresh
 test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 3
@@ -105,6 +112,14 @@ docker exec -i "$instance" python - /tmp/trc-fake-documents < tests/rag_fixtures
 docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"
 python3 tests/rag_smoke.py fresh "$fixture/trc-fake-documents"
 python3 tests/intelligence_smoke.py fresh
+if [[ "${TRC_TEST_ASSIST:-0}" = 1 ]]; then
+    mkdir -p "$fixture/assist/custom_components"
+    cp -R custom_components/trc_conversation "$fixture/assist/custom_components/"
+    docker run --rm --network host --entrypoint python3 \
+        -e TRC_TEST_URL -e TRC_TEST_CHAT -e TRC_TEST_ADMIN \
+        -v "$fixture/assist:/config" -v "$PWD/tests/assist_runtime.py:/tmp/assist_runtime.py:ro" \
+        ghcr.io/home-assistant/home-assistant:2026.11.0 /tmp/assist_runtime.py
+fi
 export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"
 if [[ "${TRC_TEST_BROWSER:-0}" = 1 ]]; then

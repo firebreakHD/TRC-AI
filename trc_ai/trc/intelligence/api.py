@@ -95,7 +95,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         role = await operator(request)
         info = present(config()) if app.state.chat_ready else {"profiles":{},"modes":{}}
         return {**info,"role":role,"chat_available":app.state.chat_ready,
-                "auth_method":request.state.auth_method}
+                "auth_method":request.state.auth_method,"message_polling":True}
 
     @app.get("/api/v1/admin/intelligence")
     async def admin_settings(request: Request):
@@ -166,6 +166,11 @@ def install(app, authorize, read_model, require_database, ApiError):
                 return await asyncio.to_thread(market.read_history,card.history,card.observed_at,period)
             except psycopg.Error:
                 raise ApiError(503,"market_unavailable","Der Kursverlauf ist zurzeit nicht erreichbar.") from None
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}")
+    async def assistant_message(request: Request, chat_id: UUID, message: UUID):
+        await operator(request)
+        return restricted(store.assistant_message,chat_id.hex,message.hex)
 
     @app.patch("/api/v1/intelligence/chats/{chat_id}")
     async def edit(request: Request,chat_id: UUID):

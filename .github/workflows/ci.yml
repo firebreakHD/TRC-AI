@@ -29,15 +29,18 @@ jobs:
           bash -n trc_ai/run.sh
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
-        run: docker build --platform linux/amd64 -t trc-ai:0.4.0 trc_ai
-      - name: Build the 0.3.3 upgrade fixture
+        run: docker build --platform linux/amd64 -t trc-ai:0.5.0 trc_ai
+      - name: Build the 0.4.0 upgrade fixture
         run: |
           baseline_dir=$(mktemp -d)
-          git archive v0.3.3 trc_ai | tar -x -C "$baseline_dir"
+          git archive v0.4.0 trc_ai | tar -x -C "$baseline_dir"
           docker build --platform linux/amd64 -t trc-ai:upgrade-fixture "$baseline_dir/trc_ai"
-      - name: Chrome, API, migration, knowledge and backup restore
+      - name: Pull the native Assist test runtime
+        run: docker pull ghcr.io/home-assistant/home-assistant:2026.11.0
+      - name: Chrome, Assist, API, migration, knowledge and backup restore
         env:
           TRC_TEST_BROWSER: "1"
+          TRC_TEST_ASSIST: "1"
           TRC_TEST_SCREENSHOTS: ci-preview
           TRC_TEST_BASELINE_IMAGE: trc-ai:upgrade-fixture
         run: |
@@ -78,17 +81,22 @@ jobs:
           version=$(sed -n 's/^version: "\([^"]*\)"$/\1/p' trc_ai/config.yaml)
           test "$TAG" = "v$version"
           git archive --format=zip --output=trc-ai-n8n-contract.zip HEAD contracts docs/N8N_INTEGRATION.md
+          git archive --format=zip --output=trc-ai-ha-conversation.zip HEAD custom_components/trc_conversation
+          cp docs/HA_CONVERSATION.md trc-ai-installation.md
+          unzip -tq trc-ai-ha-conversation.zip
           unzip -tq trc-ai-haos-amd64.zip
           unzip -tq trc-ai-n8n-contract.zip
-          sha256sum trc-ai-haos-amd64.zip trc-ai-n8n-contract.zip > SHA256SUMS
+          sha256sum trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip > SHA256SUMS
           cat > release-notes.md <<NOTES
-          Entwicklungsfassung für HAOS amd64 mit gespeicherten Rich Responses, Kurskarten und interaktiven lokalen Diagrammen, Home-Assistant-Status und Nachrichten.
+          TRC AI als nativer Assist-Agent für Home Assistant Core 2026.11 und als HAOS-Update für amd64.
 
           - \`trc-ai-haos-amd64.zip\` enthält den vollständigen Quellordner für ein lokales HAOS-Add-on mit Dockerfile und gesperrten Abhängigkeiten. Das vorhandene Ollama wird über die interne Adresse eingebunden.
           - \`trc-ai-n8n-contract.zip\` enthält OpenAPI, Vertrag, Beispiel und n8n-Anleitung.
-          - \`SHA256SUMS\` enthält die Prüfsummen beider ZIP-Dateien.
+          - \`trc-ai-ha-conversation.zip\` enthält die Custom Integration für Home Assistant Assist.
+          - \`trc-ai-installation.md\` beschreibt Update, Installation und Einrichtung.
+          - \`SHA256SUMS\` enthält die Prüfsummen aller vier Dateien.
 
           [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Entwicklungsstand](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/DEVELOPMENT_STATUS.md)
           NOTES
           gh release create "$TAG" --verify-tag --title "TRC-AI $version" --prerelease --notes-file release-notes.md \
-            trc-ai-haos-amd64.zip trc-ai-n8n-contract.zip SHA256SUMS
+            trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip SHA256SUMS
