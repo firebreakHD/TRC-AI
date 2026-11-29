@@ -3,7 +3,8 @@
   const modes = { auto: "Automatisch", general: "Allgemeine KI", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
-    ha_action: "Licht schalten", automation: "n8n-Bericht", combined: "Mehrere Quellen" };
+    ha_action: "Licht schalten", automation: "n8n-Bericht" };
+  const routeLabel = route => route === "combined" ? "Mehrere Quellen" : tools[route] || route;
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
   const scroll = byId("chat-scroll");
@@ -376,7 +377,7 @@
     }
     if (row.route) {
       const route = document.createElement("span");
-      route.textContent = tools[row.route] || row.route;
+      route.textContent = routeLabel(row.route);
       footer.append(route);
     }
     if (status[row.state]) footer.append(document.createTextNode(status[row.state]));
@@ -636,7 +637,7 @@
       byId("route-availability").textContent=Object.entries(data.modes).map(([id,on])=>modes[id]+(on?" ✓":" · aus")).join(" · ");
       byId("routing-recent").replaceChildren(...data.recent.map(row=>{
         const li=document.createElement("li");
-        li.textContent=(tools[row.route] || row.route)+" · "+row.state+" · "+new Date(row.created).toLocaleString("de-AT");
+        li.textContent=routeLabel(row.route)+" · "+row.state+" · "+new Date(row.created).toLocaleString("de-AT");
         return li;
       }));
     } catch (error) { byId("routing-message").textContent=error.message; }
@@ -667,7 +668,7 @@
     try {
       const {route,routes} = await api("admin/intelligence/test-routing",jsonBody("POST",{text:byId("route-test-text").value}));
       byId("route-test-result").textContent = routes?.[0] === "probe" ? "Interne Treffer prüfen, sonst Allgemeine KI" :
-        routes?.length > 1 ? routes.map(item => tools[item] || item).join(" + ") : tools[route] || route;
+        routes?.length > 1 ? routes.map(routeLabel).join(" + ") : routeLabel(route);
     } catch (error) { byId("route-test-result").textContent = error.message; }
   });
 
