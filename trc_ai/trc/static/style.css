@@ -122,7 +122,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #document-list p { margin: .3rem 0 0; color: var(--muted); font-size: .85rem; }
 .document-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .secondary-button { color: var(--muted); background: var(--raised); }
-#chat { height: 100%; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; position: relative; }
+#chat { height: 100%; min-height: 0; display: grid; grid-template: minmax(0,1fr) auto / minmax(0,1fr); position: relative; }
 #chat-scroll { overflow: auto; overscroll-behavior: contain; padding: clamp(.9rem,3vw,2rem) clamp(.95rem,5vw,3rem); }
 #chat-messages { max-width: 46rem; margin: auto; }
 #chat-older { display: block; margin: 0 auto 1rem; color: var(--accent); background: var(--tint); font-size: .8rem; }
@@ -182,7 +182,14 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   .composer-actions { gap: .25rem; }
   .composer-select { font-size: .81rem; }
   #chat-profile { width: auto; flex: 1 1 5.8rem; }
-  #chat-mode { width: auto; flex: 0 1 9.35rem; }
+  #chat-mode { width: auto; flex: 0 1 9.85rem; }
+}
+@media (max-width:23rem) {
+  .composer-region { padding-inline: .4rem; }
+  #composer { padding: .35rem; }
+  .composer-actions .icon-button { width: 2.45rem; }
+  .composer-select { font-size: .75rem; padding-inline: .2rem; }
+  #chat-mode { flex-basis: 8.7rem; }
 }
 @media (max-width:48rem) and (max-height:34rem) {
   #sidebar { padding-top: .48rem; }

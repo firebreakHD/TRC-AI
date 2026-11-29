@@ -60,6 +60,9 @@ with sync_playwright() as playwright:
             expect(page.locator("#sidebar-backdrop")).to_be_hidden()
         expect(page.locator("#chat-mode option")).to_have_text(["Alle", "Nur internes Wissen"])
         expect(page.get_by_label("Wissensmodus")).to_have_value("auto")
+        assert page.locator("#attach-button").bounding_box()["x"] >= 0
+        send_area = page.locator("#chat-send").bounding_box()
+        assert send_area["x"] + send_area["width"] <= viewport["width"]
         expect(page.locator("#sidebar a[href='#wissen']")).to_have_count(0)
         page.get_by_label("Assistent",exact=True).select_option("jarvis")
         transfer = page.evaluate_handle(r"""() => {
