@@ -66,7 +66,7 @@ elif sys.argv[1] == "fresh":
     call("GET","admin/intelligence",status=401)
     call("GET","knowledge/status",status=401)
     policy = call("GET","admin/intelligence",key=admin)["policy"]
-    policy["entities"] = {"Wohnzimmerlicht":"light.fixture"}
+    policy["entities"] = {"Wohnzimmerlicht":"light.fixture", "Wohnzimmertemperatur":"sensor.temperature_fixture"}
     policy["actions"] = ["light.fixture"]
     policy["automation_path"] = "/webhook/fixture"
     policy["profiles"]["general"]["tools"].append("hermes")
@@ -121,6 +121,10 @@ elif sys.argv[1] == "fresh":
     reading=session("home")
     initial=wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))
     assert initial["sources"][0]["excerpt"]=="off"
+    assert initial["components"][0]["title"]=="Wohnzimmerlicht" and initial["components"][0]["state"]=="Aus"
+    sensor=wait(reading,send(reading,"Zeig mir den Verlauf der Wohnzimmertemperatur."))
+    assert [item["type"] for item in sensor["components"]]==["status","chart"],sensor
+    assert [point["value"] for point in sensor["components"][1]["points"]]==[20.3,21.6]
     cmd=send(reading,"Schalte das Wohnzimmerlicht ein.")
     assert wait(reading,cmd)["state"]=="confirmation"
     call("PATCH",reading,{"mode":"knowledge"})
@@ -131,16 +135,55 @@ elif sys.argv[1] == "fresh":
     assert wait(reading,send(reading,"Ist das Wohnzimmerlicht an?"))["sources"][0]["excerpt"]=="on"
     blocked=wait(reading,send(reading,"Schalte das Wohnzimmerlicht nicht aus."))
     assert blocked["state"]=="done" and not blocked.get("action")
-    from datetime import UTC,datetime
+    from datetime import UTC,datetime,timedelta
+    now=datetime.now(UTC)
     call("POST","workflow/records/market-prices",{
         "source":"synthetic",
-        "records":[{"external_id":symbol+"-fixture","observed_at":datetime.now(UTC).isoformat(),
-                    "payload":{"symbol":symbol,"price":price,"currency":"USD","unit":unit,"quality":"spot"}}
-                   for symbol,price,unit in (("XAU",4200,"troy-ounce"),("NVDA",155.2,"share"))]
+        "records":[{"external_id":f"{symbol}-{days}-fixture","observed_at":(now-timedelta(days=days)).isoformat(),
+                    "payload":{"symbol":symbol,"price":price,"currency":"USD","unit":unit,"quality":quality}}
+                   for symbol,price,unit,quality,days in (("XAU",4200,"troy-ounce","spot",0),("NVDA",155.2,"share","spot",0),
+                                             ("BTC",50000,"unit","daily-close",0),("BTC",40000,"unit","daily-close",4),
+                                             ("BTC",25000,"unit","daily-close",45))]
     },key=workflow, idempotency=True)
+    call("POST","workflow/records/market-prices",{
+        "source":"metals-reference-fixture",
+        "records":[{"external_id":f"xau-{days}","observed_at":(now-timedelta(days=days)).isoformat(),
+                    "payload":{"symbol":"XAU","price":price,"currency":"USD","unit":"troy-ounce","quality":"daily-close"}}
+                   for days,price in ((1,4100),(9,4000))]
+    },key=workflow,idempotency=True)
     market=session("market")
     quote=wait(market,send(market,"Wie steht Gold aktuell?"))
     assert quote.get("sources") and "4200" in quote["sources"][0]["excerpt"],quote
+    gold=quote["components"][0]
+    assert gold["quote"]["quality"]=="spot" and gold["change"] is None and gold["history"]["source"]=="metals-reference-fixture"
+    rich=session()
+    call("PATCH",rich,{"title":"Rich Komponenten"})
+    mixed_markets=wait(rich,send(rich,"Vergleiche die Kurse von Bitcoin und Gold."))
+    assert [part["type"] for part in mixed_markets["components"]]==["table","market","market"],mixed_markets
+    history=rich+"/messages/"+mixed_markets["id"]+"/market-history?component=1"
+    week=call("GET",history+"&period=1w")
+    assert [point["value"] for point in week["points"]]==[40000,50000] and week["change"]["percent"]==25
+    maximum=call("GET",history+"&period=max")
+    assert [point["value"] for point in maximum["points"]]==[25000,40000,50000]
+    call("GET",history+"&period=tomorrow",status=422)
+    call("GET",history,key=workflow,status=401)
+    call("PATCH",rich,{"mode":"knowledge"})
+    call("GET",history,status=403)
+    call("PATCH",rich,{"mode":"auto"})
+    call("POST","workflow/records/news",{"source":"RSS-Fixture","records":[
+        {"external_id":"article","observed_at":now.isoformat(),"payload":{"title":"Lokal importierter Artikel",
+         "description":"<b>Belegte Zusammenfassung</b><script>verwerfen</script>","url":"https://example.invalid/artikel"}}
+    ]},key=workflow,idempotency=True)
+    story=wait(rich,send(rich,"Welche Nachrichten gibt es?"))["components"][0]
+    assert story["summary"]=="Belegte Zusammenfassung" and story["url"]=="https://example.invalid/artikel"
+    call("POST","workflow/records/reports",{"source":"report-fixture","records":[
+        {"external_id":"report","observed_at":now.isoformat(),"payload":{"title":"Importierter Bericht","body":"## Messwerte",
+         "components":[{"type":"metric","title":"Anzahl","value":2},
+                       {"type":"chart","title":"Gemessene Summen","variant":"bar","points":[{"label":"A","value":2}]},
+                       {"type":"chart","title":"Fehlerhaft","variant":"bar","points":[{"label":"A","value":"NaN"}]}]}}
+    ]},key=workflow,idempotency=True)
+    report=wait(rich,send(rich,"Zeige den letzten Bericht."))
+    assert [part["type"] for part in report["components"]]==["markdown","metric","chart"],report
     strict_market = wait(identity,send(identity,"Wie steht Gold aktuell?"))
     assert strict_market["route"] == "knowledge" and "4200" not in strict_market["body"], strict_market
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
@@ -177,4 +220,7 @@ else:
     assert rows and rows[0]["profile"]=="friday"
     saved=call("GET","intelligence/chats/"+rows[0]["id"])["messages"]
     assert any("PRIVATKOMET" in source["excerpt"] for row in saved for source in row.get("sources",[]))
+    rich=call("GET","intelligence/chats?q=Rich+Komponenten")["chats"][0]
+    blocks=call("GET","intelligence/chats/"+rich["id"])["messages"]
+    assert any(any(part["type"]=="market" for part in row.get("components",[])) for row in blocks)
     print("Persistenter Chat inklusive Quellen nach Neustart bzw. kalter Rücksicherung geprüft.")

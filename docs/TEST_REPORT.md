@@ -64,3 +64,7 @@ Die amd64-Abnahme baut 0.3.1 mit einem vorhandenen Chat, Dokument und Workflow-D
 ## Home-Assistant-Sitzung und Desktop-Rahmen 0.3.3
 
 Der Browser-Test verwendet einen Ingress-Proxy als Fixture auf der Supervisor-Adresse eines isolierten Docker-Netzes. Er prüft Anmeldung ohne TRC-Token, Wiederanmeldung nach Laden, Upload, Admin-Rolle, Ablehnung gefälschter Header und getrennte Berechtigungen für n8n. Der Desktop-Chat wird in einem eingebetteten Rahmen mit wechselnder Fensterhöhe gemessen. Der echte Supervisor und die native Home-Assistant-App bleiben Vor-Ort-Tests.
+
+## Strukturierte Antworten 0.4.0
+
+Die isolierte Abnahme prüft Kursdaten und getrennte Spot-/Tagesreihen in PostgreSQL, Fensterwahl, Berechnungen, sichere Zugriffsgrenzen, Sensordaten und Recorder-Fixture, bereinigte Nachrichten, Berichtskomponenten und Wiederherstellung. Chromium prüft Desktop und Touch-Ansicht, deutsche Zahlenformate sowie die Tastaturwahl von Messpunkten. Tests auf dem Fujitsu mit realen Feeds und Geräten stehen aus.

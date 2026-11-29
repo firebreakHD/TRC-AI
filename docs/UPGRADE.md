@@ -1,4 +1,4 @@
-# Upgrade auf 0.3.3
+# Upgrade auf 0.4.0
 
 1. Eine HAOS-Sicherung der laufenden App anlegen und die bestehende Repository-Adresse notieren.
 2. Für ein direktes Store-Update dieselbe Repository-Adresse und denselben Branch-Kanal behalten. Ein anderer Repository-Eintrag ergibt eine andere App-ID.
@@ -9,3 +9,5 @@
 Ist die alte App mitsamt Daten entfernt worden, kann eine passende Sicherung vor dem Löschen den alten Stand wiederherstellen. Ohne Sicherung neuen Admin- und Workflow-Token einrichten, Ollama verbinden und benötigte Dokumente erneut importieren. Bei neuem Workflow-Token den Bearer-Wert im vorhandenen n8n-Credential anpassen. Bereits erfolgreich übertragene n8n-Aufträge werden nicht automatisch erneut gesendet.
 
 [Installation](INSTALLATION.md) · [Backup](BACKUP_RESTORE.md)
+
+0.4.0 ergänzt zwei PostgreSQL-Indizes für Marktserien. Die Chat-Datenbank verwendet weiterhin dasselbe Schema. Neue Antworten können optionale Komponenten enthalten. Für ein Downgrade das Backup von vor dem Update wiederherstellen.

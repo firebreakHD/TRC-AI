@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.3.3}
+image=${1:-trc-ai:0.4.0}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
@@ -99,7 +99,7 @@ fi
 start "$data"
 docker exec -i "$instance" python - fresh < tests/vector_store.py
 python3 tests/smoke.py fresh
-test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 2
+test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 3
 test "$(check_database 'SELECT count(*) FROM workflow_records')" = 3
 docker exec -i "$instance" python - /tmp/trc-fake-documents < tests/rag_fixtures.py
 docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"

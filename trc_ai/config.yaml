@@ -1,6 +1,6 @@
 name: TRC-AI
 description: Control Center, Wissensdatenbank und API für persönliche Automatisierungen
-version: "0.3.3"
+version: "0.4.0"
 slug: trc_ai
 url: https://github.com/firebreakHD/TRC-AI
 arch:

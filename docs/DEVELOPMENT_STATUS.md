@@ -15,3 +15,5 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 0.3.2 führt Wissensabfragen im zentralen Chat zusammen. Der nächste Vor-Ort-Test ist eine kombinierte Frage zu einem bekannten Dokument und einem vorhandenen n8n-Datensatz auf dem Fujitsu.
 
 0.3.3 übernimmt die Home-Assistant-Admin-Sitzung über Ingress und füllt den Desktop-Rahmen. Der nächste Vor-Ort-Test prüft automatisches Öffnen, erneutes Laden und die Rahmenhöhe in Home Assistant am PC und am iPhone.
+
+0.4.0 speichert und rendert strukturierte Antworten. Nächster Vor-Ort-Test sind vorhandene Kursfeeds, freigegebene Sensoren und tatsächlich aufgezeichnete Home-Assistant-Historie.

@@ -3,7 +3,7 @@
   const modes = { auto: "Automatisch", general: "Allgemeine KI", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
-    ha_action: "Licht schalten", automation: "n8n-Bericht" };
+    ha_action: "Licht schalten", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
   const routeLabel = route => route === "combined" ? "Mehrere Quellen" : tools[route] || route;
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
@@ -14,6 +14,7 @@
   let historySequence = 0, detailSequence = 0, historyOffset = 0, older = [], settingsDraft;
   let currentPage = "chat";
   let renderingSignature = "";
+  const messageNodes = new Map();
 
   function choice(label, value, disabled = false) {
     const item = new Option(label, value);
@@ -351,10 +352,15 @@
       const details = document.createElement("details");
       const heading = document.createElement("summary");
       const id = "[" + (source.id ?? index+1) + "]";
-      heading.textContent = id + " " + source.title + (source.location ? " · " + source.location : "");
+      const where = /^\d{4}-\d{2}-\d{2}T/.test(source.location || "") ? chatComponents.stamp(source.location) : source.location;
+      heading.textContent = id + " " + source.title + (where ? " · " + where : "");
       const text = document.createElement("p");
       text.textContent = source.excerpt;
       details.append(heading,text);
+      if (source.url) {
+        const link = chatComponents.urlLink(source.url,"Originalquelle");
+        if (link) details.append(link);
+      }
       if (source.path) {
         const path = document.createElement("small");
         path.className = "source-path";
@@ -368,6 +374,15 @@
       const text = document.createElement("p");
       text.textContent = row.body;
       item.append(text);
+    } else if (row.components?.length) {
+      if (row.component_intro) item.append(markdown(row.component_intro,sources));
+      const blocks = document.createElement("div");
+      blocks.className = "rich-response";
+      row.components.forEach((block,index) => blocks.append(chatComponents.render(block,{
+        chat, message:row.id, index, internal:detail?.chat.mode === "knowledge",
+        markdown:text => markdown(text,sources),
+      })));
+      item.append(blocks);
     } else item.append(markdown(row.body || (row.state === "running" ? "Antwort wird vorbereitet …" : ""),sources));
     for (const file of row.attachments) {
       const label = document.createElement("p");
@@ -390,7 +405,8 @@
       footer.append(button("Erneut versuchen", () => void messageAction(chat,row.id,"retry")));
     }
     if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
-    item.append(sourceGroup,footer);
+    if (sources.size) item.append(sourceGroup);
+    item.append(footer);
     return item;
   }
 
@@ -412,7 +428,26 @@
     if (renderingSignature !== signature) {
       const following = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 90;
       const target = byId("chat-messages");
-      target.replaceChildren(...messages.map((row,index) => renderMessage(row,index===messages.length-1)));
+      let cursor = target.firstElementChild;
+      const activeIds = new Set();
+      for (const [index,row] of messages.entries()) {
+        const last = index===messages.length-1;
+        const key = JSON.stringify([selected,detail?.chat.mode,row,last]);
+        let saved = messageNodes.get(row.id);
+        if (saved?.key !== key) {
+          saved = {key,element:renderMessage(row,last)};
+          messageNodes.set(row.id,saved);
+        }
+        if (saved.element !== cursor) target.insertBefore(saved.element,cursor);
+        cursor = saved.element.nextElementSibling;
+        activeIds.add(row.id);
+      }
+      while (cursor) {
+        const next = cursor.nextElementSibling;
+        cursor.remove();
+        cursor = next;
+      }
+      for (const key of messageNodes.keys()) if (!activeIds.has(key)) messageNodes.delete(key);
       renderingSignature = signature;
       if (following) scroll.scrollTop = scroll.scrollHeight;
     }
@@ -682,6 +717,7 @@
       render();
     },
     logout() {
+      chatComponents.clear();
       identity=null; historySequence++; resetChat();
       setSidebar(false);
       byId("history-list").replaceChildren();

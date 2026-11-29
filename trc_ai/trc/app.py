@@ -28,7 +28,7 @@ from .rag import config as knowledge_config
 from .rag import http as knowledge_http
 from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.3.3"
+VERSION = "0.4.0"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
 SUPERVISOR_PEER = "172.30.32.2"
@@ -204,6 +204,11 @@ def script():
 @app.get("/ui/intelligence.js")
 def intelligence_script():
     return FileResponse(STATIC / "intelligence.js", media_type="text/javascript")
+
+
+@app.get("/ui/components.js")
+def components_script():
+    return FileResponse(STATIC / "components.js", media_type="text/javascript")
 
 
 @app.get("/ui/style.css")

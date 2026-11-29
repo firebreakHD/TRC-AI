@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.4.0
+
+- Chat-Antworten mit Kurskarten, lokalen Diagrammen, Statusanzeigen, Nachrichten und typisierten Berichtskomponenten.
+- Kursverläufe auf Abruf aus den vorhandenen PostgreSQL-Daten. Vergleich und Veränderung werden aus gespeicherten Werten berechnet.
+- Opt-in für importierte Termine und Aufgaben je Assistent. Bisherige Chats und Home-Assistant-Anmeldung bleiben nutzbar.
+
 ## 0.3.3
 
 - TRC Intelligence übernimmt die Admin-Sitzung aus Home Assistant Ingress mit Supervisor 2026.11 oder neuer.

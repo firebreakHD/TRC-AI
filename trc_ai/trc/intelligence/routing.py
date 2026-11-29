@@ -2,8 +2,8 @@
 import asyncio
 from datetime import UTC, datetime, timedelta
 import json
-import math
 import re
+from urllib.parse import urlencode
 
 import httpx
 import psycopg
@@ -14,11 +14,12 @@ from .. import network, storage
 from ..rag.extract import Rejected
 from ..rag.providers import Services, Temporary
 from ..rag.store import Store
-from . import store
+from . import market, store, views
+from .components import Notice
 
 MODES = ("auto", "general", "knowledge", "documents", "market", "home", "hermes")
 TOOLS = ("general", "knowledge", "documents", "market", "news", "research", "reports",
-         "system", "home", "ha_action", "automation", "hermes")
+         "system", "home", "ha_action", "automation", "hermes", "calendar", "tasks")
 LABELS = {
     "general": "Allgemeiner Assistent", "jarvis": "JARVIS", "friday": "FRIDAY",
 }
@@ -28,14 +29,14 @@ PROMPTS = {
     "friday": "Du bist FRIDAY. Antworte professionell, freundlich und gut organisiert.",
 }
 ENTITY = r"(?:light|switch|sensor|binary_sensor|person|device_tracker|climate|cover|lock|alarm_control_panel)\.[a-z0-9_]+"
-MARKETS = {
-    "gold": "XAU", "silber": "XAG", "xau": "XAU", "xag": "XAG", "bitcoin": "BTC",
-    "btc": "BTC", "ethereum": "ETH", "eth": "ETH", "solana": "SOL", "sol": "SOL",
-    "nvidia": "NVDA", "nvda": "NVDA", "amd": "AMD", "microsoft": "MSFT", "msft": "MSFT",
-    "alphabet": "GOOGL", "googl": "GOOGL", "ionq": "IONQ", "rgti": "RGTI", "qbts": "QBTS",
-    "wechselkurs": "USD", "dollar": "USD", "usd": "USD",
+READ_ROUTES = {"market", "news", "research", "reports", "home", "system", "calendar", "tasks"}
+HA_REQUEST = r"\b(ha[xs]?os|home assistant|haustür|zimmerlicht|zu hause|anwesend\w*|temperatur\w*|luftfeuchtigkeit|energieverbrauch|stromverbrauch|batterie\w*|akkustand)\b"
+HA_METRICS = {
+    r"temperatur|warm|kalt": r"temperatur|temperature",
+    r"luftfeuchtigkeit|feuchtigkeit": r"luftfeuchtigkeit|feuchtigkeit|humidity",
+    r"energieverbrauch|stromverbrauch": r"energie|energy|verbrauch|consumption",
+    r"batterie|akkustand": r"batterie|battery|akku",
 }
-READ_ROUTES = {"market", "news", "research", "reports", "home", "system"}
 INTERNAL_REQUEST = (
     r"\b(wissensdatenbank|rag|vault|interne[nsrm]?\s+(wissen|informationen|unterlagen)|"
     r"(?:mein\w*|unser\w*|gespeicher\w*|eigene\w*)\s+(?:\w+\s+){0,3}"
@@ -66,7 +67,7 @@ class Profile(BaseModel):
     model: str = Field(default="", pattern=r"^[a-zA-Z0-9._:/-]{0,120}$")
     language: str = Field(default="Deutsch", pattern=r"^[\w -]{1,30}$")
     voice: str = Field(default="", max_length=100)
-    tools: list[str] = Field(max_length=12)
+    tools: list[str] = Field(max_length=14)
     preferred: str = "auto"
 
 
@@ -85,7 +86,7 @@ def policy():
     if config is not None:
         return Policy.model_validate(config)
     profiles = {
-        ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool != "hermes"],
+        ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"hermes","calendar","tasks"}],
                        description={"general":"Neutral", "jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert"}[ident],
                        voice={"general":"", "jarvis":"männlich", "friday":"weiblich"}[ident])
         for ident,label in LABELS.items()
@@ -163,8 +164,9 @@ def has(text, pattern):
     return bool(re.search(pattern, text, re.I))
 
 
-def symbol(question):
-    return next((MARKETS[word] for word in re.findall(r"[a-z0-9]+", question.casefold()) if word in MARKETS), None)
+def symbols(question):
+    tokens = re.findall(r"[a-z0-9]+", question.casefold())
+    return list(dict.fromkeys(market.ALIASES[token] for token in tokens if token in market.ALIASES))
 
 
 def choose(question, mode, context, files, value):
@@ -175,12 +177,12 @@ def choose(question, mode, context, files, value):
     if files and (context[-1]["id"] in {item["message"] for item in files} or has(question, r"\b(pdf|datei|anhang|fass\w*|zusammen)\b")):
         return "documents"
     if any(alias.casefold() in question.casefold() for alias in value.entities) or has(
-        question, r"\b(ha[xs]?os|home assistant|ha[us]stür|zimmerlicht|zu hause|anwesend)\b"
+        question, HA_REQUEST
     ):
         return choose(question, "home", context, files, value)
     if has(question, r"\b(erstell\w*|starte)\b.*\b(tagesbericht|bericht)\b"):
         return "automation" if value.automation_path else "reports"
-    if symbol(question) or has(question, r"\b(marktdaten|aktien|kryptowährungen|goldpreis)\b"):
+    if symbols(question) or has(question, r"\b(marktdaten|aktien|kryptowährungen|goldpreis)\b"):
         return "market"
     if has(question, r"\b(systemstatus|dienststatus|serverstatus)\b"):
         return "system"
@@ -190,6 +192,10 @@ def choose(question, mode, context, files, value):
         return "news"
     if has(question, r"\b(bericht\w*|tagesübersicht)\b"):
         return "reports"
+    if has(question, r"\b(termine?\w*|kalender|agenda)\b"):
+        return "calendar"
+    if has(question, r"\b(aufgabenliste|aufgaben|todos)\b"):
+        return "tasks"
     if has(question, r"\b(hermes|komplex\w*|mehrstufig\w*)\b"):
         return "hermes"
     if has(question, r"\b(wissensdatenbank|projekt\w*|dokument\w*|notiz\w*|vault|unterlagen)\b"):
@@ -210,8 +216,8 @@ def plan(question, mode, context, files, value, prefix=""):
     internal = has(question, INTERNAL_REQUEST) or bool(
         prefix and has(question, r"\b(diese\w*\s+(?:datei|dokument)|in\s+dieser\s+quelle)\b")
     )
-    if route == "market" and symbol(question) and not has(question, MARKET_REQUEST):
-        if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht)\b"):
+    if route == "market" and symbols(question) and not has(question, MARKET_REQUEST):
+        if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht|vergleich\w*|verlauf|historie|chart\w*)\b"):
             route = "general"
     if internal:
         if route in READ_ROUTES and has(question, COMBINE_REQUEST):
@@ -222,75 +228,6 @@ def plan(question, mode, context, files, value, prefix=""):
             return ("general",)
         return ("probe", "general")
     return (route,)
-
-
-def payload_rows(area, asset=None, before=None):
-    filters = ["area=%s"]
-    params = [area]
-    if asset:
-        filters.append("upper(payload->>'symbol')=%s")
-        params.append(asset)
-    if before is not None:
-        filters.append("observed_at<=%s")
-        params.append(before)
-    with storage.connect(row_factory=dict_row) as conn:
-        return conn.execute(
-            "SELECT source,observed_at, CASE WHEN octet_length(payload::text)<65536 THEN payload ELSE '{}'::jsonb END AS payload "
-            "FROM workflow_records WHERE " + " AND ".join(filters) +
-            " ORDER BY observed_at DESC, source,external_id LIMIT 6", params
-        ).fetchall()
-
-
-def structured(route, question, context):
-    if route == "market":
-        asset = symbol(question) or next((name for item in reversed(context[:-1]) if item["role"] == "user"
-                                         if (name := symbol(item["body"]))), None)
-        if not asset:
-            return "Für welches Symbol möchtest du den letzten gespeicherten Kurs sehen?", []
-        records = payload_rows("market-prices", asset)
-        if not records:
-            return f"Für {asset} liegen noch keine importierten Kurse vor.", []
-        row = records[0]
-        data = row["payload"]
-        price = data.get("price")
-        if type(price) not in {int, float} or not math.isfinite(price) or price <= 0:
-            return f"Für {asset} liegt kein verwertbarer Kurs vor.", []
-        stamp = row["observed_at"]
-        quality = str(data.get("quality") or "unbekannt")[:60]
-        max_age = timedelta(days=4) if quality in {"daily-close","reference-fx"} else timedelta(hours=24)
-        fresh = "veraltet" if data.get("status") == "stale" or datetime.now(UTC) - stamp > max_age else "letzter verfügbarer Stand"
-        currency = str(data.get("currency") or "unbekannte Währung")[:24]
-        unit = str(data.get("unit") or "Einheit nicht gemeldet")[:48]
-        rendered = f"{asset} · {price:,.8g} {currency} ({unit})\n\n{stamp.isoformat()} · {fresh} · {row['source']}."
-        sources = [{"title": row["source"], "location": stamp.isoformat(),
-                    "excerpt": f"{asset} | {price} {currency} | {unit} | {quality} | {fresh}"}]
-        if has(question, r"\b(entwicklung|entwickelt|vergleich|verändert)") and not has(question, INTERNAL_REQUEST):
-            window = 30 if has(question, r"monat") else 7
-            history = payload_rows("market-prices", asset, stamp - timedelta(days=window))
-            old = next((item for item in history if item["source"] == row["source"] and all(
-                item["payload"].get(field) == data.get(field) for field in ("currency","unit","quality")
-            )), None)
-            old_price = old["payload"].get("price") if old else None
-            if type(old_price) in {int,float} and old_price > 0 and math.isfinite(old_price):
-                rendered += f"\n\nGegenüber {old['observed_at'].date().isoformat()}: {(price/old_price-1)*100:+.2f} %."
-                sources.append({"title": old["source"], "location": old["observed_at"].isoformat(),
-                                "excerpt": f"{asset} | {old_price} {currency} | {unit}"})
-            else:
-                rendered += "\n\nFür den Vergleich fehlt ein gleichartiger historischer Kurs."
-        return rendered, sources
-    area = {"news":"news","research":"research","reports":"reports","system":"notifications"}[route]
-    records = payload_rows(area)
-    if route == "news" and has(question,r"quant"):
-        records = [row for row in records if has(json.dumps(row["payload"]), r"quant|qubit")]
-    if not records:
-        return "Für diese Anfrage liegen noch keine importierten Datensätze vor.", []
-    rows = []
-    for row in records[:5]:
-        data = row["payload"]
-        title = str(data.get("title") or data.get("name") or row["source"])[:150]
-        text = str(data.get("body") or data.get("summary") or data.get("text") or data.get("status") or "")[:2200]
-        rows.append({"title":title, "location":row["observed_at"].isoformat(), "excerpt": text, "origin":row["source"]})
-    return "\n\n".join(f"**{r['title']}** · {r['location'][:10]}\n{r['excerpt']}" for r in rows), rows
 
 
 def wiki(cfg, question, prefix="", *, optional=False):
@@ -454,7 +391,7 @@ async def answer_plan(routes, question, context, files, profile, value, cfg, pre
         references = " ".join(f"[{row['id']}]" for row in added)
         return "combined", "done", (
             f"**Internes Wissen**\n\n{text}\n\n**Abgerufene Daten**\n\n{extra_text} {references}".rstrip()
-        ), {"sources":cited + added}
+        ), {"sources":cited + added, "components":extra.get("components", []), "component_intro":text}
     return "knowledge", "done", text, {"sources":cited}
 
 
@@ -464,8 +401,13 @@ def entities(question, value, allowed=None):
     explicit = [(alias, entity) for alias, entity in pool.items() if alias.casefold() in text or entity in text]
     if explicit:
         return list(dict.fromkeys(entity for _,entity in explicit))[:4]
-    if allowed is None and has(question, r"zu hause|anwesend"):
-        return list(dict.fromkeys(entity for entity in pool.values() if entity.startswith(("person.","device_tracker."))))[:4]
+    if allowed is None:
+        if has(question, r"zu hause|anwesend"):
+            return list(dict.fromkeys(entity for entity in pool.values() if entity.startswith(("person.","device_tracker."))))[:4]
+        metric = next((pattern for clue,pattern in HA_METRICS.items() if has(question,clue)), None)
+        if metric:
+            return list(dict.fromkeys(entity for alias,entity in pool.items()
+                                      if entity.startswith("sensor.") and has(alias+" "+entity,metric)))[:4]
     return []
 
 
@@ -474,21 +416,43 @@ async def answer_route(route, question, context, files, profile, value, cfg, pre
 
     if route not in profile.tools:
         return "failed", "Dieses Werkzeug ist für das Profil gesperrt.", {}
-    if route in {"market","news","research","reports","system"}:
-        text, sources = await to_thread(structured,route,question,context)
-        return "done", text, {"sources":sources}
+    if route == "market":
+        assets = symbols(question) or next((assets for item in reversed(context[:-1]) if item["role"] == "user"
+                                            and (assets := symbols(item["body"]))), [])
+        text, sources, blocks = await to_thread(market.read_market,assets)
+        return "done", text, {"sources":sources,"components":blocks}
+    if route in views.AREAS:
+        text, sources, blocks = await to_thread(views.read_records,route,question)
+        return "done", text, {"sources":sources,"components":blocks}
     if route == "home":
         targets = entities(question,value)
         if not targets:
             return "done", "Für diese Anfrage passt keine freigegebene Home-Assistant-Entität.", {}
-        readings = []
+        readings, blocks, text = [], [], []
+        want_history = has(question, r"verlauf|historie|entwicklung")
+        aliases = {entity:alias for alias,entity in value.entities.items()}
         for target in targets:
             result = await upstream("home-assistant","GET","/api/states/"+target,value.timeout)
             if not isinstance(result,dict) or result.get("entity_id") != target or not isinstance(result.get("state"),str):
                 raise Unavailable
-            stamp = str(result.get("last_updated") or result.get("last_changed") or "")[:50]
+            card = views.state_card(result,aliases.get(target))
+            blocks.append(card)
+            text.append(f"**{card.title}** · {card.state} {card.unit}".rstrip())
+            stamp = card.observed_at.isoformat() if card.observed_at else ""
             readings.append({"title":target,"location":stamp,"excerpt":result["state"][:120]})
-        return "done", "\n".join(f"**{row['title']}** · {row['excerpt']}" for row in readings), {"sources":readings}
+            if want_history and card.value is not None:
+                end = datetime.now(UTC)
+                start = end - timedelta(hours=24)
+                params = urlencode({"filter_entity_id":target,"end_time":end.isoformat(),
+                                    "minimal_response":"true","no_attributes":"true","significant_changes_only":"false"})
+                try:
+                    async with asyncio.timeout(min(3,value.timeout / (len(targets)+1))):
+                        raw = await upstream("home-assistant","GET","/api/history/period/"+start.isoformat()+"?"+params,value.timeout)
+                        history = views.state_history(raw,card,start,end)
+                except (Unavailable, httpx.HTTPError, TimeoutError, ValueError):
+                    history = None
+                blocks.append(history or Notice(text=f"Für {card.title} ist kein Verlauf verfügbar."))
+        return "done", "\n".join(text), {"sources":readings,"components":blocks}
     if route == "ha_action":
         targets = entities(question,value,value.actions)
         on = has(question,r"\b(ein|an|on)\b")

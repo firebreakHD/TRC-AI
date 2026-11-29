@@ -112,6 +112,15 @@ def delete_chat(value):
         conn.execute("DELETE FROM chats WHERE id=?", (value,))
 
 
+def message_components(value, message):
+    with connect() as conn:
+        conversation = chat(conn, value)
+        row = found(conn.execute("""
+            SELECT result FROM messages WHERE chat=? AND id=? AND role='assistant' AND state='done'
+        """, (value, message)).fetchone())
+        return conversation, json.loads(row["result"]).get("components", [])
+
+
 def show(value, offset=0):
     with connect() as conn:
         session = chat(conn, value)

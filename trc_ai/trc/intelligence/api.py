@@ -21,7 +21,8 @@ from ..rag.extract import Rejected
 from ..rag.providers import Temporary
 from ..rag.store import Store, relative
 from ..rag.upload import QuotaReached, filename, publish
-from . import routing, store
+from . import market, routing, store
+from .components import COMPONENTS, History, Market, Period
 
 Mode = Literal["auto","general","knowledge","documents","market","home","hermes"]
 ProfileId = Literal["general","jarvis","friday"]
@@ -146,6 +147,26 @@ def install(app, authorize, read_model, require_database, ApiError):
                 message["body"]=app.state.chat_partials.get(message["id"],"")
         return result
 
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}/market-history",response_model=History)
+    async def market_history(request: Request, chat_id: UUID, message: UUID,
+                             component: Annotated[int,Query(ge=0,lt=16)], period: Period = "1m"):
+        await operator(request)
+        conversation, raw = restricted(store.message_components,chat_id.hex,message.hex)
+        profile = config().profiles[conversation["profile"]]
+        if conversation["mode"] == "knowledge" or "market" not in profile.tools:
+            raise ApiError(403,"market_access","Für Kursverläufe sind der Modus Alle und die Marktdaten-Freigabe nötig.")
+        blocks = COMPONENTS.validate_python(raw)
+        if component >= len(blocks) or not isinstance(blocks[component], Market) or blocks[component].history is None:
+            raise ApiError(404,"market_history","Für diese Antwort ist kein Kursverlauf verfügbar.")
+        card = blocks[component]
+        if app.state.query_limit.locked():
+            raise ApiError(429,"market_busy","Die Datensuche ist ausgelastet. Versuche es erneut.")
+        async with app.state.query_limit:
+            try:
+                return await asyncio.to_thread(market.read_history,card.history,card.observed_at,period)
+            except psycopg.Error:
+                raise ApiError(503,"market_unavailable","Der Kursverlauf ist zurzeit nicht erreichbar.") from None
+
     @app.patch("/api/v1/intelligence/chats/{chat_id}")
     async def edit(request: Request,chat_id: UUID):
         await operator(request)
@@ -254,6 +275,8 @@ def install(app, authorize, read_model, require_database, ApiError):
             async with asyncio.timeout(value.timeout):
                 route,state,body,extra=await routing.answer_plan(routes,question,context,files,profile,value,
                     app.state.knowledge_config,session_data["document"],lambda partial:app.state.chat_partials.__setitem__(message,partial))
+            if extra.get("components"):
+                extra["components"] = COMPONENTS.dump_python(COMPONENTS.validate_python(extra["components"]),mode="json")
             restricted(store.finish,chat_id,message,state,body,route,extra)
         except asyncio.CancelledError:
             restricted(store.finish,chat_id,message,"cancelled","Antwort abgebrochen.",route,{})

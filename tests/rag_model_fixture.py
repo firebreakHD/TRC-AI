@@ -6,7 +6,9 @@ import math
 import re
 import time
 from collections import Counter
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -17,13 +19,21 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/states/light.fixture":
             data = {"entity_id": "light.fixture", "state": getattr(self.server, "light", "off"),
                     "last_updated": "2026-11-27T18:00:00Z"}
-            raw = json.dumps(data).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(raw)
+        elif self.path == "/api/states/sensor.temperature_fixture":
+            data = {"entity_id":"sensor.temperature_fixture","state":"21.6","last_updated":datetime.now(UTC).isoformat(),
+                    "attributes":{"friendly_name":"Wohnzimmer","unit_of_measurement":"°C"}}
+        elif self.path.startswith("/api/history/period/") and parse_qs(urlsplit(self.path).query).get("filter_entity_id") == ["sensor.temperature_fixture"]:
+            now = datetime.now(UTC)
+            data = [[{"state":str(value),"last_changed":(now-timedelta(hours=offset)).isoformat()}
+                     for offset,value in ((3,20.3),(1,21.6))]]
         else:
             self.send_error(404)
+            return
+        raw = json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(raw)
 
     def stream_chat(self, data):
         content = data["messages"][-1]["content"]
