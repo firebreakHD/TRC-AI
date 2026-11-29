@@ -3,6 +3,7 @@ import os
 import sys
 from time import sleep
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -73,7 +74,8 @@ elif sys.argv[1] == "fresh":
     for service in ("ollama","home-assistant","hermes","n8n"):
         call("PUT","admin/network/services/"+service,{"enabled":True,"internal_url":"http://127.0.0.1:11435"},key=admin)
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
-        previous = call("GET", "intelligence/chats?q=Chat vor 0.3.2")["chats"][0]
+        search = urlencode({"q":"Chat vor 0.3.2"})
+        previous = call("GET", "intelligence/chats?"+search)["chats"][0]
         assert previous["mode"] == "auto" and previous["profile"] == "jarvis"
         messages = call("GET", "intelligence/chats/"+previous["id"])["messages"]
         assert any("alte Nachricht" in item["body"] for item in messages)
