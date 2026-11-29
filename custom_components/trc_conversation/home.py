@@ -335,22 +335,33 @@ class HomeGateway:
                 return result("failed","Diese Aktion wird für das gewählte Gerät nicht unterstützt.")
             if request_id in self.executed or not self.keep(self.executed,request_id,True,300):
                 return result("failed",ACTION_UNKNOWN)
+            async def dispatch(state,step):
+                current = hass.states.get(state.entity_id)
+                if not enabled(hass,current,users,POLICY_CONTROL) or current.state in {STATE_UNKNOWN,STATE_UNAVAILABLE}:
+                    return False
+                domain,service,value = step
+                await hass.services.async_call(domain,service,{"entity_id":state.entity_id,**value},
+                                               blocking=True,context=Context(user_id=requester.id))
+                return True
             try:
                 async with asyncio.timeout(4):
                     completed = await asyncio.gather(*(
-                        hass.services.async_call(domain,service,{"entity_id":state.entity_id,**value},
-                                                 blocking=True,context=Context(user_id=requester.id))
-                        for state,(domain,service,value) in zip(states,steps,strict=True)
+                        dispatch(state,step) for state,step in zip(states,steps,strict=True)
                     ),return_exceptions=True)
             except TimeoutError:
                 return result("failed",ACTION_UNKNOWN,attempted=True)
-            if any(isinstance(item,BaseException) for item in completed):
+            if not all(item is True for item in completed):
                 return result("failed",ACTION_UNKNOWN,attempted=True)
             names = ", ".join(state.name for state in states[:3]) if len(states) <= 3 else f"{len(states)} Geräte"
             verb = {"turn_on":"eingeschaltet","turn_off":"ausgeschaltet","start":"gestartet",
                     "return_to_base":"zur Ladestation geschickt","set_temperature":"eingestellt",
                     "open_cover":"geöffnet","close_cover":"geschlossen","lock":"verriegelt","unlock":"entriegelt"}
             service = steps[0][1]
+            state_words = {"turn_on":"on","turn_off":"off"}
+            if service in state_words and all(s.domain in {"light","switch"} for s in states) and not all(
+                (updated := hass.states.get(s.entity_id)) and updated.state == state_words[service] for s in states
+            ):
+                return result("done","Home Assistant hat den Befehl angenommen. Der Zustand ist noch nicht bestätigt.",acted=True)
             text = f"{names} wurde{'n' if len(states)>1 else ''} {verb[service]}."
             if "brightness_pct" in steps[0][2]:
                 text = f"{names}: Die Helligkeit wurde auf {slots['brightness']:g} Prozent eingestellt."

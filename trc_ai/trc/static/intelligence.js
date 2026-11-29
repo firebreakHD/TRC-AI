@@ -404,7 +404,11 @@
       !["ha_native","ha_action","automation"].includes(row.route)) {
       footer.append(button("Erneut versuchen", () => void messageAction(chat,row.id,"retry")));
     }
-    if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
+    if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") {
+      if (row.action?.native && identity?.auth_method !== "home_assistant") {
+        footer.append(document.createTextNode("In Home Assistant öffnen, um zu bestätigen."));
+      } else footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
+    }
     if (sources.size) item.append(sourceGroup);
     item.append(footer);
     return item;

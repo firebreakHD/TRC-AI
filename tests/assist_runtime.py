@@ -169,10 +169,10 @@ async def check_devices(hass, ask):
         assert (await native("Schalte Deckenlicht ein",mode="knowledge"))["state"] == "failed"
         assert (await native("Schalte Deckenlicht ein",voice_ticket="unbekannt"))["state"] == "failed"
         assert (await native("Schalte Haustür ein"))["state"] != "done"
-        for target,label in ((scene,"Filmszene"),(script,"Testprogramm")):
-            assert (await native(f"Schalte {label} ein"))["state"] != "done"
+        for target, command in ((scene,"Aktiviere die Szene Filmszene"),(script,"Führe das Skript Testprogramm aus")):
+            assert (await native(command))["state"] != "done"
             ident = os.urandom(16).hex()
-            row = await native(f"Schalte {label} ein",ident=ident,restricted=[target])
+            row = await native(command,ident=ident,restricted=[target])
             assert row["state"] == "confirmation",row
             assert target not in activity
             answer = await native("",op="confirm",ident=ident,confirmation=row["confirmation"],restricted=[target])

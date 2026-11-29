@@ -217,7 +217,9 @@ elif sys.argv[1] == "fresh":
     assert blocked["state"]=="failed" and not blocked.get("action")
     lost = wait(reading,send(reading,"Hausausfalltest",channel="voice"))
     assert lost["state"]=="failed" and lost["route"]=="home",lost
-    assert wait(full,send(full,"Was ist 2 plus 3?"))["body"]=="Das Ergebnis ist 5."
+    independent = session("general")
+    answer = wait(independent,send(independent,"Was ist 2 plus 3?"))
+    assert answer["body"]=="Das Ergebnis ist 5.",answer
     status = call("GET","admin/intelligence",key=admin)["home"]
     assert status["status"] == "available" and status["exposed"] == 3,status
     from datetime import UTC,datetime,timedelta
