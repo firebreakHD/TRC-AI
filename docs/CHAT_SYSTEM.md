@@ -13,3 +13,9 @@ Ein dauerhaft gespeicherter Anhang erfordert das Admin-Token und eine bewusste A
 Ollama sendet Text über seine Streaming-API. Die Oberfläche liest Zwischenstände während der Generierung. Wissensantworten und ihre tatsächlich verwendeten Quellen erscheinen nach der Prüfung zusammen.
 
 [Routing](ROUTING.md) · [Strukturierte Antworten](RICH_RESPONSES.md) · [Administration](ADMINISTRATION.md)
+
+### Ereignisstrom für neue Nachrichten
+
+Nach `POST /api/v1/intelligence/chats/{chat}/messages` liefert `GET /api/v1/intelligence/chats/{chat}/messages/{message}/events` mit demselben Zugriff einen SSE-Stream. `update` enthält den jeweils vollständigen Zwischenstand in `text` und bei Assist bereits freigegebene Sprechdaten in `speech`. `done` liefert den gespeicherten Antwortzustand, den finalen Text in `body` und gegebenenfalls die bereinigte Sprachantwort. Der Chat lädt die dazugehörigen Quellen und Rich Responses über den bestehenden Chat-Endpunkt. Standbilder erleichtern eine Wiederverbindung ohne doppelten Text. Mit `POST …/cancel` wird die laufende Aufgabe abgebrochen und der vorhandene Text als Teilantwort gespeichert.
+
+Der Zugriff erfolgt im Browser über Ingress oder den TRC-Token. Home Assistant sendet den chatbeschränkten Bearer-Token, `channel: "voice"`, das konfigurierte Profil und den Wissensmodus. Hat sich das Profil oder der Modus eines zugeordneten Webchats geändert, legt Assist einen neuen Chat für seine ursprüngliche Zuordnung an. Der alte Chat bleibt im Verlauf erhalten.

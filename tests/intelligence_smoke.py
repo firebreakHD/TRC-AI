@@ -150,6 +150,9 @@ elif sys.argv[1] == "fresh":
         raise AssertionError("Workflow-Token durfte einen Chat lesen")
     except HTTPError as exc:
         assert exc.code == 401, exc.code
+    wrong_scope = {"request_id":str(uuid4()),"text":"Wie spät ist es?","channel":"voice",
+                   "expected_mode":"knowledge","expected_profile":"jarvis"}
+    call("POST",streaming+"/messages",wrong_scope,404)
     policy["streaming"] = False
     call("PUT","admin/intelligence",policy,key=admin)
     final_only = list(events(streaming,send(streaming,"STREAMTEST")))
@@ -242,7 +245,7 @@ elif sys.argv[1] == "fresh":
     later = wait(continuation,send(continuation,"Und wie hat er sich letzte Woche entwickelt?",channel="voice"))
     assert "25 Prozent" in later["speech"] and later["components"][0]["period"] == "1w",later
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
-        internal = session("knowledge","jarvis")
+        internal = session("auto","jarvis")
         row = wait(internal,send(internal,"Wie hoch ist das Budget des Projekts Stark Alpha?",channel="voice"))
         assert "viertausendfünfhundert Euro" in row["speech"] and "[1]" not in row["speech"],row
         assert row["sources"] and "altbeleg.md" in row["sources"][0]["title"],row

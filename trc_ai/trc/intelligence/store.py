@@ -93,7 +93,8 @@ def chat(conn, value):
 def update_chat(value, changes):
     with connect(True) as conn:
         existing = chat(conn, value)
-        if changes.get("mode", existing["mode"]) != existing["mode"] and conn.execute(
+        changes_route = any(changes.get(key, existing[key]) != existing[key] for key in ("mode","profile"))
+        if changes_route and conn.execute(
             "SELECT 1 FROM messages WHERE chat=? AND state IN ('running','acting')", (value,)
         ).fetchone():
             raise Busy
@@ -127,7 +128,7 @@ def assistant_message(value, message):
             SELECT id, body, state, result FROM messages WHERE chat=? AND id=? AND role='assistant'
         """, (value, message)).fetchone())
         result = json.loads(row.pop("result"))
-        return {**row, "speech":result.get("speech", "")}
+        return {**row, "speech":result.get("speech", ""), "failure":result.get("failure", "")}
 
 
 def show(value, offset=0):
@@ -173,9 +174,13 @@ def detach(value, aid):
             raise Missing
 
 
-def begin(value, prompt, files, request_id, channel="chat", timezone="Europe/Berlin"):
+def begin(value, prompt, files, request_id, channel="chat", timezone="Europe/Berlin",
+          expected_profile=None, expected_mode=None):
     with connect(True) as conn:
         session = chat(conn, value)
+        if any(expected is not None and expected != session[key]
+               for key,expected in (("profile",expected_profile),("mode",expected_mode))):
+            raise Missing
         previous = conn.execute("SELECT chat,body,seq,result FROM messages WHERE id=? AND role='user'", (request_id,)).fetchone()
         if previous:
             if (previous["chat"] != value or previous["body"] != prompt or

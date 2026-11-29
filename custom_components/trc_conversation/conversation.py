@@ -71,9 +71,10 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                 except (AttributeError, KeyError, TypeError, ValueError):
                     pass
             timezone = self.hass.config.time_zone
+            profile, mode = self.entry.data[CONF_PROFILE], self.entry.data[CONF_MODE]
             if chat:
                 try:
-                    async with aclosing(runtime.client.reply(chat,text,timezone)) as parts:
+                    async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode)) as parts:
                         async for part in parts:
                             yield part
                 except TrcError as exc:
@@ -81,10 +82,10 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
                         raise
                     chat = None
             if not chat:
-                chat = await runtime.client.new_chat(self.entry.data[CONF_PROFILE], self.entry.data[CONF_MODE])
+                chat = await runtime.client.new_chat(profile,mode)
                 if key:
                     await self.save_session(key, chat, now)
-                async with aclosing(runtime.client.reply(chat,text,timezone)) as parts:
+                async with aclosing(runtime.client.reply(chat,text,timezone,profile,mode)) as parts:
                     async for part in parts:
                         yield part
             elif key:

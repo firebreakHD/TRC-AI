@@ -11,7 +11,8 @@ URL = re.compile(r"(?:https?://|www\.)[^\s<>]+", re.I)
 SENTENCE = re.compile(r"(?<![\d.])(?:[!?]|\.)(?=\s+\S)")
 ENTITY = re.compile(r"\b(?:sensor|binary_sensor|light|switch|person|device_tracker|climate|cover|lock|alarm_control_panel)\.[\w]+\b")
 UNITS = {"EUR":"Euro","USD":"US-Dollar","CHF":"Schweizer Franken","GBP":"Britische Pfund",
-         "°C":"Grad Celsius","%":"Prozent","kWh":"Kilowattstunden","W":"Watt","g":"Gramm","oz":"Feinunze"}
+         "°C":"Grad Celsius","%":"Prozent","kWh":"Kilowattstunden","W":"Watt","g":"Gramm",
+         "oz":"Feinunze","troy-ounce":"Feinunze","share":"Aktie","unit":"Einheit"}
 WEEKDAYS = ("Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag")
 MONTHS = ("Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember")
 OPERATIONS = {"+":operator.add, "-":operator.sub, "minus":operator.sub, "plus":operator.add,
@@ -95,7 +96,7 @@ def facts(body, blocks, question, route):
         if isinstance(item, Market) and item.price is not None:
             unit = UNITS.get(item.quote.unit, item.quote.unit)
             amount = f"{number(item.price)} {UNITS.get(item.quote.currency, item.quote.currency)}"
-            if unit and unit != item.quote.currency:
+            if unit and item.quote.unit != item.quote.currency:
                 amount += f" pro {unit}"
             if item.stale:
                 note = "Der gespeicherte Wert ist veraltet."

@@ -147,9 +147,11 @@ async def upstream(name, method, route, limit, *, body=None, stream=False, progr
                     if size > 256 * 1024:
                         raise Unavailable
                     data = json.loads(line)
-                    if data.get("error"):
+                    if not isinstance(data, dict) or data.get("error"):
                         raise Unavailable
-                    fragment = data.get("message", {}).get("content", "")
+                    message = data.get("message", {})
+                    if not isinstance(message, dict) or not isinstance(fragment := message.get("content", ""), str):
+                        raise Unavailable
                     if fragment:
                         fragments.append(fragment)
                         if progress:
@@ -230,6 +232,8 @@ def plan(question, mode, context, files, value, prefix=""):
     if route == "market" and symbols(question) and not has(question, MARKET_REQUEST):
         if not has(question, r"\b(aktuell\w*|wert|entwicklung|entwickelt|kostet|steht|vergleich\w*|verlauf|historie|chart\w*|ticker|symbol)\b"):
             route = "general"
+    if route == "knowledge" and has(question, r"\b(?:budget|kosten|frist)\b.*\bprojekt\w*\b"):
+        internal = True
     if internal:
         if route in READ_ROUTES and has(question, COMBINE_REQUEST):
             return ("knowledge", route)

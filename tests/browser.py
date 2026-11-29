@@ -129,7 +129,11 @@ with sync_playwright() as playwright:
         page.get_by_role("button",name="Senden").click()
         expect(page.get_by_text(re.compile("Der erste Satz steht"))).to_be_visible(timeout=2500)
         expect(page.get_by_text(re.compile("zweiter Satz folgt"))).to_have_count(0)
-        expect(page.get_by_text(re.compile("zweiter Satz folgt"))).to_be_visible(timeout=5000)
+        if mobile:
+            page.locator("#chat-stop").click()
+            expect(page.locator("article").last).to_contain_text("Abgebrochen")
+        else:
+            expect(page.get_by_text(re.compile("zweiter Satz folgt"))).to_be_visible(timeout=5000)
         expect(page.locator("#chat-stop")).to_be_hidden()
         page.locator("#chat-input").fill("Zeig mir den Bitcoin-Kurs.")
         page.get_by_role("button",name="Senden").click()

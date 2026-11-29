@@ -54,6 +54,8 @@ class Message(Command):
     attachments: list[UUID] = Field(default_factory=list,max_length=4)
     channel: Literal["chat","voice"] = "chat"
     timezone: str = Field(default="Europe/Berlin",max_length=64,pattern=r"^[A-Za-z0-9_+/-]+$")
+    expected_profile: ProfileId | None = None
+    expected_mode: Literal["auto","knowledge"] | None = None
 
 
 class RouteTest(Command):
@@ -358,8 +360,10 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise
         except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
                 KeyError,IndexError,ValueError,TypeError,ApiError) as exc:
-            reason = "Zeitlimit erreicht." if isinstance(exc, TimeoutError) else "Diese Route ist zurzeit nicht verfügbar."
-            finish(chat_id,message,active,"failed",active.text or reason,{"retryable":True,"error":reason})
+            timed_out = isinstance(exc, TimeoutError)
+            reason = "Zeitlimit erreicht." if timed_out else "Diese Route ist zurzeit nicht verfügbar."
+            finish(chat_id,message,active,"failed",active.text or reason,
+                   {"retryable":True,"error":reason,"failure":"timeout" if timed_out else "unavailable"})
 
     def finish(chat_id, message, active, state, body, extra):
         if active:
@@ -393,7 +397,8 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
         value = config()
         message,created=restricted(store.begin,chat_id.hex,text or "Fasse diese Anhänge zusammen.",files,
-                                   command.request_id.hex,command.channel,command.timezone)
+                                   command.request_id.hex,command.channel,command.timezone,
+                                   command.expected_profile, command.expected_mode)
         if created:
             start(chat_id.hex,message,value)
         return {"id":message}

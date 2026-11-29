@@ -92,10 +92,11 @@ class TrcClient:
     async def new_chat(self, profile, mode):
         return identifier(await self.request("POST", "chats", {"profile": profile, "mode": mode}))
 
-    async def reply(self, chat, text, timezone):
+    async def reply(self, chat, text, timezone, profile, mode):
         base = f"chats/{chat}/messages"
         answer = identifier(await self.request("POST", base, {
             "request_id":uuid4().hex, "text":text, "channel":"voice", "timezone":timezone,
+            "expected_profile":profile, "expected_mode":mode,
         }))
         path = f"{base}/{answer}"
         previous = ""
@@ -127,7 +128,7 @@ class TrcClient:
                         if row.get("state") == "confirmation":
                             spoken = "Diese Aktion muss im TRC-Chat bestätigt werden."
                         elif row.get("state") != "done" or not spoken:
-                            raise TrcError("no_answer")
+                            raise TrcError("timeout" if row.get("failure") == "timeout" else "no_answer")
                     if not isinstance(spoken, str) or len(spoken) > 16000 or not spoken.startswith(previous):
                         raise TrcError("invalid_response")
                     if len(spoken) > len(previous):

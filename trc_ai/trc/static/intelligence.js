@@ -454,9 +454,8 @@
     renderDrafts();
   }
 
-  async function watchAnswer(chat, message, controller) {
+  async function watchAnswer(chat, message, controller, signal, retries = 2) {
     const path = base + "/" + chat + "/messages/" + message.id + "/events";
-    const signal = AbortSignal.any([controller.signal,session.signal,AbortSignal.timeout(55000)]);
     try {
       const response = await fetch(new URL("./api/v1/" + path, document.baseURI), {
         headers:{ ...uiHeaders(), Accept:"text/event-stream" }, signal,
@@ -495,6 +494,10 @@
       }
     } catch (error) {
       if (!controller.signal.aborted && !session.signal.aborted) {
+        if (retries && !signal.aborted) {
+          await watchAnswer(chat,message,controller,signal,retries-1);
+          return;
+        }
         reportError(error);
         void refreshDetail(false);
       }
@@ -514,7 +517,8 @@
       const active = detail.messages.at(-1);
       if (watch && active?.state === "running") {
         detailStream = new AbortController();
-        void watchAnswer(id,active,detailStream);
+        const signal = AbortSignal.any([detailStream.signal,session.signal,AbortSignal.timeout(55000)]);
+        void watchAnswer(id,active,detailStream,signal);
       }
     } catch (error) { reportError(error); }
   }
