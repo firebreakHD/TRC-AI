@@ -209,5 +209,15 @@
       content.textContent=data.text+(data.truncated?"\n\n[Vorschau gekürzt]":"");
     } catch (error) { content.textContent=error.message; }
   }
-  window.obsidian={load,preview};
+  function reset() {
+    setup.reset();
+    edit(null);
+    form.open=false;
+    vaults=[];
+    byId("obsidian-vaults").replaceChildren();
+    byId("obsidian-note-text").textContent="";
+    if (byId("obsidian-note").open) byId("obsidian-note").close();
+    message("");
+  }
+  window.obsidian={load,preview,reset};
 })();

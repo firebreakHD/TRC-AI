@@ -30,7 +30,9 @@ RUN --mount=type=bind,source=.,target=/tmp/backend \
 COPY --from=livesync /usr/local/bin/node /usr/local/bin/node
 COPY --from=livesync /app/ /opt/livesync/
 COPY --from=setup-decoder /decoder/setup-decoder.cjs /opt/livesync/setup-decoder.cjs
+COPY --from=setup-decoder /decoder/node_modules/@vrtmrz/livesync-commonlib/LICENSE /usr/share/doc/livesync/LICENSE.commonlib
 COPY livesync.LICENSE /usr/share/doc/livesync/LICENSE
+COPY node.LICENSE /usr/share/doc/livesync/LICENSE.node
 RUN node --version && node /opt/livesync/dist/index.cjs --help >/dev/null
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8099

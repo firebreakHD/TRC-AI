@@ -122,6 +122,7 @@ byId("logout").addEventListener("click", () => {
   token = "";
   accessRole = "";
   window.intelligence?.logout();
+  window.obsidian?.reset();
   byId("sidebar").hidden = true;
   byId("app-bar").hidden = true;
   byId("document-upload").reset();

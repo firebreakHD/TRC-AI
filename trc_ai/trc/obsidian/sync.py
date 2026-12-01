@@ -216,10 +216,13 @@ def connection_test(profile):
 
 
 def cli(state, settings, target, adapter):
+    wrapper = Path(__file__).with_name("cli.cjs")
     with tempfile.TemporaryFile(dir=state) as diagnostics:
         try:
             child = subprocess.run(
-                ["node","--max-old-space-size=640",str(Path(__file__).with_name("cli.cjs")),
+                ["node","--max-old-space-size=640","--permission","--allow-addons","--allow-fs-read=/etc/alpine-release",
+                 f"--allow-fs-read={BUNDLE.parent.parent}",f"--allow-fs-read={wrapper}",
+                 f"--allow-fs-read={state}",f"--allow-fs-write={state}",str(wrapper),
                  str(BUNDLE),str(state),str(settings),str(target),adapter],
                 stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=diagnostics,
                 timeout=420,check=False,cwd=state,
@@ -243,7 +246,7 @@ def setup_uri(uri, passphrase):
     if parts.scheme != "obsidian" or parts.netloc != "setuplivesync" or parts.path not in ("","/") or not parts.query:
         raise SyncError("invalid_setup_uri")
     try:
-        decoded = subprocess.run(["node","--max-old-space-size=128",str(DECODER)],
+        decoded = subprocess.run(["node","--max-old-space-size=128","--permission",f"--allow-fs-read={DECODER}",str(DECODER)],
                                  input=json.dumps({"uri":uri,"passphrase":passphrase}).encode(),
                                  stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=20,check=True)
         settings = json.loads(decoded.stdout)
