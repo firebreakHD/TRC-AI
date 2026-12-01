@@ -68,8 +68,9 @@ class Handler(BaseHTTPRequestHandler):
         if content.startswith('{"frage":'):
             prompt = json.loads(content)
             evidence = prompt["belege"]
-            if "BLAUKOMET" in prompt["frage"]:
-                evidence = [item for item in evidence if "BLAUKOMET" in item["text"]]
+            for marker in ("BLAUKOMET","OBSTESTMARKER"):
+                if marker in prompt["frage"]:
+                    evidence = [item for item in evidence if marker in item["text"]]
             if data.get("format") == "json":
                 quotes = [{"id":evidence[0]["id"], "text":evidence[0]["text"]}] if evidence else []
                 if quotes and "FALSCHZITAT" in prompt["frage"]:

@@ -125,7 +125,7 @@ def app_test(plain, encrypted):
         session = request("POST","/intelligence/chats",check=201,token=chat,json={"mode":"knowledge","profile":"jarvis"})
         chat_path = "/intelligence/chats/"+session["id"]
         ident = request("POST",chat_path+"/messages",check=202,token=chat,
-                        json={"request_id":uuid4().hex,"text":"Wie lautet OBSTESTMARKER?"})["id"]
+                        json={"request_id":uuid4().hex,"text":"OBSTESTMARKER"})["id"]
         result = eventually(lambda:request("GET",chat_path,token=chat),
                             lambda result: any(row["id"]==ident and row["state"]!="running" for row in result["messages"]))
         answer = next(row for row in result["messages"] if row["id"]==ident)
