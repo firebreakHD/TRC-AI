@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.6.0}
+image=${1:-trc-ai:0.7.0}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
@@ -11,12 +11,16 @@ restored="$instance-restored"
 assist_data="$instance-assist"
 ingress_net="$instance-ingress"
 ingress_proxy="$instance-supervisor"
+obsidian_net="$instance-vault-test"
+couch_fixture="$instance-couchdb"
 export TRC_TEST_ADMIN="admin_test_only_000000000000000000000"
 export TRC_TEST_CHAT="chat_test_only_0000000000000000000000"
 export TRC_TEST_WORKFLOW="workflow_test_only_000000000000000000"
 cleanup() {
+    docker rm -fv "$couch_fixture" >/dev/null 2>&1 || true
     docker rm -f "$ingress_proxy" >/dev/null 2>&1 || true
     docker rm -f "$instance" >/dev/null 2>&1 || true
+    docker network rm "$obsidian_net" >/dev/null 2>&1 || true
     docker network rm "$ingress_net" >/dev/null 2>&1 || true
     docker volume rm "$data" "$archive" "$restored" "$assist_data" >/dev/null 2>&1 || true
     rm -rf -- "$fixture"
@@ -98,7 +102,7 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
         --data '{"refresh_seconds":29}' >/dev/null
     export TRC_TEST_UPGRADE_SEEDED=1
     stop
-    printf 'Release 0.5.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
+    printf 'Release 0.6.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
 fi
 
 start "$data"
@@ -122,6 +126,27 @@ if [[ "${TRC_TEST_ASSIST:-0}" = 1 ]]; then
         -v "$assist_data:/config" -v "$PWD/custom_components:/config/custom_components:ro" \
         -v "$PWD/tests/assist_runtime.py:/tmp/assist_runtime.py:ro" \
         ghcr.io/home-assistant/home-assistant:2026.11.0 -B /tmp/assist_runtime.py
+fi
+if [[ "${TRC_TEST_OBSIDIAN:-0}" = 1 ]]; then
+    docker network create "$obsidian_net" >/dev/null
+    docker network connect "$obsidian_net" "$instance"
+    docker run -d --name "$couch_fixture" --network "$obsidian_net" --network-alias couch-fixture \
+        -e COUCHDB_USER=synthetic -e COUCHDB_PASSWORD=local-fixture-secret \
+        couchdb@sha256:4da3945c7a7b798530fa2d8d1a688669e2844499795e39756dfafcfb57ee4937 >/dev/null
+    for attempt in {1..30}; do
+        if docker exec "$couch_fixture" curl -fsS -u synthetic:local-fixture-secret http://127.0.0.1:5984/_up >/dev/null 2>&1; then
+            break
+        fi
+        sleep 1
+    done
+    docker cp tests/obsidian_smoke.py "$instance:/tmp/obsidian_smoke.py"
+    docker cp tests/obsidian-setup-uri.txt "$instance:/tmp/obsidian-setup-uri.txt"
+    docker exec -u trc -e PYTHONPATH=/opt/trc -e TRC_TEST_COUCH=http://couch-fixture:5984 \
+        -e TRC_TEST_APP=http://127.0.0.1:8099 -e TRC_TEST_ADMIN -e TRC_TEST_CHAT -e TRC_TEST_WORKFLOW \
+        "$instance" python /tmp/obsidian_smoke.py
+    docker rm -fv "$couch_fixture" >/dev/null
+    docker network disconnect "$obsidian_net" "$instance"
+    docker network rm "$obsidian_net" >/dev/null
 fi
 export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"

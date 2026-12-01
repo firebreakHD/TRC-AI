@@ -21,3 +21,5 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 0.5.0 bietet einen optionalen nativen Assist-Agenten. Nächster Vor-Ort-Test ist eine Unterhaltung über die laufende HAOS-Installation und die vorhandene Sprachpipeline.
 
 0.6.0 ergänzt Ollama-Streaming im Chat, native Assist-Deltas und deutsche Sprachaufbereitung. Nächster Vor-Ort-Test ist der Zeitpunkt der ersten hörbaren Antwort mit den installierten Whisper- und Piper-Diensten auf dem Fujitsu.
+
+0.7.0 bindet mehrere CouchDB-LiveSync-Vaults an den vorhandenen RAG-Index an. Der nächste Vor-Ort-Test verwendet einen echten Obsidian-Vault auf dem Fujitsu und prüft dessen Verschlüsselungsprofil sowie den Speicherbedarf.

@@ -84,3 +84,11 @@ Auf dem Fujitsu offen sind die reale Ollama-Inferenz, das vorhandene Stark-Alpha
 ## Dynamische Home-Assistant-Geräte
 
 Der Core-Test nutzt die native Erkennung, einen echten authentifizierten HA-View sowie echte Register, Freigaben und Zustände mit Testentitäten. Geräteservices werden auf diesen Testentitäten simuliert. Die Prüfungen zählen die ausgeführten Services und prüfen Hinzufügen, Umbenennen, Entzug der Freigabe und Entfernen im laufenden Core. Der Test schaltet TRC vorübergehend auf die isolierte Core-Instanz und prüft eine Assist-Aktion mit authentifiziertem Benutzer. Ein separater Ingress-Browsertest verwendet synthetische HA-Antworten. Physische Geräte, Geräteverfügbarkeit im Haus und die produktive Ingress-Identität bleiben Vor-Ort-Prüfungen.
+
+## Obsidian LiveSync 0.7.0
+
+Der lokale Protokolltest verwendet CouchDB 3.5.0 und das offizielle CLI-Bundle 1.0.40 mit synthetischen Daten. Er prüft Setup-URI mit richtiger und falscher Passphrase, unverschlüsselten Export, E2EE mit verschlüsselten Pfaden, getrennte Vaults mit gleichnamigen Dateien, Inhaltsänderungen, neuen Bestand, Umbenennen, Entfernen und erneute Verifikation am unveränderten Stand. Ausgefallene CouchDB und falsche Vault-Passphrase lassen den bisherigen Spiegel bestehen. Die Fingerabdrücke von Version, Notizbestand und lokalen CouchDB-Dokumenten werden vor und nach jedem Export verglichen. Direkte Schreib- und Löschanfragen am Adapter werden abgewiesen. Ein lesender POST wird erfolgreich ausgeführt.
+
+Der Update- und Integrationstest baut das amd64-Paket, startet reale CouchDB, PostgreSQL, Qdrant und die Upstream-CLI und prüft das Upgrade von 0.6.0. Die API-Tests prüfen die Admin- und Chatrollen, Geheimnisschutz, Quellen auf dem bestehenden Chatpfad und das bestätigte lokale Entfernen eines Vaults. Synthetisches Ollama und Testnotizen ersetzen die produktiven Dienste und Inhalte.
+
+Auf dem produktiven Fujitsu sind Kompatibilität der bestehenden Vault-Profile, Vertrauen in die verwendete CA, Exportdauer und Speicherbedarf bei realer Vault-Größe separat zu prüfen. TRC wurde in dieser Arbeit nicht auf dem produktiven HAOS-System installiert.

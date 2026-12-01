@@ -18,6 +18,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 from .. import storage
+from ..obsidian.metadata import for_file as obsidian_metadata
 from .extract import MAX_BYTES, SUFFIXES, Rejected, chunks, markdown, words
 from .providers import Temporary
 
@@ -285,17 +286,32 @@ class Store:
             """).fetchone()
             )
 
-    def list_documents(self, after="", query=""):
+    def list_documents(self, after="", query="", source=""):
         with self.connection() as conn:
             return conn.execute(
                 """
                 SELECT j.path, j.digest, j.state, j.attempts, j.error_code, d.indexed_at,
                        d.digest AS indexed_digest, (SELECT count(*) FROM rag_chunks c WHERE c.path=j.path) AS chunks
                 FROM rag_jobs j LEFT JOIN rag_documents d USING (path)
-                WHERE j.path > %s AND strpos(lower(j.path),lower(%s)) > 0 ORDER BY j.path LIMIT 101
+                WHERE j.path > %s AND strpos(lower(j.path),lower(%s)) > 0
+                      AND starts_with(j.path,%s) ORDER BY j.path LIMIT 101
             """,
-                (after, query),
+                (after, query, source),
             ).fetchall()
+
+    def remove_obsidian(self, prefix, files):
+        # Only the single worker may prune sources after a verified inventory.
+        with self.connection() as conn:
+            self.lock(conn)
+            pattern = prefix + "/"
+            rows = conn.execute("SELECT path FROM rag_jobs WHERE starts_with(path,%s)",(pattern,)).fetchall()
+            missing = [row["path"] for row in rows if row["path"][len(pattern):] not in files]
+            if not missing:
+                return
+            vectors = conn.execute("SELECT id FROM rag_chunks WHERE path=ANY(%s)",(missing,)).fetchall()
+            conn.execute("DELETE FROM rag_documents WHERE path=ANY(%s)",(missing,))
+            conn.execute("DELETE FROM rag_jobs WHERE path=ANY(%s)",(missing,))
+        self.prune([row["id"] for row in vectors])
 
     def claim(self):
         token = uuid.uuid4()
@@ -444,13 +460,14 @@ class Store:
                 [item["heading"] + "\n" + item["text"] for item in material],
                 heartbeat=heartbeat,
             )
+            metadata = obsidian_metadata(source,name,root,data) if source.startswith("obsidian-") else {}
             records = [
                 {
                     "id": uuid.uuid5(NAMESPACE, f"{job.path}\0{digest}\0{ordinal}"),
                     "path": job.path,
                     "ordinal": ordinal,
                     "body": item.pop("text"),
-                    "meta": item,
+                    "meta": {**item,**metadata},
                     "embedding": vector,
                 }
                 for ordinal, (item, vector) in enumerate(

@@ -1,7 +1,12 @@
+FROM ghcr.io/vrtmrz/livesync-cli@sha256:7280d16ece41842bde0475891d38eb0989f54c6781538a016ea58e3ba3012d3d AS livesync
+FROM livesync AS setup-decoder
+WORKDIR /decoder
+COPY trc/obsidian/upstream/ ./
+RUN npm ci --no-audit --no-fund && npm run build
 FROM qdrant/qdrant:v1.18.0 AS vector_store
 FROM postgres:18-trixie
 LABEL org.opencontainers.image.source="https://github.com/firebreakHD/TRC-AI" \
-      org.opencontainers.image.version="0.6.0"
+      org.opencontainers.image.version="0.7.0"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv supervisor tini libunwind8 libgomp1 poppler-utils \
        tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
@@ -22,6 +27,11 @@ RUN --mount=type=bind,source=.,target=/tmp/backend \
     && install -m 644 /tmp/backend/supervisord.conf /tmp/backend/qdrant.yaml /tmp/backend/run.sh /opt/trc/ \
     && chmod -R a+rX /opt/trc \
     && qdrant --version
+COPY --from=livesync /usr/local/bin/node /usr/local/bin/node
+COPY --from=livesync /app/ /opt/livesync/
+COPY --from=setup-decoder /decoder/setup-decoder.cjs /opt/livesync/setup-decoder.cjs
+COPY livesync.LICENSE /usr/share/doc/livesync/LICENSE
+RUN node --version && node /opt/livesync/dist/index.cjs --help >/dev/null
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8099
 STOPSIGNAL SIGTERM

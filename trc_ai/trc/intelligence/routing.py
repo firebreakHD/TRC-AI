@@ -261,8 +261,14 @@ def wiki(cfg, question, prefix="", *, optional=False, generation=None):
         hits, _ = repo.lookup(question, prefix, cfg.rag_rerank_candidates,
                               threshold=0.57 if optional else 0.45, ignored_terms=PROBE_STOPWORDS)
         ranked, _ = services.rerank(question, hits, allow_remote=False)
-        return [{"title": r["path"].split("/")[-1], "path": r["path"],
-                 "location": r["meta"].get("location", ""), "excerpt": r["body"][:1250]} for r in ranked[:5]]
+        return [
+            {"title": ("Obsidian → " + row["meta"]["vault_name"] + " → " + row["meta"]["note_path"])
+                      if "vault_id" in row["meta"] else row["path"].split("/")[-1],
+             "path":row["path"],"location":" · ".join(filter(None,[row["meta"].get("heading",""),
+                                                                    row["meta"].get("location","")])),
+             "excerpt":row["body"][:1250]}
+            for row in ranked[:5]
+        ]
     finally:
         services.close()
 

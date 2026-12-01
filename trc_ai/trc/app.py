@@ -26,9 +26,10 @@ from starlette.concurrency import run_in_threadpool
 from . import network, settings, storage
 from .rag import config as knowledge_config
 from .rag import http as knowledge_http
+from .obsidian import api as obsidian_http
 from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
 SUPERVISOR_PEER = "172.30.32.2"
@@ -207,6 +208,11 @@ def intelligence_script():
     return FileResponse(STATIC / "intelligence.js", media_type="text/javascript")
 
 
+@app.get("/ui/obsidian.js")
+def obsidian_script():
+    return FileResponse(STATIC / "obsidian.js", media_type="text/javascript")
+
+
 @app.get("/ui/components.js")
 def components_script():
     return FileResponse(STATIC / "components.js", media_type="text/javascript")
@@ -357,3 +363,5 @@ async def workflow_read(
 knowledge_http.install(app, authorize, read_model, require_database, ApiError)
 
 intelligence_http.install(app, authorize, read_model, require_database, ApiError)
+
+obsidian_http.install(app, authorize, read_model, require_database, ApiError)

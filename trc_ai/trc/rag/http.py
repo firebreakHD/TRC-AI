@@ -94,9 +94,9 @@ def install(app, authorize, read_model, require_database, ApiError):
         await authorize(request, "admin")
         return await run_in_threadpool(status_data)
 
-    def listing(after, q):
+    def listing(after, q, source):
         with store() as repo:
-            rows = repo.list_documents(relative(after) if after else "", q)
+            rows = repo.list_documents(relative(after) if after else "", q,source)
             return {
                 "documents": rows[:100],
                 "next": rows[99]["path"] if len(rows) > 100 else None,
@@ -105,10 +105,11 @@ def install(app, authorize, read_model, require_database, ApiError):
     @app.get("/api/v1/knowledge/documents")
     async def documents(
         request: Request, after: Annotated[str, Query(max_length=1500)] = "",
-        q: Annotated[str, Query(max_length=150)] = ""
+        q: Annotated[str, Query(max_length=150)] = "",
+        source: Annotated[str, Query(pattern=r"^(?:|upload|local|obsidian(?:-[0-9a-f]{32})?)$")] = ""
     ):
         await authorize(request, "admin")
-        return await run_in_threadpool(listing, after, q)
+        return await run_in_threadpool(listing, after, q,source if source=="obsidian" else source+"/" if source else "")
 
     def accept(staging, name, digest, size, quota):
         with store() as repo:

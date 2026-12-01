@@ -6,6 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from ..settings import OPTIONS
+from ..obsidian.sync import source_roots as obsidian_roots
 
 UPLOADS = Path("/data/documents")
 SHARE = Path("/share")
@@ -62,6 +63,7 @@ class Config(BaseModel):
         roots = {"upload": UPLOADS}
         if self.rag_shared_dir:
             roots["local"] = SHARE / self.rag_shared_dir
+        roots.update(obsidian_roots())
         return roots
 
 

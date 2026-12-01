@@ -4,10 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=0.6.0">
-  <script src="./ui/app.js?v=0.6.0" defer></script>
-  <script src="./ui/components.js?v=0.6.0" defer></script>
-  <script src="./ui/intelligence.js?v=0.6.0" defer></script>
+  <link rel="stylesheet" href="./ui/style.css?v=0.7.0">
+  <script src="./ui/app.js?v=0.7.0" defer></script>
+  <script src="./ui/components.js?v=0.7.0" defer></script>
+  <script src="./ui/obsidian.js?v=0.7.0" defer></script>
+  <script src="./ui/intelligence.js?v=0.7.0" defer></script>
 </head>
 <body>
   <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -198,6 +199,7 @@
           <label>Datei <input type="file" id="document-file" required accept=".md,.txt,.pdf,.docx,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.tif,.tiff"></label>
           <button>Hochladen und vormerken</button>
         </form>
+        <label>Dokumentquelle<select id="document-source"><option value="">Alle Dokumente</option></select></label>
         <label>Dokumente durchsuchen<input id="document-search" type="search" maxlength="150"></label>
         <p id="documents-message" role="status"></p>
         <button type="button" id="documents-refresh">Liste aktualisieren</button>
@@ -229,6 +231,9 @@
         <ul id="backend-errors"></ul>
         <h2>Backup</h2>
         <p>Kalte Add-on-Sicherung und Wiederherstellung in Home Assistant ausführen. Für den lokalen Ordner unter /share eine separate Sicherung erstellen.</p>
+        <h2>Obsidian-Synchronisation</h2>
+        <p id="obsidian-worker" role="status"></p>
+        <div id="obsidian-service-actions" class="document-actions"></div>
       </section>
       <section id="netzwerk" data-admin aria-labelledby="network-title">
         <h1 class="visually-hidden" id="network-title">Netzwerk und Integrationen</h1>
@@ -268,8 +273,41 @@
           <p id="network-check"></p>
           <p id="network-result" role="status"></p>
         </form>
+        <h2>Obsidian</h2>
+        <p id="obsidian-count"></p>
+        <p id="obsidian-message" role="status"></p>
+        <div class="document-actions">
+          <button type="button" id="obsidian-new">Vault manuell hinzufügen</button>
+          <button type="button" id="obsidian-refresh">Status aktualisieren</button>
+        </div>
+        <ul id="obsidian-vaults"></ul>
+        <details>
+          <summary>Mit LiveSync-Setup-URI hinzufügen</summary>
+          <form id="obsidian-setup">
+            <label>Vault-Name<input name="label" required maxlength="100"></label>
+            <label>LiveSync-Setup-URI<input name="setup_uri" type="password" maxlength="32000" required autocomplete="off"></label>
+            <label>Setup-URI-Passphrase<input name="setup_passphrase" type="password" maxlength="2048" required autocomplete="new-password"></label>
+            <label>Interne CouchDB-Basisadresse überschreiben<input name="url" type="url" maxlength="512"></label>
+            <div id="obsidian-setup-check"></div>
+            <button type="submit">Vault hinzufügen</button>
+          </form>
+        </details>
+        <details id="obsidian-manual">
+          <summary id="obsidian-form-title">Vault manuell hinzufügen</summary>
+          <form id="obsidian-config">
+            <p>TLS-Zertifikate werden geprüft. Passwörter und Passphrasen bleiben serverseitig. Leere Felder behalten beim Bearbeiten das gespeicherte Geheimnis.</p>
+            <div id="obsidian-fields"></div>
+            <div id="obsidian-draft-check"></div>
+            <button type="submit">Vault speichern</button>
+          </form>
+        </details>
       </section>
     </div>
   </main>
+  <dialog id="obsidian-note">
+    <h2 id="obsidian-note-title">Obsidian-Notiz</h2>
+    <pre id="obsidian-note-text"></pre>
+    <form method="dialog"><button>Schließen</button></form>
+  </dialog>
 </body>
 </html>

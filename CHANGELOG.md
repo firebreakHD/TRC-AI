@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## 0.7.0
+
+- Mehrere Obsidian-LiveSync-Vaults serverseitig aus CouchDB abrufen und im vorhandenen Wissensindex bereitstellen.
+- LiveSync-Setup-URI und manuelle Profile im bestehenden Control Center. TLS-Prüfung, getrennte lokale Spiegel, schreibgeschützter Upstream und Löschschutz.
+- Obsidian-Quellen und Notizvorschau im bestehenden Chat und in der Dokumentenverwaltung.
+
 ## 0.6.0
 
 - Ollama-Antworten im Webchat live anzeigen, kontrolliert abbrechen und fertige Antworten mit Quellen speichern.

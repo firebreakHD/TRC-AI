@@ -13,3 +13,5 @@
 Die Integration übernimmt ausschließlich Projektcode und die vom Nutzer freigegebene eigenständige Referenz.
 
 Für 0.6.0 sind die Quellpfade und Revisionen der Voice-Incubator-Referenzen sowie die verwendeten Home-Assistant-Schnittstellen in [Voice Incubator und TRC-AI](VOICE_STREAMING.md) dokumentiert. Die Verwendung der öffentlichen Core-Schnittstellen wird durch den Core-Integrationstest geprüft.
+
+Obsidian 0.7.0 verwendet die offizielle MIT-lizenzierte Self-hosted LiveSync CLI 1.0.40 (Revision 73a14d4e4b0b414a1acfe170d01500abb3dca2e9) und den Setup-URI-Decoder aus CommonLib 0.2.0 mit npm-Sperrdatei. Das offizielle OCI-Bundle ist per amd64-Digest gebunden. Der lokale HTTP-Adapter und die RAG-Anbindung sind TRC-Implementierungen. Als Abnahme dienen echte CouchDB-Bestandsprüfungen. [Einrichtung und Quellen](OBSIDIAN_INTEGRATION.md)

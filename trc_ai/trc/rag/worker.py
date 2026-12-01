@@ -4,12 +4,14 @@ import argparse
 import fcntl
 import logging
 import signal
+import shutil
 import threading
 import time
 
 import psycopg
 
 from .. import storage
+from ..obsidian import sync as obsidian
 from .config import UPLOADS, load
 from .extract import Rejected
 from .providers import Services, Temporary
@@ -46,8 +48,22 @@ def run(store, config, stop):
                         counts = store.scan(prefix, root, fingerprints)
                         if counts["read_errors"] or counts["skipped"]:
                             detail = "source_scan_incomplete"
+                        elif prefix.startswith("obsidian-"):
+                            vault = prefix.removeprefix("obsidian-")
+                            snapshot = obsidian.current(vault)
+                            if snapshot and snapshot["generation"] == root.name and snapshot["deletions"]:
+                                store.remove_obsidian(prefix,snapshot["files"])
                     except (OSError, Rejected):
                         detail = "source_root_unavailable"
+                for vault in obsidian.vaults():
+                    local = obsidian.location(vault)
+                    if not (local/"removed.json").exists():
+                        continue
+                    worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})
+                    if worker.get("state")=="running" and worker.get("vault")==vault:
+                        continue
+                    store.remove_obsidian("obsidian-"+vault,{})
+                    shutil.rmtree(local)
             job = store.claim()
             if job is None:
                 stop.wait(2)

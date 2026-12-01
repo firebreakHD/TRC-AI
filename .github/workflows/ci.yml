@@ -24,16 +24,18 @@ jobs:
           python tests/validate.py
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
+          node --check trc_ai/trc/static/obsidian.js
+          node --check trc_ai/trc/obsidian/cli.cjs
           node --check trc_ai/trc/static/intelligence.js
           node --check trc_ai/trc/static/components.js
           bash -n trc_ai/run.sh
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
-        run: docker build --platform linux/amd64 -t trc-ai:0.6.0 trc_ai
-      - name: Build the 0.5.0 upgrade fixture
+        run: docker build --platform linux/amd64 -t trc-ai:0.7.0 trc_ai
+      - name: Build the 0.6.0 upgrade fixture
         run: |
           baseline_dir=$(mktemp -d)
-          git archive v0.5.0 trc_ai | tar -x -C "$baseline_dir"
+          git archive v0.6.0 trc_ai | tar -x -C "$baseline_dir"
           docker build --platform linux/amd64 -t trc-ai:upgrade-fixture "$baseline_dir/trc_ai"
       - name: Pull the native Assist test runtime
         run: docker pull ghcr.io/home-assistant/home-assistant:2026.11.0
@@ -41,6 +43,7 @@ jobs:
         env:
           TRC_TEST_BROWSER: "1"
           TRC_TEST_ASSIST: "1"
+          TRC_TEST_OBSIDIAN: "1"
           TRC_TEST_SCREENSHOTS: ci-preview
           TRC_TEST_BASELINE_IMAGE: trc-ai:upgrade-fixture
         run: |
@@ -88,7 +91,7 @@ jobs:
           unzip -tq trc-ai-n8n-contract.zip
           sha256sum trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip > SHA256SUMS
           cat > release-notes.md <<NOTES
-          TRC-AI mit Ollama-Streaming im Webchat, nativen Antwortdeltas in Home Assistant Core 2026.11, deutschen Sprachantworten und dynamischer Gerätesteuerung. HAOS-Update für amd64.
+          TRC-AI mit serverseitigem Obsidian LiveSync für mehrere Vaults. HAOS-Update für amd64.
 
           - \`trc-ai-haos-amd64.zip\` enthält den vollständigen Quellordner für ein lokales HAOS-Add-on mit Dockerfile und gesperrten Abhängigkeiten. Das vorhandene Ollama wird über die interne Adresse eingebunden.
           - \`trc-ai-n8n-contract.zip\` enthält OpenAPI, Vertrag, Beispiel und n8n-Anleitung.
@@ -96,7 +99,7 @@ jobs:
           - \`trc-ai-installation.md\` beschreibt Update, Installation und Einrichtung.
           - \`SHA256SUMS\` enthält die Prüfsummen aller vier Dateien.
 
-          [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Messungen](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/PERFORMANCE.md) · [Gerätesteuerung](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/HA_DEVICES.md) · [Voice-Referenz](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/VOICE_STREAMING.md)
+          [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Obsidian](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/OBSIDIAN_INTEGRATION.md) · [Messungen](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/PERFORMANCE.md) · [Gerätesteuerung](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/HA_DEVICES.md) · [Voice-Referenz](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/VOICE_STREAMING.md)
           NOTES
           gh release create "$TAG" --verify-tag --title "TRC-AI $version" --prerelease --notes-file release-notes.md \
             trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip SHA256SUMS

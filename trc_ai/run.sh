@@ -3,6 +3,7 @@ set -euo pipefail
 
 install -d -m 0700 -o postgres -g postgres /data/postgresql
 install -d -m 0750 -o trc -g trc /data/config
+install -d -m 0700 -o trc -g trc /data/obsidian
 install -d -m 0700 -o trc -g trc /data/documents
 install -d -m 0700 -o qdrant -g qdrant /data/qdrant
 install -d -m 0755 -o postgres -g postgres /run/postgresql

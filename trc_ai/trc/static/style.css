@@ -256,3 +256,15 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   .chart-text { font-size: 19px; }
   .rich-table table { font-size: .83rem; }
 }
+
+#obsidian-note {
+  width: min(92vw, 54rem);
+  max-height: 83vh;
+  overflow: auto;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+#obsidian-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+#obsidian-fields { display: grid; gap: .75rem; }

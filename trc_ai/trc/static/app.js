@@ -62,6 +62,7 @@ function navigate() {
     else link?.removeAttribute("aria-current");
   }
   if (accessRole) window.intelligence?.navigate(page);
+  if (accessRole==="admin" && ["netzwerk","betrieb","dokumente"].includes(page)) void window.obsidian?.load();
   if (page === "dokumente" && accessRole) void loadDocuments();
   if (page === "betrieb" && accessRole) void loadBackend();
   if (page === "netzwerk" && accessRole) void loadNetwork();
@@ -328,6 +329,7 @@ async function loadDocuments(append = false) {
   try {
     const filters = new URLSearchParams({q: byId("document-search").value.trim()});
     if (append && documentCursor) filters.set("after",documentCursor);
+    filters.set("source",byId("document-source").value);
     const suffix = "?" + filters;
     const { documents, next } = await api("knowledge/documents" + suffix);
     if (signal.aborted) return;
@@ -340,6 +342,7 @@ async function loadDocuments(append = false) {
       const item = document.createElement("li");
       const title = document.createElement("strong");
       title.textContent = row.path;
+      if (row.path.startsWith("obsidian-")) title.textContent = "Obsidian · "+row.path.split("/").slice(1).join("/");
       const meta = document.createElement("p");
       meta.textContent = `${stateLabels[row.state] || row.state} · ${row.chunks} Segmente`;
       if (row.error_code) meta.append(` · ${row.error_code}`);
@@ -351,6 +354,12 @@ async function loadDocuments(append = false) {
         ask.textContent = "Im Chat fragen";
         ask.addEventListener("click", () => void window.intelligence.fromDocument(row.path));
         actions.append(ask);
+        if (row.path.startsWith("obsidian-") && row.path.toLowerCase().endsWith(".md")) {
+          const preview=document.createElement("button");
+          preview.type="button"; preview.textContent="Notizvorschau";
+          preview.addEventListener("click",()=>void window.obsidian.preview(row.path));
+          actions.append(preview);
+        }
       }
       if (row.state === "failed" || row.state === "done") {
         const button = document.createElement("button");
@@ -372,6 +381,7 @@ async function loadDocuments(append = false) {
   }
 }
 
+byId("document-source").addEventListener("change",()=>void loadDocuments());
 byId("documents-next").addEventListener("click", () => void loadDocuments(true));
 byId("document-search").addEventListener("input", () => void loadDocuments());
 byId("documents-refresh").addEventListener("click", () => void loadDocuments());

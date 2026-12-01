@@ -365,6 +365,9 @@
         const path = document.createElement("small");
         path.className = "source-path";
         path.textContent = source.path;
+        if (source.path.startsWith("obsidian-") && source.path.toLowerCase().endsWith(".md")) {
+          details.append(button("Notizvorschau",()=>void window.obsidian.preview(source.path)));
+        }
         details.append(path);
       }
       sourceGroup.append(details);
