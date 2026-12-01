@@ -147,6 +147,7 @@ if [[ "${TRC_TEST_OBSIDIAN:-0}" = 1 ]]; then
     docker rm -fv "$couch_fixture" >/dev/null
     docker network disconnect "$obsidian_net" "$instance"
     docker network rm "$obsidian_net" >/dev/null
+    export TRC_TEST_OBSIDIAN_RETAINED=1
 fi
 export TRC_TEST_CHAT_GLOBAL=1
 mv "$fixture/shared/knowledge" "$fixture/shared/offline"

@@ -91,4 +91,6 @@ Der lokale Protokolltest verwendet CouchDB 3.5.0 und das offizielle CLI-Bundle 1
 
 Der Update- und Integrationstest baut das amd64-Paket, startet reale CouchDB, PostgreSQL, Qdrant und die Upstream-CLI und prüft das Upgrade von 0.6.0. Die API-Tests prüfen die Admin- und Chatrollen, Geheimnisschutz, Quellen auf dem bestehenden Chatpfad und das bestätigte lokale Entfernen eines Vaults. Synthetisches Ollama und Testnotizen ersetzen die produktiven Dienste und Inhalte.
 
+Ein lokaler Einzeldatei-Export mit dem gepinnten Node-Binary dauerte 4,237 Sekunden bei 146,9 MiB Spitzen-RSS des Kindprozesses. Diese Messung enthält keine Embeddings und beschreibt keine Laufzeitgarantie.
+
 Auf dem produktiven Fujitsu sind Kompatibilität der bestehenden Vault-Profile, Vertrauen in die verwendete CA, Exportdauer und Speicherbedarf bei realer Vault-Größe separat zu prüfen. TRC wurde in dieser Arbeit nicht auf dem produktiven HAOS-System installiert.

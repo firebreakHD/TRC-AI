@@ -155,7 +155,13 @@ if sys.argv[1] == "fresh":
         "Dokumente, native OCR und Docling, Deduplizierung, Update, Suche, Quellen, Modellfehler und getrennte API-Rollen geprüft."
     )
 else:
-    wait_indexed(9 + int(os.environ.get("TRC_TEST_CHAT_GLOBAL","0")) + int(os.environ.get("TRC_TEST_UPGRADE_SEEDED","0")))
+    obsidian = int(os.environ.get("TRC_TEST_OBSIDIAN_RETAINED","0"))
+    wait_indexed(9 + int(os.environ.get("TRC_TEST_CHAT_GLOBAL","0"))
+                 + int(os.environ.get("TRC_TEST_UPGRADE_SEEDED","0")) + obsidian)
+    if obsidian:
+        retained = call("GET","knowledge/documents?source=obsidian")["documents"]
+        assert len(retained)==1 and retained[0]["state"]=="done",retained
+        query("Eindeutig verschlüsselter zweiter Vault",retained[0]["path"])
     query("LOKALSPEICHER", "local/vault.md")
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
         query("ALTBELEG", "upload/altbeleg.md")
