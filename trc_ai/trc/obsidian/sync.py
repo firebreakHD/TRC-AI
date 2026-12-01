@@ -216,18 +216,26 @@ def connection_test(profile):
 
 
 def cli(state, settings, target, adapter):
-    try:
-        child = subprocess.run(
-            ["node","--max-old-space-size=640",str(Path(__file__).with_name("cli.cjs")),
-             str(BUNDLE),str(state),str(settings),str(target),adapter],
-            stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
-            timeout=420,check=False,cwd=state,
-            env={"PATH":os.environ.get("PATH","/usr/bin:/usr/local/bin"),"HOME":str(state),"LANG":"C.UTF-8"},
-        )
-    except subprocess.TimeoutExpired:
-        raise SyncError("cli_timeout") from None
-    if child.returncode != 0:
-        raise SyncError("cli_fetch_failed")
+    with tempfile.TemporaryFile(dir=state) as diagnostics:
+        try:
+            child = subprocess.run(
+                ["node","--max-old-space-size=640",str(Path(__file__).with_name("cli.cjs")),
+                 str(BUNDLE),str(state),str(settings),str(target),adapter],
+                stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=diagnostics,
+                timeout=420,check=False,cwd=state,
+                env={"PATH":os.environ.get("PATH","/usr/bin:/usr/local/bin"),"HOME":str(state),"LANG":"C.UTF-8"},
+            )
+        except subprocess.TimeoutExpired:
+            raise SyncError("cli_timeout") from None
+        if child.returncode != 0:
+            end = diagnostics.seek(0,os.SEEK_END)
+            diagnostics.seek(max(0,end-65536))
+            text = diagnostics.read().lower()
+            if b"some mismatches have been detected" in text:
+                raise SyncError("livesync_settings_mismatch")
+            if any(marker in text for marker in (b"cannot decrypt",b"decryption failed",b"unsupported e2ee",b"decrypting error")):
+                raise SyncError("livesync_decryption")
+            raise SyncError("cli_fetch_failed")
 
 
 def setup_uri(uri, passphrase):

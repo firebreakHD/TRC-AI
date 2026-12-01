@@ -1,10 +1,11 @@
 """Single scheduled LiveSync worker, independent of TRC API availability."""
+import fcntl
 import logging
 import os
 import resource
 import signal
 from threading import Event
-from time import time
+from time import monotonic, time
 import shutil
 
 import httpx
@@ -51,13 +52,16 @@ def offer(vault, startup):
 
 def run(stop):
     startup = set(sync.vaults())
+    next_status = 0.0
     while not stop.is_set():
         try:
-            if sync.load_json(sync.ROOT/"control.json",{}).get("paused"):
-                status(state="paused")
+            paused = sync.load_json(sync.ROOT/"control.json",{}).get("paused",False)
+            if monotonic() >= next_status:
+                status(state="paused" if paused else "idle")
+                next_status = monotonic()+10
+            if paused:
                 stop.wait(3)
                 continue
-            status()
             for vault in sync.vaults():
                 with sync.locked():
                     request = offer(vault,vault in startup)
@@ -92,7 +96,7 @@ def run(stop):
                         sync.save_json(root/"status.json",{
                             "state":"error" if error else "ready","error":error,"failures":failures,
                             "paused":newest.get("paused",False),
-                            "next":time()+(min(3600,profile.interval*2**failures) if error else profile.interval),
+                            "next":time()+(min(3600,min(profile.interval,15)*2**(failures-1)) if error else profile.interval),
                             "events":events,
                         })
                     else:
@@ -100,6 +104,7 @@ def run(stop):
                         sync.save_json(root/"status.json",{**newest,"state":"idle"})
                     if published and (not current or current != profile) and published["generation"] != previous.get("generation"):
                         shutil.rmtree(root/"snapshots"/published["generation"],ignore_errors=True)
+                next_status = 0
                 break
             stop.wait(2)
         except (OSError,ValueError,ValidationError):
@@ -112,8 +117,11 @@ def main():
     stop = Event()
     for signum in (signal.SIGTERM,signal.SIGINT):
         signal.signal(signum,lambda *_:stop.set())
-    run(stop)
-    status(state="stopped")
+    sync.ROOT.mkdir(mode=0o700,parents=True,exist_ok=True)
+    with (sync.ROOT/".worker.lock").open("a") as guard:
+        fcntl.flock(guard,fcntl.LOCK_EX | fcntl.LOCK_NB)
+        run(stop)
+        status(state="stopped")
 
 
 if __name__ == "__main__":

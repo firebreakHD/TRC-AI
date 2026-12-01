@@ -35,6 +35,8 @@
     couchdb_unavailable:"CouchDB nicht erreichbar",cli_fetch_failed:"LiveSync-Export fehlgeschlagen",
     proxy_rejected_request:"Unzulässige CouchDB-Anfrage blockiert",remote_changed_during_export:"Vault änderte sich während des Exports",
     mass_deletion_protected:"Massenlöschschutz aktiv",verified:"Abgleich bestätigt",
+    livesync_settings_mismatch:"LiveSync-Parameter passen nicht zum Vault",
+    livesync_decryption:"Verschlüsselungsprofil oder Passphrase prüfen",
   };
   const route = "admin/obsidian";
   const values = {};

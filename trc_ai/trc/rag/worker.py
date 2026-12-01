@@ -50,20 +50,22 @@ def run(store, config, stop):
                             detail = "source_scan_incomplete"
                         elif prefix.startswith("obsidian-"):
                             vault = prefix.removeprefix("obsidian-")
-                            snapshot = obsidian.current(vault)
-                            if snapshot and snapshot["generation"] == root.name and snapshot["deletions"]:
-                                store.remove_obsidian(prefix,snapshot["files"])
+                            with obsidian.locked():
+                                snapshot = obsidian.current(vault)
+                                if snapshot and snapshot["generation"] == root.name and snapshot["deletions"]:
+                                    store.remove_obsidian(prefix,snapshot["files"])
                     except (OSError, Rejected):
                         detail = "source_root_unavailable"
                 for vault in obsidian.vaults():
                     local = obsidian.location(vault)
                     if not (local/"removed.json").exists():
                         continue
-                    worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})
-                    if worker.get("state")=="running" and worker.get("vault")==vault:
-                        continue
-                    store.remove_obsidian("obsidian-"+vault,{})
-                    shutil.rmtree(local)
+                    with obsidian.locked():
+                        worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})
+                        if worker.get("state")=="running" and worker.get("vault")==vault:
+                            continue
+                        store.remove_obsidian("obsidian-"+vault,{})
+                        shutil.rmtree(local)
             job = store.claim()
             if job is None:
                 stop.wait(2)

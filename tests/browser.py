@@ -101,6 +101,12 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Einstellungen gespeichert.")).to_be_visible()
         go("Netzwerk und Integrationen", admin=True)
         expect(page.locator("#network-service")).to_have_value("trc")
+        if os.environ.get("TRC_TEST_OBSIDIAN") == "1":
+            expect(page.locator("#obsidian-count")).to_contain_text("1 eingerichtet")
+            expect(page.get_by_text("Setup-Vault",exact=True)).to_be_visible()
+            page.get_by_role("button",name="Vault manuell hinzufügen").click()
+            expect(page.locator("#obsidian-config").get_by_label("CouchDB-Passwort")).to_have_attribute("type","password")
+            page.locator("#obsidian-form-title").click()
         page.locator("#network-enabled").set_checked(True)
         page.get_by_role("button",name="Speichern").click()
         expect(page.get_by_text("Gespeichert. Änderungen sind sofort aktiv.")).to_be_visible()

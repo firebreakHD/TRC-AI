@@ -20,6 +20,7 @@ AUTH = ("synthetic","local-fixture-secret")
 URI = Path(__file__).with_name("obsidian-setup-uri.txt").read_text().strip()
 SECRET = "synthetic-vault-key"
 CONTENT = "---\ntags: [synthetic]\n---\n# Netzwerk\n\n[[Router]] und #lab. OBSTESTMARKER."
+APP_ROOT = sync.ROOT
 REMOTE = httpx.Client(base_url=COUCH, auth=AUTH,timeout=25,trust_env=False)
 
 
@@ -130,6 +131,11 @@ def app_test(plain, encrypted):
         answer = next(row for row in result["messages"] if row["id"]==ident)
         assert any(item["title"].startswith("Obsidian") and "common.md" in item["title"]
                    for item in answer.get("sources",[])), answer
+        before_restart = sync.load_json(APP_ROOT/"worker.json")["pid"]
+        request("POST","/admin/obsidian-service",json={"action":"restart"})
+        eventually(lambda:sync.load_json(APP_ROOT/"worker.json",{}),
+                   lambda value: value.get("pid") not in {None,before_restart},90)
+        assert len(index())==2
         command = "/admin/obsidian/"+saved["id"]+"/action"
         request("POST",command,check=409,json={"action":"remove"})
         request("POST",command,json={"action":"remove","confirmed":True})

@@ -80,6 +80,8 @@ def serve(profile, ssl_context):
                             self.document(record or {"error":"not_found"},200 if record else 404)
                             return
                         if self.command == "PUT":
+                            if int(self.headers.get("Content-Length",0)) > 1024*1024:
+                                raise ValueError
                             record = json.loads(self.body())
                             if (not isinstance(record,dict) or
                                 (target not in LOCAL_METADATA and not set(record) <= {
