@@ -119,3 +119,11 @@ Erste Planungsobergrenzen für Messläufe auf 32 GB RAM folgen. Werte werden nac
 | Reserve | 4 GiB | Host-Caches und Lastspitzen |
 
 Benchmark warm und kalt mit reproduzierbaren synthetischen Fällen. Vergleich mit Hermes bei gleicher Hardware, Anfrage, Werkzeugen und soweit möglich Modell. Ausweisen als Median und p95 mit Stichprobengröße und Fehlerrate. Separat erfassen: Routing, Registry-Auswahl, Inferenz und Laden, Tool-Ausführung, Embedding/RAG/Reranking, erstes sichtbares Delta, erste hörbare Ausgabe, Abschluss, RAM-Spitze und CPU-Verbrauch. Phase B prüft Budgets und Modellaufrufe funktional. Belastbare Zielwerte folgen aus realer Ollama- und HAOS-Messung.
+
+## Implementierter Stand Phase B
+
+Der bestehende Chat- und Assist-API-Einstieg ruft `trc/intelligence/engine.py` auf. Direkte Antworten verwenden bestehende Zeit- und Berechnungslogik. Registrierte Werkzeuge liefern strukturierte Ergebnisse für interaktive und persistente Aufträge. Ein gemeinsamer Modellslot begrenzt parallele Modellinferenz. Bei der Auswahl bevorzugt die Engine für geeignete Ollama-Modelle native Tool Calls, mit strukturiertem JSON als validierter Alternative. Mehrstufige Planung und Abschlussprüfung verwenden dieselbe Registry.
+
+PostgreSQL-Migration 004 erzeugt die Tabellen für explizite Erinnerungen, TTL-Beobachtungen und Aufträge. Phase B bearbeitet höchstens sechs Werkzeugaufrufe in vier Runden. Die globale Warteschlange akzeptiert 32 ausstehende Aufträge. Ein aktiver Worker erhält je Checkpoint eine 60-Sekunden-Lease mit Generation. Ein abgelaufener Auftrag erhält einen Fehlerzustand. Beim Wiederanlauf werden gespeicherte Werkzeugresultate gegen die aktuellen Berechtigungen geprüft.
+
+Chat-Schema 3 speichert den verifizierten Besitzer für neue Chats und die historische Profil-ID für migrierte Chats. Getrennte Bearer-Rollen und Home-Assistant-Identitäten erhalten eigene Bereiche. Bestehende Legacy-Chats werden sichtbar erhalten und nutzen keine privaten Memory- und Kontextadapter. Die zwei HAOS-Paketvarianten und die interaktive Besitzer-/Profilzuordnung folgen in Phase D.

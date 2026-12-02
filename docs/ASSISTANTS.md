@@ -1,9 +1,12 @@
-# Assistenten
+# JARVIS und FRIDAY
 
-| Profil | Standard |
+| Assistent | Voreinstellung |
 | --- | --- |
-| Allgemeiner Assistent | Neutral und klar, Standard Deutsch. |
-| JARVIS | Technisch präzise, direkt, gelegentlich trockener Humor. Männliche Stimme als künftige Profileigenschaft. |
-| FRIDAY | Freundlich, professionell und organisiert. Weibliche Stimme als künftige Profileigenschaft. |
+| JARVIS | Deutsch, sachlich und präzise |
+| FRIDAY | Deutsch, freundlich und organisiert |
 
-Die Auswahl im Chat bleibt für die Unterhaltung erhalten. Administration → Routing und Assistenten bietet Namen, Beschreibung, Modell, Anweisung, Sprache, vorgesehene Stimme und Werkzeugfreigaben. Ein leeres Modellfeld übernimmt das gemeinsame Ollama-Modell. Live-Sprachfunktionen gehören zur späteren Integration.
+Beide verwenden dieselbe Intelligence Engine. Modell, Anweisung, Sprache und Werkzeugfreigaben lassen sich je Profil einstellen. Home Assistant verwaltet die tatsächliche Stimme und Pipeline. Die Phase-B-API erkennt ausschließlich `jarvis` und `friday` als aktive Profil-IDs.
+
+Alte Chats mit `general` werden JARVIS zugeordnet. Ihre Nachrichten und das ursprüngliche Profil bleiben erhalten. Die vorherige Profilkonfiguration bleibt als historischer Datensatz gespeichert. Ein Client mit der alten Profil-ID erhält `retired_profile` und kann JARVIS oder FRIDAY auswählen. In Home Assistant erhält der vorhandene Config Entry automatisch die neue Profil-ID. Ein neuer Assist-Agent oder eine neue Pipeline ist für diese Profilmigration nicht erforderlich.
+
+Im Webchat unter **Persönliche Erinnerungen** Informationen ausdrücklich speichern, bearbeiten oder löschen. Der Geltungsbereich ist JARVIS, FRIDAY oder beide. Der Abruf in einem anderen Chat hängt von der jeweiligen Werkzeugfreigabe ab. Das Modell hat keinen Schreibzugriff auf Erinnerungen.

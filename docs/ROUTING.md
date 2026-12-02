@@ -1,5 +1,11 @@
 # Anfrage-Routing
 
+## Aktueller Entwicklungsstand
+
+Phase B verwendet bei **Alle** und **Nur internes Wissen** standardmäßig die gemeinsame Intelligence Engine. Anfragen ohne Anhänge erhalten nur die für Profil, Identität und Modus verfügbaren Werkzeugdefinitionen. Einfache deterministische Antworten und vorhandene native HA-Intents behalten den schnellen Pfad. Der Modellpfad kann voneinander unabhängige Lesewerkzeuge kombinieren oder einen persistenten Leseauftrag starten. Bei Bedarf werden weitere Werkzeuge anhand geprüfter Resultate ausgewählt. [Umsetzung und API](CHAT_SYSTEM.md#phase-b--intelligence-engine)
+
+Die folgenden Abschnitte dokumentieren das bisherige Routing als Grundlage für die Übernahme der übrigen Adapter.
+
 ## Ausgangspunkt in 0.3.1
 
 TRC Intelligence hatte sieben sichtbare Modi. Daneben bot **Wissensdatenbank** eine eigene Seite mit Frage, Profil und optionaler Modellantwort. Im automatischen Modus wählte `choose()` genau eine Route anhand von Schlüsselwörtern, Anhängen und kurzem Gesprächskontext. Allgemeine Modellfragen hatten keinen Zugriff auf den Index. Ein Profil konnte die automatische Wahl durch seinen bevorzugten Modus ersetzen. Markt-, Home-Assistant- und RAG-Daten wurden jeweils separat abgefragt.

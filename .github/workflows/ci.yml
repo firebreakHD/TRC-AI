@@ -49,6 +49,10 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           bash tests/smoke.sh
+      - name: Exercise Phase B through the chat API and restart the job worker
+        env:
+          TRC_PHASE_B_BROWSER: "1"
+        run: python tests/phase_b.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
         with:

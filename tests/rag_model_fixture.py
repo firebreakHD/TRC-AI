@@ -3,6 +3,7 @@
 import hashlib
 import json
 import math
+from pathlib import Path
 import re
 import time
 from collections import Counter
@@ -128,6 +129,43 @@ class Handler(BaseHTTPRequestHandler):
                                                "last_updated":datetime.now(UTC).isoformat()}]}
         return {"state":"miss"}
 
+    def structured_chat(self, data):
+        prompt = json.loads(data["messages"][-1]["content"])
+        question = prompt["history"][-1]["body"]
+        evidence = prompt["evidence"]
+        catalog = {tool["name"]: tool for tool in prompt["tools"]}
+
+        def call(name, **arguments):
+            return {"name": name, "version": catalog.get(name, {}).get("version", 1), "arguments": arguments}
+
+        if "SCHEMAFEHLER" in question:
+            return {"message": {"content": "Ungültiges JSON"}}
+        if "NURINTERN" in question and not evidence:
+            decision = {"calls": [call("calendar", query=question)]}
+        elif "NEUESWERKZEUG" in question and not evidence:
+            assert "contract_fixture" in catalog, catalog
+            decision = {"calls": [call("contract_fixture")]}
+        elif "WIEDERAUFNAHME" in question and not evidence:
+            assert prompt["background_allowed"]
+            decision = {"background": True, "calls": [call("context")]}
+        elif "WIEDERAUFNAHME" in question and len(evidence) == 1:
+            if not Path("/tmp/phase-b-resume").exists():
+                time.sleep(60)
+            decision = {"calls": [call("tasks", query="Offene Aufgaben")]}
+        elif "KOMBINATION" in question and not evidence:
+            assert all(name in catalog for name in ("calendar", "tasks"))
+            decision = {"calls": [call("calendar", query="Termine"), call("tasks", query="Aufgaben")]}
+        elif "PRÄFERENZ" in question and not evidence:
+            decision = {"calls": [call("memory", query="Getränk")]}
+        elif evidence:
+            decision = {"answer": "\n".join(
+                item["text"] + "".join(f" [{number}]" for number in item["sources"])
+                for item in evidence
+            )}
+        else:
+            decision = {"answer": "Synthetische strukturierte Antwort."}
+        return {"message": {"content": json.dumps(decision, ensure_ascii=False)}}
+
     def do_POST(self):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/api/chat" and data.get("stream"):
@@ -158,6 +196,10 @@ class Handler(BaseHTTPRequestHandler):
                 norm = math.sqrt(sum(value * value for value in vector)) or 1
                 vectors.append([value / norm for value in vector])
             result = {"embeddings": vectors}
+        elif self.path == "/api/show" and data.get("model") == "fixture":
+            result = {"capabilities": ["completion"]}
+        elif self.path == "/api/chat" and data.get("model") == "fixture" and isinstance(data.get("format"), dict):
+            result = self.structured_chat(data)
         elif self.path == "/api/chat" and data.get("model") == "fixture":
             result = {
                 "message": {"content": "Der synthetische Testbeleg ist verfügbar [S1]."}

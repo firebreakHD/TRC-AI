@@ -16,19 +16,38 @@ import httpx
 import psycopg
 from fastapi import Query, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic_core import PydanticCustomError
 
 from ..rag.config import UPLOADS
 from ..rag.extract import Rejected
 from ..rag.providers import Temporary
 from ..rag.store import Store, relative
 from ..rag.upload import QuotaReached, filename, publish
-from . import home, market, routing, speech, store
+from . import home, market, repository, routing, speech, store
+from .engine import EngineError, Request as EngineRequest, build_registry, permissions
 from .streaming import Generation, event
 from .components import COMPONENTS, History, Market, Period
 
 Mode = Literal["auto","general","knowledge","documents","market","home","hermes"]
-ProfileId = Literal["general","jarvis","friday"]
+def active_profile(value):
+    if value == "general":
+        raise PydanticCustomError("retired_profile", "Wähle JARVIS oder FRIDAY.")
+    return value
+
+
+ProfileId = Annotated[Literal["jarvis", "friday"], BeforeValidator(active_profile)]
+MemoryScope = Literal["shared", "jarvis", "friday"]
+MemoryName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^\S(?:.*\S)?$")]
+ENGINE_ERRORS = {
+    "model_unconfigured": "Ollama ist für die Intelligence Engine nicht konfiguriert.",
+    "model_denied": "Dieses Assistentenprofil darf das Antwortmodell nicht verwenden.",
+    "model_unavailable": "Ollama ist zurzeit nicht erreichbar.",
+    "model_response_invalid": "Ollama hat keine gültige strukturierte Entscheidung geliefert.",
+    "invalid_sources": "Das Modell hat keine überprüfbaren Quellenmarken geliefert.",
+    "tool_budget": "Das Werkzeugbudget für diese Anfrage wurde erreicht.",
+}
+
 
 
 class Command(BaseModel):
@@ -36,7 +55,7 @@ class Command(BaseModel):
 
 
 class Chat(Command):
-    profile: ProfileId = "general"
+    profile: ProfileId = "jarvis"
     mode: Mode = "auto"
     document: str = Field(default="",max_length=1500)
 
@@ -64,6 +83,24 @@ class RouteTest(Command):
     mode: Mode = "auto"
 
 
+class Memory(Command):
+    name: MemoryName
+    value: str = Field(min_length=1, max_length=500)
+    scope: MemoryScope = "shared"
+    ttl_seconds: int | None = Field(default=None, ge=60, le=31536000)
+
+
+class MemoryDeletion(Command):
+    name: MemoryName
+    scope: MemoryScope = "shared"
+
+
+class Observation(Command):
+    name: MemoryName
+    value: str = Field(min_length=1, max_length=240)
+    ttl_seconds: int = Field(default=600, ge=1, le=86400)
+
+
 class Confirm(Command):
     confirmed: Literal[True]
 
@@ -84,7 +121,18 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(503,"chat_storage","Der Chat-Speicher ist zurzeit nicht erreichbar.") from None
 
     async def operator(request):
-        return await authorize(request,"admin","chat")
+        role = await authorize(request, "admin", "chat")
+        home_actor = getattr(request.state, "home_actor", None)
+        actor = f"ha:{home_actor}" if home_actor else f"token:{role}"
+        store.ACTOR.set(actor)
+        return role
+
+    async def database_task(call, *args):
+        try:
+            await asyncio.to_thread(require_database)
+            return await asyncio.to_thread(call, *args)
+        except psycopg.Error as exc:
+            raise ApiError(503, "database_unavailable", "PostgreSQL ist zurzeit nicht verfügbar.") from exc
 
     def config():
         return restricted(routing.policy)
@@ -104,6 +152,51 @@ def install(app, authorize, read_model, require_database, ApiError):
         info = present(config()) if app.state.chat_ready else {"profiles":{},"modes":{}}
         return {**info,"role":role,"chat_available":app.state.chat_ready,
                 "auth_method":request.state.auth_method,"message_polling":True,"message_streaming":True}
+
+    @app.get("/api/v1/intelligence/memory")
+    async def memory_list(request: Request, profile: Literal["jarvis", "friday"] = "jarvis"):
+        await operator(request)
+        return {"memories": await database_task(repository.memories, store.ACTOR.get(), profile)}
+
+    @app.put("/api/v1/intelligence/memory")
+    async def memory_put(request: Request):
+        await operator(request)
+        item = await read_model(request, Memory)
+        await database_task(repository.save_memory, store.ACTOR.get(), item.scope, item.name, item.value, item.ttl_seconds)
+        return {"saved": True}
+
+    @app.post("/api/v1/intelligence/memory/remove")
+    async def memory_remove(request: Request):
+        await operator(request)
+        item = await read_model(request, MemoryDeletion)
+        return {"removed": await database_task(repository.delete_memory, store.ACTOR.get(), item.scope, item.name)}
+
+    @app.put("/api/v1/admin/intelligence/observation")
+    async def observation_put(request: Request):
+        await operator(request)
+        await authorize(request, "admin")
+        item = await read_model(request, Observation)
+        await database_task(repository.record_observation, store.ACTOR.get(), item.name, item.value, "Benutzereingabe",
+                            item.ttl_seconds)
+        return {"saved": True}
+
+    @app.get("/api/v1/intelligence/jobs")
+    async def job_list(request: Request):
+        await operator(request)
+        return {"jobs": await database_task(repository.jobs, store.ACTOR.get())}
+
+    @app.get("/api/v1/intelligence/jobs/{job_id}")
+    async def job_get(request: Request, job_id: UUID):
+        await operator(request)
+        item = await database_task(repository.job, store.ACTOR.get(), job_id)
+        if item is None:
+            raise ApiError(404, "job_missing", "Hintergrundauftrag nicht gefunden.")
+        return item
+
+    @app.post("/api/v1/intelligence/jobs/{job_id}/cancel")
+    async def job_cancel(request: Request, job_id: UUID):
+        await operator(request)
+        return {"cancelled": await database_task(repository.cancel, store.ACTOR.get(), job_id)}
 
     @app.get("/api/v1/admin/intelligence")
     async def admin_settings(request: Request):
@@ -125,7 +218,23 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def test_routing(request: Request):
         await authorize(request,"admin")
         payload=await read_model(request,RouteTest)
-        routes=routing.plan(payload.text,payload.mode,[{"id":"","role":"user","body":payload.text}],[],config())
+        value = config()
+        if value.engine_enabled and payload.mode in {"auto", "knowledge"}:
+            request_info = EngineRequest(store.ACTOR.get(), "jarvis", payload.mode, "Europe/Vienna",
+                                         ({"role": "user", "body": payload.text},), True)
+            engine = app.state.intelligence
+            if engine.fast(request_info, value, False):
+                return {"route": "fast", "routes": ["fast"]}
+            registry = build_registry(request_info, app.state.knowledge_config)
+            catalog = registry.catalog(permissions(value.profiles["jarvis"], request_info), payload.mode)
+            try:
+                async with asyncio.timeout(value.timeout):
+                    decision = await engine.decide(request_info, value, catalog, [], 6, True)
+            except (EngineError, TimeoutError) as exc:
+                raise ApiError(503, "routing_model", ENGINE_ERRORS.get(str(exc), "Zeitlimit erreicht.")) from exc
+            return {"route": "agentic" if decision.background else "intelligent",
+                    "routes": [call.name for call in decision.calls]}
+        routes=routing.plan(payload.text,payload.mode,[{"id":"","role":"user","body":payload.text}],[],value)
         route = "general" if routes[0] == "probe" else "combined" if len(routes) > 1 else routes[0]
         return {"route":route,"routes":routes}
 
@@ -319,12 +428,22 @@ def install(app, authorize, read_model, require_database, ApiError):
             question = context[-1]["body"]
             voice = settings.get("channel") == "voice"
             started = perf_counter()
-            direct = None
-            if (value.fast_path and session_data["mode"] in {"auto","general"}
-                    and "general" in profile.tools and not files and not session_data["document"]
-                    and profile.preferred in {"auto","general"}):
-                direct = speech.fast_answer(question, settings.get("timezone", "Europe/Berlin"))
-            routes = ("fast",) if direct else routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
+            actor = store.ACTOR.get()
+            allow_personal = bool(actor and session_data["owner"] == actor and not voice)
+            scoped_context = tuple({"role": row["role"], "body": row["body"][:500]} for row in context[-7:-1])
+            scoped_context += ({"role": "user", "body": question},)
+            engine_request = EngineRequest(actor, session_data["profile"], session_data["mode"],
+                                           settings.get("timezone", "Europe/Berlin"), scoped_context,
+                                           allow_personal, session_data["document"])
+            engine = app.state.intelligence
+            use_engine = value.engine_enabled and session_data["mode"] in {"auto", "knowledge"} and not files
+            direct = engine.fast(engine_request, value, bool(files))
+            if direct:
+                routes = ("fast",)
+            elif use_engine:
+                routes = ("intelligent",)
+            else:
+                routes = routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
             active.route = "general" if routes[0] == "probe" else routes[0]
             active.measure("routing", started)
 
@@ -346,7 +465,7 @@ def install(app, authorize, read_model, require_database, ApiError):
                 native = None
                 async with asyncio.timeout(value.timeout):
                     if (value.fast_path and routing.enabled("home-assistant") and "home" in profile.tools
-                            and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action"}
+                            and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action","intelligent"}
                             and not files and not session_data["document"]):
                         hinted = routes[0] in {"home","ha_action"} or routing.has(
                             question,r"^(?:schalt|dimm|entriegel|verriegel|öffn|schließ|aktivier)\w*\b"
@@ -358,6 +477,11 @@ def install(app, authorize, read_model, require_database, ApiError):
                             active.route = planned_route
                     if native:
                         active.route,state,body,extra = native
+                    elif use_engine:
+                        active.route, state, body, extra = await engine.run(
+                            engine_request, value, UUID(message),
+                            allow_background=allow_personal and session_data["mode"] == "auto", timing=active.measure,
+                        )
                     else:
                         active.route,state,body,extra = await routing.answer_plan(
                             routes,question,context,files,profile,value,app.state.knowledge_config,
@@ -375,6 +499,10 @@ def install(app, authorize, read_model, require_database, ApiError):
         except asyncio.CancelledError:
             finish(chat_id,message,active,"cancelled",active.text or "Antwort abgebrochen.",{})
             raise
+        except (EngineError, repository.QueueFull) as exc:
+            code = "job_queue_full" if isinstance(exc, repository.QueueFull) else str(exc)
+            reason = ENGINE_ERRORS.get(code, "Die Warteschlange für Hintergrundaufgaben ist ausgelastet.")
+            finish(chat_id,message,active,"failed",reason,{"retryable":True,"failure":code})
         except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
                 KeyError,IndexError,ValueError,TypeError,ApiError) as exc:
             timed_out = isinstance(exc, TimeoutError)

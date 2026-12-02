@@ -1,6 +1,6 @@
 # Anforderungsmatrix V3.0
 
-Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenfolge. Kennungen bestehen aus Abschnitt und Zeile innerhalb des Abschnitts. Wiederholungen bleiben für die Nachverfolgung erhalten. Die genannten Codepfade zeigen vorhandene Ansatzpunkte oder geplante Module. **Offen** bezeichnet den Implementierungsstand des Next-Ziels. Legacy-Evidenz steht zusätzlich in TEST_REPORT.md und REUSE_MATRIX.md. „Entwurf“ kennzeichnet Phase-A-Dokumentation.
+Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenfolge. Kennungen bestehen aus Abschnitt und Zeile innerhalb des Abschnitts. Wiederholungen bleiben für die Nachverfolgung erhalten. Die genannten Codepfade zeigen vorhandene Ansatzpunkte oder geplante Module. **Offen** bezeichnet den Implementierungsstand des Next-Ziels. Legacy-Evidenz steht zusätzlich in TEST_REPORT.md und REUSE_MATRIX.md. „Entwurf“ kennzeichnet Phase-A-Dokumentation. „Phase B · geprüft“ beschreibt die bestandene Grundsystemprüfung und lässt spätere Integrations- und HAOS-Abnahmen offen.
 
 ## 01 · Verbindlicher Gesamtauftrag
 
@@ -610,7 +610,7 @@ Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenf
 
 | ID | Originalanforderung | Stand |
 | --- | --- | --- |
-| V3-15-002 | Es gibt exakt zwei Assistenten. | Offen |
+| V3-15-002 | Es gibt exakt zwei Assistenten. | Phase B · geprüft |
 | V3-15-004 | ## JARVIS | Offen |
 | V3-15-006 | - Deutsch. | Offen |
 | V3-15-007 | - Männliche Stimme. | Offen |
@@ -625,30 +625,30 @@ Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenf
 | V3-15-018 | - Intelligent. | Offen |
 | V3-15-019 | - Kontextbewusst. | Offen |
 | V3-15-021 | Der bisherige allgemeine Assistent muss vollständig entfernt werden. | Offen |
-| V3-15-023 | Keine dritte neutrale Assistentenpersönlichkeit. | Offen |
-| V3-15-025 | Keine weiteren frei erstellbaren Assistentenprofile. | Offen |
-| V3-15-027 | Keine zusätzliche Assistentenauswahl für technische Ausführungspfade. | Offen |
-| V3-15-029 | Die Intelligence Engine ist die gemeinsame technische Intelligenz im Hintergrund und kein eigener sichtbarer Assistent. | Offen |
+| V3-15-023 | Keine dritte neutrale Assistentenpersönlichkeit. | Phase B · geprüft |
+| V3-15-025 | Keine weiteren frei erstellbaren Assistentenprofile. | Phase B · geprüft |
+| V3-15-027 | Keine zusätzliche Assistentenauswahl für technische Ausführungspfade. | Phase B · geprüft |
+| V3-15-029 | Die Intelligence Engine ist die gemeinsame technische Intelligenz im Hintergrund und kein eigener sichtbarer Assistent. | Phase B · geprüft |
 | V3-15-031 | JARVIS und FRIDAY nutzen dieselbe: | Offen |
-| V3-15-033 | - Intelligence Engine. | Offen |
-| V3-15-034 | - Tool Registry. | Offen |
+| V3-15-033 | - Intelligence Engine. | Phase B · geprüft |
+| V3-15-034 | - Tool Registry. | Phase B · geprüft |
 | V3-15-035 | - Wissensdatenbank. | Offen |
-| V3-15-036 | - Dateninfrastruktur. | Offen |
-| V3-15-037 | - Aufgabeninfrastruktur. | Offen |
-| V3-15-038 | - Context Engine. | Offen |
+| V3-15-036 | - Dateninfrastruktur. | Phase B · geprüft |
+| V3-15-037 | - Aufgabeninfrastruktur. | Phase B · geprüft |
+| V3-15-038 | - Context Engine. | Phase B · geprüft |
 | V3-15-040 | Individuell konfigurierbar bleiben: | Offen |
 | V3-15-042 | - Persönlichkeit. | Offen |
 | V3-15-043 | - Modell. | Offen |
 | V3-15-044 | - Stimme. | Offen |
-| V3-15-045 | - Berechtigungen. | Offen |
-| V3-15-046 | - Verfügbare Tools. | Offen |
+| V3-15-045 | - Berechtigungen. | Phase B · geprüft |
+| V3-15-046 | - Verfügbare Tools. | Phase B · geprüft |
 | V3-15-047 | - Eigeninitiative. | Offen |
-| V3-15-048 | - Gedächtnisbereiche. | Offen |
+| V3-15-048 | - Gedächtnisbereiche. | Phase B · geprüft |
 | V3-15-050 | Den allgemeinen Assistenten aus GUI, API, Standardkonfiguration, Datenbank-Seeds, Tests und Dokumentation entfernen. | Offen |
-| V3-15-052 | Bestehende Chatverläufe des allgemeinen Assistenten dürfen dabei nicht verloren gehen. | Offen |
+| V3-15-052 | Bestehende Chatverläufe des allgemeinen Assistenten dürfen dabei nicht verloren gehen. | Phase B · geprüft |
 | V3-15-054 | Für die Migration eine nachvollziehbare Zuordnung zu JARVIS oder FRIDAY anbieten. Historische Nachrichten und ihre ursprüngliche Herkunft erhalten. | Offen |
-| V3-15-056 | Bestehende API-Clients mit veralteter Profil-ID müssen eine verständliche Migrations- oder Validierungsantwort erhalten. | Offen |
-| V3-15-058 | Keine versteckte dritte Assistentenpersönlichkeit weiterbetreiben. | Offen |
+| V3-15-056 | Bestehende API-Clients mit veralteter Profil-ID müssen eine verständliche Migrations- oder Validierungsantwort erhalten. | Phase B · geprüft |
+| V3-15-058 | Keine versteckte dritte Assistentenpersönlichkeit weiterbetreiben. | Phase B · geprüft |
 ## 16 · Zentrale Intelligence Engine
 
 - **Komponente** Intelligence Engine
@@ -660,26 +660,26 @@ Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenf
 | ID | Originalanforderung | Stand |
 | --- | --- | --- |
 | V3-16-002 | Die Intelligence Engine ist das Herzstück von TRC. | Offen |
-| V3-16-004 | Sie muss von Beginn an tatsächlich implementiert werden. | Offen |
-| V3-16-006 | Ein bloßer Router, der anhand von Schlüsselwörtern zwischen fest programmierten Funktionen entscheidet, erfüllt diese Anforderung nicht. | Offen |
+| V3-16-004 | Sie muss von Beginn an tatsächlich implementiert werden. | Phase B · geprüft |
+| V3-16-006 | Ein bloßer Router, der anhand von Schlüsselwörtern zwischen fest programmierten Funktionen entscheidet, erfüllt diese Anforderung nicht. | Phase B · geprüft |
 | V3-16-008 | Die Engine muss: | Offen |
 | V3-16-010 | 1. Benutzeranfrage und Gesprächskontext verstehen. | Offen |
-| V3-16-011 | 2. Verfügbare Fähigkeiten und Berechtigungen berücksichtigen. | Offen |
-| V3-16-012 | 3. Geeignete Tools dynamisch auswählen. | Offen |
-| V3-16-013 | 4. Strukturierte Tool-Aufrufe erzeugen. | Offen |
-| V3-16-014 | 5. Ergebnisse validieren. | Offen |
-| V3-16-015 | 6. Bei Bedarf weitere Tools aufrufen. | Offen |
-| V3-16-016 | 7. Zwischenergebnisse berücksichtigen. | Offen |
-| V3-16-017 | 8. Mehrere Informationsquellen kombinieren. | Offen |
-| V3-16-018 | 9. Fehler und nicht verfügbare Tools erkennen. | Offen |
+| V3-16-011 | 2. Verfügbare Fähigkeiten und Berechtigungen berücksichtigen. | Phase B · geprüft |
+| V3-16-012 | 3. Geeignete Tools dynamisch auswählen. | Phase B · geprüft |
+| V3-16-013 | 4. Strukturierte Tool-Aufrufe erzeugen. | Phase B · geprüft |
+| V3-16-014 | 5. Ergebnisse validieren. | Phase B · geprüft |
+| V3-16-015 | 6. Bei Bedarf weitere Tools aufrufen. | Phase B · geprüft |
+| V3-16-016 | 7. Zwischenergebnisse berücksichtigen. | Phase B · geprüft |
+| V3-16-017 | 8. Mehrere Informationsquellen kombinieren. | Phase B · geprüft |
+| V3-16-018 | 9. Fehler und nicht verfügbare Tools erkennen. | Phase B · geprüft |
 | V3-16-019 | 10. Alternative Lösungswege berücksichtigen. | Offen |
-| V3-16-020 | 11. Eine zusammenhängende Antwort erzeugen. | Offen |
+| V3-16-020 | 11. Eine zusammenhängende Antwort erzeugen. | Phase B · geprüft |
 | V3-16-021 | 12. Erlaubte Aktionen ausführen. | Offen |
 | V3-16-022 | 13. Bei Bedarf Bestätigungen anfordern. | Offen |
-| V3-16-023 | 14. Längere Aufgaben persistent im Hintergrund weiterführen. | Offen |
+| V3-16-023 | 14. Längere Aufgaben persistent im Hintergrund weiterführen. | Phase B · geprüft |
 | V3-16-024 | 15. Relevante zusätzliche Hinweise berücksichtigen. | Offen |
-| V3-16-026 | Die Engine muss erweiterbar sein, ohne für jedes neue Tool die zentrale Routinglogik neu programmieren zu müssen. | Offen |
-| V3-16-028 | Deterministische Optimierungen sind ausdrücklich erwünscht, dürfen aber nicht die gesamte Intelligenzarchitektur bestimmen. | Offen |
+| V3-16-026 | Die Engine muss erweiterbar sein, ohne für jedes neue Tool die zentrale Routinglogik neu programmieren zu müssen. | Phase B · geprüft |
+| V3-16-028 | Deterministische Optimierungen sind ausdrücklich erwünscht, dürfen aber nicht die gesamte Intelligenzarchitektur bestimmen. | Phase B · geprüft |
 ## 17 · Drei adaptive Ausführungspfade
 
 - **Komponente** Adaptive Ausführung
@@ -692,26 +692,26 @@ Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenf
 | --- | --- | --- |
 | V3-17-002 | ## Fast Path | Offen |
 | V3-17-004 | Für eindeutige und einfache Anfragen: | Offen |
-| V3-17-006 | - Uhrzeit. | Offen |
-| V3-17-007 | - Datum. | Offen |
+| V3-17-006 | - Uhrzeit. | Phase B · geprüft |
+| V3-17-007 | - Datum. | Phase B · geprüft |
 | V3-17-008 | - Einfache Gerätezustände. | Offen |
 | V3-17-009 | - Eindeutige Home-Assistant-Befehle. | Offen |
 | V3-17-010 | - Bekannte strukturierte Datenabfragen. | Offen |
-| V3-17-011 | - Einfache Berechnungen. | Offen |
-| V3-17-013 | Möglichst ohne LLM oder mit maximal einem notwendigen Modellaufruf. | Offen |
-| V3-17-015 | Bei Unsicherheit automatisch an den Intelligent Path übergeben. | Offen |
+| V3-17-011 | - Einfache Berechnungen. | Phase B · geprüft |
+| V3-17-013 | Möglichst ohne LLM oder mit maximal einem notwendigen Modellaufruf. | Phase B · geprüft |
+| V3-17-015 | Bei Unsicherheit automatisch an den Intelligent Path übergeben. | Phase B · geprüft |
 | V3-17-017 | Keine unnötigen Agentenschleifen. | Offen |
 | V3-17-019 | ## Intelligent Path | Offen |
 | V3-17-021 | Für normale intelligente Assistenz: | Offen |
-| V3-17-023 | - Dynamische Tool-Auswahl. | Offen |
-| V3-17-024 | - Mehrere Datenquellen. | Offen |
-| V3-17-025 | - Kontextabhängige Entscheidungen. | Offen |
+| V3-17-023 | - Dynamische Tool-Auswahl. | Phase B · geprüft |
+| V3-17-024 | - Mehrere Datenquellen. | Phase B · geprüft |
+| V3-17-025 | - Kontextabhängige Entscheidungen. | Phase B · geprüft |
 | V3-17-026 | - Wissensabfragen. | Offen |
 | V3-17-027 | - Dokumentenverständnis. | Offen |
 | V3-17-028 | - Zusammenfassungen. | Offen |
 | V3-17-029 | - Handlungsvorschläge. | Offen |
-| V3-17-030 | - Begrenzte mehrstufige Tool-Aufrufe. | Offen |
-| V3-17-032 | Unabhängige Leseoperationen bei Bedarf parallel ausführen. | Offen |
+| V3-17-030 | - Begrenzte mehrstufige Tool-Aufrufe. | Phase B · geprüft |
+| V3-17-032 | Unabhängige Leseoperationen bei Bedarf parallel ausführen. | Phase B · geprüft |
 | V3-17-034 | Unnötige Modellaufrufe vermeiden. | Offen |
 | V3-17-036 | ## Agentic Path | Offen |
 | V3-17-038 | Für komplexe Aufgaben: | Offen |

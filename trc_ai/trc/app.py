@@ -1,4 +1,4 @@
-from asyncio import Semaphore, gather
+from asyncio import Lock, Semaphore, create_task, gather
 import sqlite3
 from contextlib import asynccontextmanager
 from datetime import timezone
@@ -27,7 +27,8 @@ from . import network, settings, storage
 from .rag import config as knowledge_config
 from .rag import http as knowledge_http
 from .obsidian import api as obsidian_http
-from .intelligence import api as intelligence_http, store as intelligence_store
+from .intelligence import api as intelligence_http, store as intelligence_store, worker as intelligence_worker
+from .intelligence.engine import Engine
 
 VERSION = "0.7.0"
 MAX_BODY = 512 * 1024
@@ -107,11 +108,17 @@ async def lifespan(app):
     except (OSError, sqlite3.Error, RuntimeError):
         logger.error("Chat-Speicher konnte nicht gestartet werden.")
         app.state.chat_ready = False
-    yield
-    tasks = list(app.state.chat_tasks.values())
-    for task in tasks:
-        task.cancel()
-    await gather(*tasks, return_exceptions=True)
+    app.state.intelligence = Engine(app.state.knowledge_config, Lock())
+    worker = create_task(intelligence_worker.consume(app.state.intelligence, lambda: not app.state.chat_tasks)) if app.state.chat_ready else None
+    try:
+        yield
+    finally:
+        tasks = list(app.state.chat_tasks.values())
+        if worker:
+            tasks.append(worker)
+        for task in tasks:
+            task.cancel()
+        await gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
@@ -179,7 +186,11 @@ async def read_model(request, model):
         body.extend(chunk)
     try:
         return model.model_validate_json(bytes(body))
-    except (ValidationError, RecursionError, OverflowError, ValueError) as exc:
+    except ValidationError as exc:
+        if any(error["type"] == "retired_profile" for error in exc.errors(include_input=False)):
+            raise ApiError(422, "retired_profile", "Das frühere Profil general wurde abgelöst. Wähle JARVIS oder FRIDAY.") from exc
+        raise ApiError(422, "invalid_request", "Der Anfrageinhalt ist ungültig.") from exc
+    except (RecursionError, OverflowError, ValueError) as exc:
         raise ApiError(422, "invalid_request", "Der Anfrageinhalt ist ungültig.") from exc
 
 

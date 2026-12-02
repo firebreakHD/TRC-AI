@@ -1,6 +1,6 @@
 # Architekturentscheidungen
 
-ADR-01 folgt der freigegebenen V3.0-Vorgabe. ADR-02 bis ADR-08 sind Vorschläge zur Abstimmung vor Umsetzung. Lokale Phase-A-Dokumentation ändert Laufzeit, Berechtigungen und Installationsquellen nicht.
+ADR-01 folgt V3.0. ADR-02 und ADR-03 sind für Phase B freigegeben. ADR-04 bis ADR-08 werden vor der jeweiligen Umsetzung abgestimmt.
 
 | ID | Entscheidung oder Vorschlag | Alternative und Abwägung |
 | --- | --- | --- |
@@ -18,3 +18,5 @@ ADR-01 folgt der freigegebenen V3.0-Vorgabe. ADR-02 bis ADR-08 sind Vorschläge 
 Der Quellstand 2026.11.1 akzeptiert `#branch` im Repository-Parser. GitRepo verwendet den Branch beim Klonen. Die Custom-Repository-ID wird aus der vollständigen URL inklusive Fragment berechnet. Die App-ID setzt sich aus dieser ID und dem App-Slug zusammen. Persistente Pfade hängen an der App-ID. Das stützt die getrennten Kanäle im Entwurf. Auf realem HAOS sind Installation beider Varianten, Config Entries, Ingress, interner Namensraum, Daten und Rücksicherung noch zu verifizieren. [Parser](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/validate.py) · [GitRepo](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/store/git.py) · [Repository-ID](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/store/utils.py) · [App-ID](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/store/data.py) · [Datenpfad](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/apps/app.py)
 
 Die Mount-Implementierung verwendet bei `share` den vollständigen Host-Quellpfad. `path` steuert den Zielpfad im Container. `app_config` beziehungsweise `addon_config` verwendet den öffentlichen Konfigurationspfad der konkreten App. Ob das vorhandene Samba-Setup diesen Pfad nutzbar bereitstellt, ist offen. Der bestehende lesende Share-Mount bleibt bis zur Entscheidung unverändert. [Supervisor-Mounts](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/docker/app.py)
+
+Die Phase-B-Freigabe vom 2. Dezember 2026 umfasst ADR-02 und ADR-03. Für diese Implementierung sind neue Registry-Werkzeuge lesend. Altadapter für Anhänge und Geräte bleiben während der Übernahme in Phase C an ihrem bisherigen Einstieg. Diese stufenweise Übernahme erhält den nutzbaren Altstand und erlaubt getrennte Abnahmeläufe. ADR-04 bis ADR-08 bleiben nach jeweiligem Umfang offen.

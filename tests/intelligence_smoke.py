@@ -31,7 +31,7 @@ def call(method, path, body=None, status=200, key=chat, idempotency=False):
         return decoded
 
 
-def session(mode="auto", profile="general"):
+def session(mode="auto", profile="jarvis"):
     created=call("POST","intelligence/chats",{"mode":mode,"profile":profile},201)
     return "intelligence/chats/"+created["id"]
 
@@ -99,6 +99,10 @@ elif sys.argv[1] == "seed":
     call("PATCH", previous, {"title":"Chat vor 0.3.2"})
     saved = wait(previous, send(previous, "Diese alte Nachricht bleibt erhalten."))
     assert saved["state"] == "done" and saved["body"], saved
+    legacy = call("POST", "intelligence/chats", {"mode": "auto", "profile": "general"}, 201)["id"]
+    legacy_path = "intelligence/chats/" + legacy
+    call("PATCH", legacy_path, {"title": "Historischer allgemeiner Chat"})
+    assert wait(legacy_path, send(legacy_path, "Gespräch aus dem früheren allgemeinen Profil."))["state"] == "done"
     policy = call("GET","admin/intelligence",key=admin)["policy"]
     policy["turns"] = 12
     call("PUT","admin/intelligence",policy,key=admin)
@@ -111,11 +115,12 @@ elif sys.argv[1] == "fresh":
     policy = call("GET","admin/intelligence",key=admin)["policy"]
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
         assert policy["turns"] == 12 and policy["streaming"] and policy["ollama_keep_alive"] == 60
+    policy["engine_enabled"] = False  # Exercise the existing adapters separately from Phase B.
     policy["entities"] = {"Wohnzimmerlicht":"light.fixture", "Wohnzimmertemperatur":"sensor.temperature_fixture",
                           "Anwesenheit":"person.fixture"}
     policy["actions"] = ["light.fixture"]
     policy["automation_path"] = "/webhook/fixture"
-    policy["profiles"]["general"]["tools"].append("hermes")
+    policy["profiles"]["jarvis"]["tools"].append("hermes")
     call("PUT","admin/intelligence",policy,key=admin)
     for service in ("ollama","home-assistant","hermes","n8n"):
         call("PUT","admin/network/services/"+service,{"enabled":True,"internal_url":"http://127.0.0.1:11435"},key=admin)
@@ -125,6 +130,12 @@ elif sys.argv[1] == "fresh":
         assert previous["mode"] == "auto" and previous["profile"] == "jarvis"
         messages = call("GET", "intelligence/chats/"+previous["id"])["messages"]
         assert any("alte Nachricht" in item["body"] for item in messages)
+        search = urlencode({"q": "Historischer allgemeiner Chat"})
+        archived = call("GET", "intelligence/chats?"+search)["chats"][0]
+        assert archived["profile"] == "jarvis" and archived["original_profile"] == "general", archived
+        history = call("GET", "intelligence/chats/"+archived["id"])["messages"]
+        assert any("früheren allgemeinen Profil" in item["body"] for item in history)
+
     compare_stream(True)
     streaming = session("general","friday")
     msg = send(streaming,"VOICE STREAMTEST Answer in English.",channel="voice")
@@ -284,7 +295,7 @@ elif sys.argv[1] == "fresh":
     report=wait(rich,send(rich,"Zeige den letzten Bericht."))
     assert [part["type"] for part in report["components"]]==["markdown","metric","chart"],report
     assert wait(rich,send(rich,"Welche Termine habe ich?"))["state"]=="failed"
-    policy["profiles"]["general"]["tools"].extend(["calendar","tasks"])
+    policy["profiles"]["jarvis"]["tools"].extend(["calendar","tasks"])
     call("PUT","admin/intelligence",policy,key=admin)
     tomorrow=(now+timedelta(days=1)).date().isoformat()
     for area,payload in (("calendar",{"title":"Synthetischer Termin","start":tomorrow,"status":"confirmed"}),
@@ -312,7 +323,9 @@ elif sys.argv[1] == "fresh":
     assert wait(auto,confirmation)["state"]=="confirmation"
     assert tool(auto,confirmation,"confirm",{"confirmed":True})["state"]=="done"
     call("PUT",full+"/attachments/global.md?kind=global",b"# Globaler Beleg\n\nGLOBALKOMET.",403)
-    durable=call("PUT",full+"/attachments/global.md?kind=global",b"# Globaler Beleg\n\nGLOBALKOMET.",201,key=admin)
+    call("PUT",full+"/attachments/global.md?kind=global",b"Getrennter Chat.",404,key=admin)
+    admin_chat = call("POST","intelligence/chats",{"profile":"jarvis"},201,key=admin)["id"]
+    durable=call("PUT","intelligence/chats/"+admin_chat+"/attachments/global.md?kind=global",b"# Globaler Beleg\n\nGLOBALKOMET.",201,key=admin)
     for _ in range(30):
         rows=call("GET","knowledge/documents",key=admin)["documents"]
         if any(row["path"]==durable["path"] and row["state"]=="done" for row in rows):

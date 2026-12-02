@@ -1,10 +1,10 @@
 /* Browser shell for the local chat. Content is rendered as text nodes. */
 (() => {
-  const modes = { auto: "Automatisch", general: "Allgemeine KI", knowledge: "Wissensdatenbank",
+  const modes = { auto: "Automatisch", general: "Direkter Modellzugriff", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
-  const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus",
+  const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus", memory:"Erinnerungen", context:"Aktueller Kontext",
     ha_action: "Geräte steuern", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
-  const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort", ha_native:"Home Assistant" })[route] || tools[route] || route;
+  const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort", ha_native:"Home Assistant", intelligent:"Intelligence Engine", agentic:"Hintergrundauftrag" })[route] || tools[route] || route;
   const status = { failed: "Fehlgeschlagen", cancelled: "Abgebrochen", interrupted: "Unterbrochen", acting: "Wird ausgeführt …" };
   const base = "intelligence/chats";
   const scroll = byId("chat-scroll");
@@ -221,7 +221,7 @@
   }
 
   async function create(documentPath = '') {
-    const row = await api(base, jsonBody("POST", {profile: byId("chat-profile").value || "general",
+    const row = await api(base, jsonBody("POST", {profile: byId("chat-profile").value || "jarvis",
       mode: documentPath ? "knowledge" : byId("chat-mode").value || "auto", document: documentPath}));
     selected = row.id;
     location.hash = "#chat";
@@ -242,7 +242,7 @@
   byId("new-chat").addEventListener("click", () => {
     if (sending || savingSelection) return;
     resetChat();
-    selections(identity.profiles, {profile:"general", mode:"auto"});
+    selections(identity.profiles, {profile:"jarvis", mode:"auto"});
     refreshHistory();
     if (location.hash !== "#chat") location.hash = "#chat";
     if (mobile.matches && sidebarOpen) setSidebar(false);
@@ -267,7 +267,7 @@
   function selections(profiles, row) {
     const profile = byId("chat-profile");
     const mode = byId("chat-mode");
-    const chosen = row?.profile || profile.value || "general";
+    const chosen = row?.profile || profile.value || "jarvis";
     const signature = JSON.stringify(profiles);
     if (signature !== profileSignature) {
       profile.replaceChildren(...Object.entries(profiles).map(([key,value]) => choice(value.name,key)));
@@ -339,16 +339,11 @@
     return result;
   }
 
-  function renderMessage(row, last) {
-    const chat = selected;
-    const item = document.createElement("article");
-    item.className = "bubble " + row.role;
-    const footer = document.createElement("div");
-    footer.className = "bubble-controls";
+  function sourceDetails(rows) {
     const sourceGroup = document.createElement("div");
     sourceGroup.className = "message-sources";
     const sources = new Map();
-    for (const [index, source] of (row.sources || []).entries()) {
+    for (const [index, source] of rows.entries()) {
       const details = document.createElement("details");
       const heading = document.createElement("summary");
       const id = "[" + (source.id ?? index+1) + "]";
@@ -373,6 +368,16 @@
       sourceGroup.append(details);
       sources.set(id,details);
     }
+    return {sourceGroup, sources};
+  }
+
+  function renderMessage(row, last) {
+    const chat = selected;
+    const item = document.createElement("article");
+    item.className = "bubble " + row.role;
+    const footer = document.createElement("div");
+    footer.className = "bubble-controls";
+    const {sourceGroup, sources} = sourceDetails(row.sources || []);
     if (row.role === "user") {
       const text = document.createElement("p");
       text.textContent = row.body;
@@ -404,7 +409,7 @@
       catch { notice.textContent = "Kopieren ist über diese Verbindung nicht verfügbar."; }
     }));
     if (last && row.role === "assistant" && ["done","failed","interrupted","cancelled"].includes(row.state) &&
-      !["ha_native","ha_action","automation"].includes(row.route)) {
+      !["ha_native","ha_action","automation","agentic"].includes(row.route)) {
       footer.append(button("Erneut versuchen", () => void messageAction(chat,row.id,"retry")));
     }
     if (row.state === "confirmation" && detail?.chat.mode !== "knowledge") {
@@ -412,10 +417,91 @@
         footer.append(document.createTextNode("In Home Assistant öffnen, um zu bestätigen."));
       } else footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
     }
+    if (row.job) item.append(jobDetails(row.job));
     if (sources.size) item.append(sourceGroup);
     item.append(footer);
     return item;
   }
+
+  function jobDetails(id) {
+    const details = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = "Hintergrundauftrag";
+    const text = document.createElement("div");
+    text.setAttribute("role", "status");
+    let timer;
+    const stop = button("Auftrag abbrechen", async () => {
+      try {
+        await api("intelligence/jobs/" + id + "/cancel", jsonBody("POST", {}));
+        await refresh();
+      } catch (error) { text.textContent = error.message; }
+    });
+    stop.hidden = true;
+    const refresh = async () => {
+      clearTimeout(timer);
+      if (!details.open || !details.isConnected) return;
+      try {
+        const job = await api("intelligence/jobs/" + id);
+        const running = ["queued", "running"].includes(job.state);
+        stop.hidden = !running;
+        const summary = {queued:"Wartet", running:"In Arbeit", done:"Abgeschlossen", failed:"Fehlgeschlagen", cancelled:"Abgebrochen"};
+        const result = job.outcome || {};
+        text.replaceChildren(document.createTextNode(summary[job.state] +
+          (result.error || result.failure ? " · " + (result.error || result.failure) : "")));
+        if (result.text) {
+          const {sourceGroup, sources} = sourceDetails(result.sources || []);
+          text.append(markdown(result.text, sources));
+          if (sources.size) text.append(sourceGroup);
+        }
+        if (running) timer = setTimeout(refresh, 2000);
+      } catch (error) { text.textContent = error.message; }
+    };
+    details.append(title, text, stop);
+    details.addEventListener("toggle", refresh);
+    return details;
+  }
+
+  async function loadMemory() {
+    const list = byId("memory-list");
+    const status = byId("memory-status");
+    const scope = byId("memory-scope").value;
+    const session = identity;
+    try {
+      const {memories} = await api("intelligence/memory?profile=" + (scope === "friday" ? "friday" : "jarvis"));
+      if (identity !== session || byId("memory-scope").value !== scope) return;
+      list.replaceChildren(...memories.filter(item => item.scope === scope).map(item => {
+        const row = document.createElement("li");
+        row.textContent = item.name + " · " + item.value + " ";
+        row.append(button("Bearbeiten", () => {
+          byId("memory-name").value = item.name;
+          byId("memory-value").value = item.value;
+          byId("memory-value").focus();
+        }), button("Löschen", async () => {
+          try {
+            await api("intelligence/memory/remove", jsonBody("POST", {scope:item.scope, name:item.name}));
+            await loadMemory();
+          } catch (error) { status.textContent = error.message; }
+        }));
+        return row;
+      }));
+      status.textContent = list.childElementCount ? "" : "Keine Erinnerungen in diesem Bereich.";
+    } catch (error) { if (identity === session) status.textContent = error.message; }
+  }
+
+  byId("memory-panel").addEventListener("toggle", () => {
+    if (byId("memory-panel").open) void loadMemory();
+  });
+  byId("memory-scope").addEventListener("change", loadMemory);
+  byId("memory-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      await api("intelligence/memory", jsonBody("PUT", {name:byId("memory-name").value.trim(),
+        value:byId("memory-value").value.trim(), scope:byId("memory-scope").value}));
+      byId("memory-name").value = "";
+      byId("memory-value").value = "";
+      await loadMemory();
+    } catch (error) { byId("memory-status").textContent = error.message; }
+  });
 
   function render() {
     const messages = [...older,...(detail?.messages || [])];
@@ -717,9 +803,9 @@
     event.target.dataset.active=next;
   });
 
-  const toggles = ["streaming","speech_optimization","fast_path","diagnostics"];
+  const toggles = ["engine_enabled","streaming","speech_optimization","fast_path","diagnostics"];
   const timingLabels = { routing:"Routing", chat_storage:"Chat-Speicher", data_query:"Datenabfrage", home:"Home Assistant",
-    rag:"RAG", embedding:"Embedding", first_llm_text:"Erster Modelltext",
+    rag:"RAG", embedding:"Embedding", tool_selection:"Werkzeugauswahl", tool_execution:"Werkzeuge", synthesis:"Antwort", first_llm_text:"Erster Modelltext",
     first_spoken_sentence:"Erster Sprechsatz", total:"Gesamt" };
 
   async function loadAdmin() {
@@ -743,8 +829,8 @@
         : "Die native Geräteanbindung ist nicht erreichbar. Prüfe die Custom Integration, URL und das HA-Token.";
       byId("routing-webhook").value=data.policy.automation_path;
       byId("routing-profile").replaceChildren(...Object.entries(data.policy.profiles).map(([id,p])=>choice(p.name,id)));
-      loadProfile("general");
-      byId("routing-profile").dataset.active="general";
+      loadProfile("jarvis");
+      byId("routing-profile").dataset.active="jarvis";
       byId("route-availability").textContent=Object.entries(data.modes).map(([id,on])=>modes[id]+(on?" ✓":" · aus")).join(" · ");
       byId("routing-recent").replaceChildren(...data.recent.map(row=>{
         const li=document.createElement("li");
@@ -794,13 +880,17 @@
       identity=value;
       restoreSidebar();
       fitViewport();
-      selections(value.profiles, {profile:"general",mode:"auto"});
+      selections(value.profiles, {profile:"jarvis",mode:"auto"});
       refreshHistory();
       render();
     },
     logout() {
       chatComponents.clear();
       identity=null; historySequence++; resetChat();
+      byId("memory-panel").open=false;
+      byId("memory-form").reset();
+      byId("memory-list").replaceChildren();
+      byId("memory-status").textContent="";
       setSidebar(false);
       byId("history-list").replaceChildren();
       byId("administration").open=false;

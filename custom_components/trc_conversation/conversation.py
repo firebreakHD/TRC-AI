@@ -48,23 +48,24 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
         conversation.async_unset_agent(self.hass, self.entry)
         await super().async_will_remove_from_hass()
 
-    def session_key(self, user_input, conversation_id):
+    def session_key(self, user_input, conversation_id, legacy_profile=None):
         # A supplied conversation ID alone never grants access to another user's history.
         actor = user_input.context.user_id or user_input.device_id
         if not actor or not conversation_id:
             return None
         settings = self.entry.data
-        scope = [settings[CONF_URL], settings[CONF_PROFILE], settings[CONF_MODE]]
+        scope = [settings[CONF_URL], legacy_profile or settings[CONF_PROFILE], settings[CONF_MODE]]
         return hashlib.sha256(json.dumps([scope, bool(user_input.context.user_id), actor, conversation_id]).encode()).hexdigest()
 
-    async def answer(self, key, prior_key, text, user_input):
+    async def answer(self, key, alternatives, text, user_input):
         runtime = self.entry.runtime_data
         if runtime.lock.locked():
             raise TrcError("busy")
         async with runtime.lock:
             now = int(time.time())
             chat = None
-            former = (runtime.sessions.get(key) or runtime.sessions.get(prior_key)) if key else None
+            former = next((runtime.sessions[candidate] for candidate in (key, *alternatives)
+                           if candidate and candidate in runtime.sessions), None) if key else None
             if isinstance(former, dict) and type(former.get("time")) is int and now - former["time"] < RETENTION:
                 try:
                     chat = UUID(former["chat"]).hex
@@ -108,10 +109,14 @@ class TrcConversation(conversation.ConversationEntity, conversation.AbstractConv
         else:
             try:
                 key = self.session_key(user_input, chat_log.conversation_id)
-                prior = self.session_key(user_input, user_input.conversation_id)
+                candidates = [self.session_key(user_input, user_input.conversation_id)]
+                if self.entry.data.get("original_profile") == "general":
+                    candidates.extend(self.session_key(user_input, ident, "general")
+                                      for ident in (chat_log.conversation_id, user_input.conversation_id))
+
                 async def deltas():
                     first = True
-                    async with aclosing(self.answer(key, prior, text, user_input)) as parts:
+                    async with aclosing(self.answer(key, candidates, text, user_input)) as parts:
                         async for part in parts:
                             if first:
                                 yield {"role":"assistant"}

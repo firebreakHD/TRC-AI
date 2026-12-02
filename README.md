@@ -13,7 +13,7 @@ TRC-AI ist eine lokal betriebene Assistenzplattform für Home Assistant. Sie ver
 | Slug | `trc_ai` | `trc_ai_next` geplant |
 | Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | `#dev` nach Fertigstellung des neuen Pakets |
 | HA-Integration | `trc_conversation` | Eigene Conversation-Identität geplant |
-| Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | Phase A, automatisierte Produktabnahme offen |
+| Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | Phase B, lokale Grundsystemprüfung und spätere HAOS-Abnahme |
 
 Der aktuelle GitHub-Branch `main` entspricht `v0.1.0`. Der veröffentlichte App-Store-Stand `v0.7.0` liegt auf dem Backend-Kanal. Die tatsächlich nutzbare Updatequelle einer vorhandenen Installation richtet sich nach deren Supervisor-App-ID. [Release v0.7.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.7.0) · [CI](https://github.com/firebreakHD/TRC-AI/actions/runs/46632566845)
 
@@ -25,7 +25,7 @@ Der aktuelle GitHub-Branch `main` entspricht `v0.1.0`. Der veröffentlichte App-
 - Bearer-geschützte n8n-Import-API, lokale Marktdaten und kompatible Workflow-Verträge.
 - Optionale native Home-Assistant-Conversation-Integration, Ingress und Textdeltas für unterstützte Assist-Pipelines.
 
-Die neue Engine, genau zwei sichtbare Assistenten, Dokumentauswertung nach Seiten und Abschnitten, der dauerhafte Dokumenteneingang und die durchgängige Hintergrundausführung sind Zielumfang von Next. Der veröffentlichte Stand verwendet noch regelbasiertes Routing und den bisherigen Dokumenten-Watcher. [Bekannte Einschränkungen](KNOWN_ISSUES.md)
+Der Entwicklungsstand enthält die gemeinsame Engine, JARVIS und FRIDAY, persönliche Erinnerungen und wiederaufnehmbare Hintergrundaufgaben. Dokumentauswertung nach Seiten und Abschnitten sowie der dauerhafte Dokumenteneingang folgen in den nächsten Phasen. Der veröffentlichte Stand verwendet noch regelbasiertes Routing und den bisherigen Dokumenten-Watcher. [Bekannte Einschränkungen](KNOWN_ISSUES.md)
 
 ## Zielarchitektur
 

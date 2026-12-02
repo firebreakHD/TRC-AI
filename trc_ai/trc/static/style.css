@@ -268,3 +268,16 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 }
 #obsidian-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 #obsidian-fields { display: grid; gap: .75rem; }
+
+
+#memory-panel {
+  margin-bottom: .35rem;
+  max-height: min(38vh, 20rem);
+  overflow: auto;
+}
+#memory-form {
+  display: grid;
+  gap: .45rem;
+  margin-top: .55rem;
+}
+#memory-list:empty, #memory-status:empty { display: none; }

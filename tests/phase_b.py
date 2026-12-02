@@ -1,0 +1,203 @@
+"""HTTP acceptance over the real add-on API and PostgreSQL, with synthetic Ollama."""
+from datetime import UTC, datetime, timedelta
+import json
+import os
+from pathlib import Path
+import subprocess
+from time import monotonic, sleep
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+from uuid import UUID, uuid4
+
+ADMIN = "admin_test_only_000000000000000000000"
+CHAT = "chat_test_only_0000000000000000000000"
+WORKFLOW = "workflow_test_only_000000000000000000"
+IMAGE = os.environ.get("TRC_PHASE_B_IMAGE", "trc-ai:0.7.0")
+INSTANCE = "trc-phase-b-" + uuid4().hex[:12]
+FIXTURE = Path(__file__).with_name("rag_model_fixture.py").resolve()
+
+
+def docker(*args, input=None, check=True):
+    return subprocess.run(("docker", *args), input=input, text=True, capture_output=True, check=check).stdout.strip()
+
+
+def call(method, route, data=None, token=ADMIN, status=200, idempotent=False):
+    headers = {"Authorization": f"Bearer {token}"}
+    if idempotent:
+        headers["Idempotency-Key"] = str(uuid4())
+    body = None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(data).encode()
+    request = Request(f"http://{docker('port', INSTANCE, '8099/tcp')}/{route}", body,
+                      headers=headers, method=method)
+    try:
+        response = urlopen(request, timeout=4)
+    except HTTPError as exc:
+        response = exc
+    with response:
+        payload = json.load(response)
+        assert response.status == status, (route, response.status, payload)
+        return payload
+
+
+def eventually(read, predicate, timeout=25):
+    deadline = monotonic() + timeout
+    while monotonic() < deadline:
+        try:
+            value = read()
+            if predicate(value):
+                return value
+        except (URLError, ConnectionError):
+            pass
+        sleep(.25)
+    raise AssertionError(f"Zustand innerhalb von {timeout} s nicht erreicht")
+
+
+def sql(query):
+    return docker("exec", "-u", "trc", INSTANCE, "psql", "-Aqt", "-h", "/run/postgresql", "trc", "-c", query)
+
+
+def model():
+    docker("cp", str(FIXTURE), INSTANCE + ":/tmp/phase-b-model.py")
+    docker("exec", "-d", INSTANCE, "python", "/tmp/phase-b-model.py")
+
+
+def chat(profile="jarvis", mode="auto", token=ADMIN):
+    row = call("POST", "api/v1/intelligence/chats", {"profile": profile, "mode": mode}, token=token, status=201)
+    return "api/v1/intelligence/chats/" + row["id"]
+
+
+def ask(session, text, token=ADMIN):
+    row = call("POST", session + "/messages", {"request_id": str(uuid4()), "text": text,
+               "timezone": "Europe/Vienna"}, token=token, status=202)
+    result = eventually(lambda: call("GET", session, token=token)["messages"][-1],
+                        lambda item: item["id"] == row["id"] and item["state"] != "running")
+    return result
+
+
+def import_records():
+    now = datetime.now(UTC)
+    for area, name, extra in (
+        ("calendar", "ARCHITEKTURTERMIN", {"start": (now + timedelta(days=1)).isoformat()}),
+        ("tasks", "DOKUMENTATIONSAUFGABE", {"state": "needsAction"}),
+    ):
+        item = {"external_id": area, "observed_at": now.isoformat(),
+                "payload": {"title": name, **extra}}
+        call("POST", f"api/v1/workflow/records/{area}", {"source": "synthetic", "records": [item]},
+             token=WORKFLOW, idempotent=True)
+
+
+def check_browser():
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("TRC_TEST_CHROMIUM"))
+        page = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        page_errors = []
+        page.on("pageerror", lambda error: page_errors.append(str(error)))
+        page.goto("http://" + docker("port", INSTANCE, "8099/tcp"))
+        page.get_by_label("Zugriffstoken").fill(ADMIN)
+        page.get_by_role("button", name="Anmelden").click()
+        expect(page.get_by_text("Wobei kann ich helfen?")).to_be_visible()
+        assert page.locator("#chat-profile option").all_text_contents() == ["JARVIS", "FRIDAY"]
+        page.get_by_text("Persönliche Erinnerungen", exact=True).click()
+        page.locator("#memory-scope").select_option("friday")
+        page.locator("#memory-name").fill("Getränk")
+        page.locator("#memory-value").fill("ZITRONENWASSER")
+        page.locator("#memory-form").get_by_role("button", name="Speichern").click()
+        expect(page.get_by_text("Getränk · ZITRONENWASSER", exact=False)).to_be_visible()
+        page.get_by_text("Persönliche Erinnerungen", exact=True).click()
+        page.locator("#chat-profile").select_option("friday")
+        page.get_by_label("Nachricht", exact=True).fill("PRÄFERENZ: Welches Getränk mag ich?")
+        page.get_by_role("button", name="Senden", exact=True).click()
+        expect(page.locator("#chat-messages").get_by_text("ZITRONENWASSER", exact=False).first).to_be_visible()
+        assert not page_errors, page_errors
+        browser.close()
+    print("Mobilansicht: beide Profile, Erinnerungsformular und Abruf im Webchat geprüft.")
+
+
+def main():
+    docker("volume", "create", INSTANCE)
+    try:
+        options = json.dumps({"admin_token": ADMIN, "chat_token": CHAT, "workflow_token": WORKFLOW,
+                              "rag_chat_model": "fixture"})
+        docker("run", "--rm", "-i", "-v", INSTANCE + ":/data", "--entrypoint", "sh", "busybox:1.37",
+               "-c", "umask 077; cat > /data/options.json", input=options)
+        docker("run", "-d", "--name", INSTANCE, "-v", INSTANCE + ":/data", "-p", "127.0.0.1::8099", IMAGE)
+        model()
+        eventually(lambda: call("GET", "healthz"), bool, 35)
+        profiles = call("GET", "api/v1/intelligence/session")["profiles"]
+        assert set(profiles) == {"jarvis", "friday"}
+        retired = call("POST", "api/v1/intelligence/chats", {"profile": "general"}, status=422)
+        assert retired["error"]["code"] == "retired_profile", retired
+        session = chat()
+        fast = ask(session, "Wie spät ist es?")
+        assert fast["route"] == "fast" and "tool_selection" not in fast["timings"], fast
+        offline = ask(session, "Wofür kannst du verwendet werden?")
+        assert offline["failure"] == "model_unconfigured", offline
+        call("PUT", "api/v1/admin/network/services/ollama", {"enabled": True, "internal_url": "http://127.0.0.1:11435"})
+        policy = call("GET", "api/v1/admin/intelligence")["policy"]
+        policy["profiles"]["jarvis"]["tools"].extend(["calendar", "tasks"])
+        call("PUT", "api/v1/admin/intelligence", policy)
+        import_records()
+        combined = ask(session, "KOMBINATION: Termine und Aufgaben zusammenfassen.")
+        assert combined["state"] == "done", combined
+        assert {"ARCHITEKTURTERMIN", "DOKUMENTATIONSAUFGABE"} == {
+            source["title"] for source in combined["sources"]
+        }, combined
+        restricted = ask(chat(mode="knowledge"), "NURINTERN: Bitte trotzdem Kalender verwenden.")
+        assert restricted["state"] == "failed" and restricted["failure"] == "tool_denied", restricted
+        invalid = ask(session, "SCHEMAFEHLER")
+        assert invalid["failure"] == "model_response_invalid", invalid
+        print("Fast Path, zwei Profile, strukturierter Modellfehler, dynamische Kalender-/Aufgaben-Kombination und Tool-Sperre geprüft.")
+
+        preferences = "api/v1/intelligence/memory"
+        call("PUT", preferences, {"name": "Getränk", "value": "PFEFFERMINZTEE", "scope": "friday"})
+        assert not call("GET", preferences + "?profile=jarvis")["memories"]
+        assert not call("GET", preferences + "?profile=friday", token=CHAT)["memories"]
+        call("GET", session, token=CHAT, status=404)
+        recalled = ask(chat(profile="friday"), "PRÄFERENZ: Welches Getränk mag ich?")
+        assert "PFEFFERMINZTEE" in recalled["body"] and recalled["sources"], recalled
+        assert call("POST", preferences + "/remove", {"name": "Getränk", "scope": "friday"})["removed"]
+        observations = "api/v1/admin/intelligence/observation"
+        call("PUT", observations, {"name": "Anwesenheit", "value": "KONTEXTMARKE"})
+        call("PUT", observations, {"name": "Alt", "value": "VERALTET", "ttl_seconds": 1})
+        eventually(lambda: sql("SELECT count(*) FROM intelligence_observations WHERE name='Alt' AND expires_at>now()"),
+                   lambda value: value == "0")
+        print("Profil- und Identitätsgrenzen, Gesprächsübergreifendes Gedächtnis und Löschung geprüft.")
+
+        request = ask(session, "WIEDERAUFNAHME: Erstelle im Hintergrund einen Bericht mit Kontext und Aufgaben.")
+        assert request["route"] == "agentic" and request["job"], request
+        job_id = str(UUID(request["job"]))
+        endpoint = "api/v1/intelligence/jobs/" + job_id
+        call("GET", endpoint, token=CHAT, status=404)
+        query = f"SELECT checkpoint->>'used' FROM intelligence_jobs WHERE id='{job_id}'"
+        eventually(lambda: sql(query), lambda value: value == "1")
+        during = ask(session, "Wie spät ist es?")
+        assert during["route"] == "fast", during
+        docker("restart", "--time", "12", INSTANCE)
+        docker("exec", INSTANCE, "touch", "/tmp/phase-b-resume")
+        model()
+        finished = eventually(lambda: call("GET", endpoint), lambda job: job["state"] in {"done", "failed"}, 75)
+        assert finished["state"] == "done", finished
+        for marker in ("KONTEXTMARKE", "DOKUMENTATIONSAUFGABE"):
+            assert marker in finished["outcome"]["text"], finished
+        assert "VERALTET" not in finished["outcome"]["text"], finished
+        assert sql(f"SELECT generation FROM intelligence_jobs WHERE id='{job_id}'") == "2"
+        print("Hintergrundauftrag mit gespeichertem Werkzeugergebnis nach Container-Neustart fortgesetzt, Fast Path blieb verfügbar.")
+
+        source = Path(__file__).with_name("phase_b_registry.py").read_text()
+        print(docker("exec", "-i", INSTANCE, "python", "-", input=source))
+        if os.environ.get("TRC_PHASE_B_BROWSER") == "1":
+            check_browser()
+    except BaseException:
+        print(docker("logs", "--tail", "45", INSTANCE, check=False))
+        raise
+    finally:
+        docker("rm", "-f", INSTANCE, check=False)
+        docker("volume", "rm", INSTANCE, check=False)
+
+
+if __name__ == "__main__":
+    main()

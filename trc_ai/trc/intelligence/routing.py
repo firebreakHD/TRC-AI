@@ -18,12 +18,11 @@ from .components import Notice
 
 MODES = ("auto", "general", "knowledge", "documents", "market", "home", "hermes")
 TOOLS = ("general", "knowledge", "documents", "market", "news", "research", "reports",
-         "system", "home", "ha_action", "automation", "hermes", "calendar", "tasks")
+         "system", "home", "ha_action", "automation", "hermes", "calendar", "tasks", "memory", "context")
 LABELS = {
-    "general": "Allgemeiner Assistent", "jarvis": "JARVIS", "friday": "FRIDAY",
+    "jarvis": "JARVIS", "friday": "FRIDAY",
 }
 PROMPTS = {
-    "general": "Antworte klar und hilfreich.",
     "jarvis": "Du bist JARVIS. Antworte technisch präzise, direkt und gelegentlich mit trockenem Humor.",
     "friday": "Du bist FRIDAY. Antworte professionell, freundlich und gut organisiert.",
 }
@@ -60,7 +59,7 @@ class Profile(BaseModel):
     model: str = Field(default="", pattern=r"^[a-zA-Z0-9._:/-]{0,120}$")
     language: str = Field(default="Deutsch", pattern=r"^[\w -]{1,30}$")
     voice: str = Field(default="", max_length=100)
-    tools: list[str] = Field(max_length=14)
+    tools: list[str] = Field(max_length=len(TOOLS))
     preferred: str = "auto"
 
 
@@ -79,6 +78,7 @@ class Policy(BaseModel):
     speech_length: int = Field(default=500, ge=100, le=1600)
     ollama_keep_alive: int = Field(default=60, ge=0, le=300)
     diagnostics: bool = True
+    engine_enabled: bool = True
 
 
 def policy():
@@ -87,8 +87,8 @@ def policy():
         return Policy.model_validate(config)
     profiles = {
         ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"hermes","calendar","tasks"}],
-                       description={"general":"Neutral", "jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert"}[ident],
-                       voice={"general":"", "jarvis":"männlich", "friday":"weiblich"}[ident])
+                       description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert"}[ident],
+                       voice={"jarvis":"männlich", "friday":"weiblich"}[ident])
         for ident,label in LABELS.items()
     }
     return Policy(profiles=profiles)

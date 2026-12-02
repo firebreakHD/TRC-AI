@@ -100,6 +100,20 @@
           <div id="chat-messages" aria-live="polite"></div>
         </div>
         <div class="composer-region">
+          <details id="memory-panel">
+            <summary>Persönliche Erinnerungen</summary>
+            <form id="memory-form">
+              <label>Name <input id="memory-name" maxlength="80" required></label>
+              <label>Erinnerung <input id="memory-value" maxlength="500" required></label>
+              <label>Gilt für <select id="memory-scope">
+                <option value="shared">JARVIS und FRIDAY</option>
+                <option value="jarvis">JARVIS</option>
+                <option value="friday">FRIDAY</option>
+              </select></label>
+              <button type="submit">Speichern</button>
+            </form>
+            <ul id="memory-list"></ul><p id="memory-status" role="status"></p>
+          </details>
           <form id="composer">
             <div id="chat-files"></div>
             <label class="visually-hidden" for="chat-input">Nachricht</label>
@@ -130,6 +144,7 @@
           <label>Maximale Anfragezeit (Sekunden) <input id="routing-timeout" type="number" min="3" max="45" required></label>
           <fieldset>
             <legend>Antwort und Sprache</legend>
+            <label><input id="routing-engine_enabled" type="checkbox"> Dynamische Intelligence Engine für Chat ohne Anhänge verwenden</label>
             <label><input id="routing-streaming" type="checkbox"> Antwortteile während der Generierung anzeigen und an Assist weitergeben</label>
             <label><input id="routing-speech_optimization" type="checkbox"> Ollama für kurze, natürliche deutsche Sprachantworten anweisen</label>
             <label><input id="routing-fast_path" type="checkbox"> Eindeutige Zeit-, Datums-, Rechen- und Geräteanfragen direkt beantworten</label>

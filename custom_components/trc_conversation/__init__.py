@@ -33,6 +33,17 @@ async def async_setup(hass, config):
     return True
 
 
+async def async_migrate_entry(hass, entry):
+    if entry.version == 1:
+        data = dict(entry.data)
+        if data.get(CONF_PROFILE) == "general":
+            data["original_profile"] = "general"
+            data[CONF_PROFILE] = "jarvis"
+        hass.config_entries.async_update_entry(entry, data=data, version=2)
+        return True
+    return entry.version == 2
+
+
 async def async_setup_entry(hass, entry):
     try:
         client = TrcClient(async_get_clientsession(hass), entry.data[CONF_URL], entry.data[CONF_API_KEY])

@@ -1,6 +1,6 @@
 # Abnahmekriterien
 
-Jeder Test protokolliert Commit, Versionen, Umgebung, Geräte-/Dienststatus, synthetische Eingaben, beobachtete Ausgaben, Dauer und Ergebnis. Ein lokaler Test kann PostgreSQL, Qdrant oder HA Core real ausführen und zugleich Ollama durch eine Protokoll-Fixture ersetzen. Die Evidenz wird pro Dienst ausgewiesen. Alle nachstehenden Tests für Next sind offen.
+Jeder Test protokolliert Commit, Versionen, Umgebung, Geräte-/Dienststatus, synthetische Eingaben, beobachtete Ausgaben, Dauer und Ergebnis. Ein lokaler Test kann PostgreSQL, Qdrant oder HA Core real ausführen und zugleich Ollama durch eine Protokoll-Fixture ersetzen. Die Evidenz wird pro Dienst ausgewiesen. Der Phase-B-Nachweis steht unter der Abnahmematrix. Alle weitergehenden Produkt- und HAOS-Tests bleiben offen.
 
 | Test | Reale Ausführungskette | Bestehenskriterium |
 | --- | --- | --- |
@@ -46,3 +46,19 @@ Jeder Test protokolliert Commit, Versionen, Umgebung, Geräte-/Dienststatus, syn
 | N8N | n8n 2.47.3 mit künstlichem Workflow, Bearer und Data Tables betreiben | Bestehender API-Vertrag, wiederholbare Imports, Schutz lokaler Workflows und Daten, stabile Umschaltgrenze und Weiterbetrieb ohne TRC |
 | VOICE | Assist mit Hardware bzw. Sprachgerät, installiertem Whisper und Piper und den gewählten Stimmen | Deutsche Profile und Stimme, sauberer Satzstrom, echte Wiedergabe und Abbruch, Zeiten für Aufnahme, STT und erste hörbare Ausgabe |
 | RELEASE | HAOS-Metadaten, getrennte App und Integration, Version, Installation, Migration, Logo/Icon und Release-Archiv | Prüfsummen stimmen, Tests und Grenzen in Release Notes. Bis Hardware-Abnahme als Prerelease gekennzeichnet |
+
+## Phase-B-Nachweis
+
+| Test | Beleg und Umfang |
+| --- | --- |
+| A | Bestanden über normale Chat-API. Uhrzeit ohne Modellaufruf. Berechnung separat im Bestandsregressionstest |
+| C | Vertikale Grundfunktion bestanden. Kalender und Aufgaben aus echten PostgreSQL-Imports kombiniert. Werkzeugwahl mit Protokoll-Fixture, nativer Ollama-Aufruf separat bestanden |
+| G | Agentische Grundfunktion bestanden. Ein Kontext-/Aufgabenbericht lief als älterer, wiederaufgenommener Hintergrundauftrag. Der fachliche Aktien-/Nachrichtenbericht bleibt offen |
+| K | Präferenz im eigenen Profil gespeichert, in einem anderen Chat abgerufen, gegenüber anderer Identität getrennt und gelöscht |
+| L | Bestanden. Ein zuvor unbekanntes Python-Werkzeug wurde allein über die Registry gewählt und ausgeführt. Echter lokaler Modelltest mit `qwen3:4b-instruct` bestätigt den nativen Aufruf |
+| M | Teilweise bestanden. Unkonfigurierter Modellanbieter, ungültige Modellantwort und verweigerter Werkzeugaufruf liefern unterscheidbare Zustände. Fallbacks weiterer Dienste folgen |
+| N | Bestanden für persistente Leseaufträge. Neustart nach dem ersten Schritt, Wiederaufnahme mit Generation 2 und Fortsetzung zur zweiten Quelle. Externe Wirkungen folgen in späteren Adaptern |
+| O, S, V | Bestehendes Docker-Upgrade `v0.6.0` und kalter Restore bestanden. Getrennte Next-App und stabile Zielversion auf HAOS folgen |
+| P | Werkzeuggrenze nachgewiesen. Ein im Wissensmodus angeforderter Kalenderaufruf wird trotz Modellvorschlag verweigert. Prüfung eingeschleuster Dokument-/E-Mail-Inhalte folgt |
+| R | Einzelversuch am Cloud-Rechner dokumentiert. Zielhardware- und Hermes-Vergleich bleiben offen |
+| W | Beide aktiven Profile per API und im Chromium-Webchat sowie die automatische Migration eines historischen `general`-Chats geprüft. Wahl der Zielzuordnung und realer Home-Assistant-Config-Entry-Test stehen aus |

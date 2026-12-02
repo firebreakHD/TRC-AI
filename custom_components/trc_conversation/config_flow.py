@@ -11,7 +11,7 @@ from .const import CONF_MODE, CONF_PROFILE, DOMAIN, MODES, PROFILES
 
 
 class TrcConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = 2
 
     async def async_step_user(self, user_input=None):
         return await self._form("user", user_input)

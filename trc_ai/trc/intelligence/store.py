@@ -1,10 +1,14 @@
 """Durable chat state, independent of the knowledge database."""
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
+
+ACTOR = ContextVar("chat_actor", default="")
+LEGACY_OWNER = ""
 
 DB = Path("/data/config/intelligence.sqlite3")
 
@@ -52,13 +56,26 @@ def initialize():
         DB.chmod(0o600)
         conn.execute("PRAGMA journal_mode=WAL")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2):
+        if version not in (0, 1, 2, 3):
             raise RuntimeError("unsupported_chat_schema")
         if not version:
             conn.executescript("BEGIN;\n" + Path(__file__).with_name("schema.sql").read_text() + "\nCOMMIT;")
+        conn.execute("BEGIN")
         if version < 2:
             conn.execute("UPDATE chats SET mode='auto' WHERE mode NOT IN ('auto','knowledge')")
             conn.execute("PRAGMA user_version=2")
+        if version < 3:
+            conn.execute("ALTER TABLE chats ADD COLUMN owner text NOT NULL DEFAULT ''")
+            conn.execute("ALTER TABLE chats ADD COLUMN original_profile text")
+            conn.execute("UPDATE chats SET original_profile=profile, profile='jarvis' WHERE profile='general'")
+            row = conn.execute("SELECT body FROM configuration WHERE name='policy'").fetchone()
+            if row:
+                policy = json.loads(row[0])
+                legacy = policy["profiles"].pop("general", None)
+                if legacy is not None:
+                    conn.execute("INSERT INTO configuration VALUES ('legacy_general_profile',?)", (encode(legacy),))
+                conn.execute("UPDATE configuration SET body=? WHERE name='policy'", (encode(policy),))
+            conn.execute("PRAGMA user_version=3")
         conn.execute("UPDATE messages SET state='interrupted' WHERE state IN ('running','acting')")
 
 
@@ -71,23 +88,25 @@ def found(row):
 def list_chats(query, archived, offset=0):
     with connect() as conn:
         return [dict(row) for row in conn.execute("""
-            SELECT c.* FROM chats c WHERE archived=? AND (
+            SELECT c.* FROM chats c WHERE archived=? AND owner IN ('', ?) AND (
                 instr(lower(title),lower(?)) > 0 OR EXISTS (
                    SELECT 1 FROM messages m WHERE m.chat=c.id AND instr(lower(m.body),lower(?)) > 0
                 ) OR ?=''
             ) ORDER BY updated DESC,id LIMIT 101 OFFSET ?
-        """, (int(archived), query, query, query, offset))]
+        """, (int(archived), ACTOR.get(), query, query, query, offset))]
 
 
 def new_chat(profile, mode, document=''):
     value = key()
     with connect(True) as conn:
-        conn.execute("INSERT INTO chats VALUES (?,?,?, ?,0,?,?)", (value, "Neuer Chat", profile, mode, now(), document))
+        conn.execute("""
+            INSERT INTO chats (id,title,profile,mode,archived,updated,document,owner) VALUES (?,?,?,?,0,?,?,?)
+        """, (value, "Neuer Chat", profile, mode, now(), document, ACTOR.get()))
         return found(conn.execute("SELECT * FROM chats WHERE id=?", (value,)).fetchone())
 
 
 def chat(conn, value):
-    return found(conn.execute("SELECT * FROM chats WHERE id=?", (value,)).fetchone())
+    return found(conn.execute("SELECT * FROM chats WHERE id=? AND owner IN ('',?)", (value, ACTOR.get())).fetchone())
 
 
 def update_chat(value, changes):
@@ -124,6 +143,7 @@ def message_components(value, message):
 
 def assistant_message(value, message):
     with connect() as conn:
+        chat(conn, value)
         row = found(conn.execute("""
             SELECT id, body, state, result FROM messages WHERE chat=? AND id=? AND role='assistant'
         """, (value, message)).fetchone())
@@ -172,6 +192,7 @@ def pending_attachment(value, name, size, kind, digest, chunks, path=None):
 
 def detach(value, aid):
     with connect(True) as conn:
+        chat(conn, value)
         if not conn.execute("DELETE FROM attachments WHERE id=? AND chat=? AND message IS NULL", (aid,value)).rowcount:
             raise Missing
 
@@ -235,6 +256,7 @@ def generation(value, message, turns):
 
 def reserve_home(value, message):
     with connect(True) as conn:
+        chat(conn, value)
         return bool(conn.execute("""
             UPDATE messages SET route='ha_native' WHERE chat=? AND id=? AND state='running'
         """,(value,message)).rowcount)
@@ -242,6 +264,7 @@ def reserve_home(value, message):
 
 def finish(value, message, state, body, route, result, prior="running"):
     with connect(True) as conn:
+        chat(conn, value)
         return bool(conn.execute("""
             UPDATE messages SET state=?,body=?,route=?,result=? WHERE id=? AND chat=? AND state=?
         """, (state,body,route,encode(result),message,value,prior)).rowcount)
@@ -255,7 +278,7 @@ def retry(value, message):
             "done","failed","cancelled","interrupted"
         }:
             raise Busy
-        if conn.execute("SELECT route FROM messages WHERE id=?", (message,)).fetchone()["route"] in {"ha_native","ha_action","automation"}:
+        if conn.execute("SELECT route FROM messages WHERE id=?", (message,)).fetchone()["route"] in {"ha_native","ha_action","automation","agentic"}:
             raise Busy
         conn.execute("UPDATE messages SET body='',route='',result='{}',state='running' WHERE id=?", (message,))
 

@@ -30,3 +30,20 @@ Quellen für die CI-Kennzeichnung. [v0.7.0 AMD64-CI](https://github.com/firebrea
 V3.0 berichtet eine auf HAOS verarbeitete PDF mit 18 PostgreSQL-Segmenten, bestätigten Qdrant- und Ollama-Aufrufen und Auftrag `done`. Die darauf folgende Anfrage nach dem letzten Abschnitt erhielt laut Benutzer eine unpassende Stelle von Seite 1. Das trennt technische Indexierung von semantischer Qualität. Tests X, Y, Z und AJ prüfen den Unterschied ausdrücklich.
 
 V3.0 nennt für `qwen3:4b-instruct` eine einzelne Inferenz von ca. 12,9 s mit ca. 7,9 s Prompt-Verarbeitung und 2,6 s Generierung. Das ist eine Betreiberbeobachtung. Der lokale synthetische Lauf lieferte beim Bestands-Upgrade einen 0.6.0-REST-Abschluss von 2,544 s und für 0.7.0 ein erstes SSE-Textdelta bei 0,015 s sowie Abschluss bei 2,419 s. Die Werte erfassen Transport und Fixture-Zeiten. Sie belegen weder echte Modellgeschwindigkeit noch Sprachlatenz. Zielhardware-Benchmarks folgen in Test R. [Frühere Bestandsmessungen](docs/PERFORMANCE.md)
+
+## Phase B · ausführbare Grundfunktion
+
+| Prüfung | Ergebnis | Umgebung |
+| --- | --- | --- |
+| `tests/phase_b.py` | Fast Path, zwei Profile, Bearer-Rollen, dynamische Kalender-/Aufgaben-Kombination, Schemafehler, Wissensmodus-Sperre, Gedächtnis und Hintergrundcheckpoint geprüft | Normale HTTP-API mit PostgreSQL 18, realen Testimporten und Ollama-Fixture |
+| Neuer Registry-Adapter | Nur durch Registrierung verfügbar und von der Engine ausgewählt. Keine Änderung der Orchestrierung für das neue Werkzeug | Separater Python-Lauf im selben Container |
+| Neustart | Container nach dem ersten Werkzeugschritt neu gestartet. Gespeicherter Schritt erhalten und Job mit Lease-Generation 2 abgeschlossen | Echter Neustart, PostgreSQL-Volume und Modellprotokoll-Fixture |
+| `tests/phase_b_model.py` | **Bestanden** mit `qwen3:4b-instruct`. Nativer Tool Call, tatsächliche Ausführung eines synthetischen Lesewerkzeugs und belegte Ausgabe. Gesamt 22,048 s | Ollama 0.40.19, lokaler CPU-Dienst auf dem Cloud-Rechner mit vier CPU-Quota-Kernen, kalter Einzelversuch |
+| Vergleich `qwen3:0.6b` | Zwei Versuche fehlgeschlagen. Die Antwort nannte den Wert nicht oder verletzte das Antwortschema | Reales kleines Ollama-Modell, kein Beleg für Eignung |
+| Bestandsregression | Docker-Upgrade `v0.6.0` auf den Entwicklungsstand, Altchat-Provenienz, Obsidian/E2EE, Berechtigungsgrenzen, Neustart und kalter Restore bestanden | Lokaler v0.7.0-Container mit eingebundenem Entwicklungsquellcode und neuer SQL-Migration, Qdrant/CouchDB real, Modell-Fixture |
+| Chromium-Mobilansicht | Bestanden. Genau zwei Profile, Speichern einer FRIDAY-Erinnerung über das Formular und Abruf im Webchat | Chromium im 390 × 844 Test-Viewport mit synthetischen Testdaten |
+| Statische Prüfungen | Python-Kompilierung, YAML/OpenAPI, Netzwerktests, JavaScript- und Shell-Syntax | Lokal |
+
+Der erste Phase-B-Lauf brauchte explizite Kalender- und Aufgabenfreigaben für die Testfixture. Der erste Bestandsregressionslauf versuchte einen Admin-Upload in einen Chat eines anderen Bearer-Kontos. HTTP 404 entspricht der neuen Besitzergrenze. Der Wiederholungstest prüft zusätzlich den erfolgreichen Upload im eigenen Admin-Chat.
+
+Fixture-Laufzeiten und die reale Einzelmessung dienen der Nachvollziehbarkeit. Der Zielhardware-Benchmark, Browserkompatibilität außerhalb der geprüften Ansicht, echtes HAOS und die produktiven Dienste werden gesondert abgenommen.
