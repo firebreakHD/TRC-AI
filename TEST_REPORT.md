@@ -1,0 +1,32 @@
+# Testbericht V3.0 · Phase A
+
+Getestete Quellrevision `875d02836672e0d34e787378c04fbc4f1a477ecb` (`v0.7.0`). Phase A ändert die Produktlaufzeit nicht. Tests des geerbten Codes sind Bestandsnachweise. Der Next-Teststatus A bis AJ steht in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md).
+
+| Prüfung | Ergebnis | Umgebung |
+| --- | --- | --- |
+| Versionskonsistenz, YAML/JSON, OpenAPI und Vertragsbeispiel | Bestanden | Lokaler v0.7.0-Checkout |
+| Netzwerktests, Browser-JavaScript- und Shell-Syntax | Vier Netzwerktests und Syntax bestanden | Lokal, ohne echte Supervisor-Instanz |
+| n8n-Exporte und Unit-Tests | 53 Exporte validiert, 11 Unit-Tests bestanden | Lokales Node |
+| SHA256 von v0.7.0 | Vier Release-Dateien stimmen mit SHA256SUMS überein | Lokal heruntergeladene öffentliche Release-Assets |
+| Supervisor Repository- und App-Identität | Parser akzeptiert `#dev` und `#codex/backend-integration`. Die berechneten App-IDs unterscheiden sich von der Basis-URL | Extrahierte Originalfunktionen aus Supervisor 2026.11.1, kein Geräteversuch |
+| Originaler AMD64-Build am Tag | GitHub-CI bestanden | Offizieller Workflow und unveränderte Hash-Locks |
+| Lokal wiederholter AMD64-Build | Bestanden mit Cloud-CA als BuildKit-Secret in beiden Paketmanagern | Temporärer lokaler Dockerfile, keine Repository-Änderung |
+| Funktion, Upgrade, Restore und LiveSync | GitHub-CI bestanden | Isolierte Instanzen mit realem PostgreSQL, Qdrant, Core, Chromium, CouchDB und CLI. Synthetische Inhalte und Modell-Protokoll-Fixture |
+| Lokaler Upgrade- und Obsidian-Smoke | Bestanden nach Wiederholung, Exit 0. v0.6.0 → v0.7.0, reale Datenbanken, E2EE, Rollen, RAG, Worker-Neustart, kaltes Backup und Restore | Docker mit synthetischen Testdaten und Ollama-Fixture. Core und Chromium stammen aus der separaten Tag-CI |
+| n8n-Laufzeit | GitHub-CI bestanden | Isoliertes n8n 2.49.7. Die Betreiber-Version 2.47.3 bleibt offen |
+
+Quellen für die CI-Kennzeichnung. [v0.7.0 AMD64-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/46632566845) · [v0.7.0 n8n-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/46632566864) · [Vorherige Testberichte](docs/TEST_REPORT.md)
+
+## Fehlgeschlagene Versuche und Abgrenzung
+
+- Der erste lokale v0.7.0-Build brach in `npm ci` ab. Der erneute Build mit lokalem CA-Secret für npm und pip lief durch. TLS-Überprüfung blieb aktiv.
+- Der erste lokale v0.7.0-Smoke erreichte den Obsidian-Teil, brach jedoch beim Start des Tests aufgrund der im Cloud-Checkout restriktiven Dateirechte ab. Die Testdateien wurden lokal auf lesbare Fixture-Rechte gesetzt.
+- Der frühere v0.6.0-Smoke kam lokal bis zur Assist-Option. Der Core-Image-Pull scheiterte beim Entpacken an verfügbarem Speicherplatz. Die GitHub-CI des ausgelieferten Tags deckt die Core-Abnahme ab.
+- Die älteren Obsidian-PR-Revisionen hatten rote CI-Läufe. Der tatsächlich veröffentlichte Commit und seine Workflows waren grün.
+- Eine eigene Next-Hardwareabnahme, reale Ollama-Tool-Aufrufe, produktive CouchDB-/n8n-Anbindungen und eine Messreihe auf dem Fujitsu stehen aus.
+
+## Bestandsbeobachtungen und Performance
+
+V3.0 berichtet eine auf HAOS verarbeitete PDF mit 18 PostgreSQL-Segmenten, bestätigten Qdrant- und Ollama-Aufrufen und Auftrag `done`. Die darauf folgende Anfrage nach dem letzten Abschnitt erhielt laut Benutzer eine unpassende Stelle von Seite 1. Das trennt technische Indexierung von semantischer Qualität. Tests X, Y, Z und AJ prüfen den Unterschied ausdrücklich.
+
+V3.0 nennt für `qwen3:4b-instruct` eine einzelne Inferenz von ca. 12,9 s mit ca. 7,9 s Prompt-Verarbeitung und 2,6 s Generierung. Das ist eine Betreiberbeobachtung. Der lokale synthetische Lauf lieferte beim Bestands-Upgrade einen 0.6.0-REST-Abschluss von 2,544 s und für 0.7.0 ein erstes SSE-Textdelta bei 0,015 s sowie Abschluss bei 2,419 s. Die Werte erfassen Transport und Fixture-Zeiten. Sie belegen weder echte Modellgeschwindigkeit noch Sprachlatenz. Zielhardware-Benchmarks folgen in Test R. [Frühere Bestandsmessungen](docs/PERFORMANCE.md)
