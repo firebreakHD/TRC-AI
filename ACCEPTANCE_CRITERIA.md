@@ -72,3 +72,10 @@ Jeder Test protokolliert Commit, Versionen, Umgebung, Geräte-/Dienststatus, syn
 | Obsidian-Schreibpfad | Bereits getestetes LiveSync-Lesen erhalten. Privat darf niemals verändert werden. Gemeinsame Änderungen haben Revisionsprüfung und Freigabe. KI-Dateien synchronisieren auch nach Verbindungsfehlern. Prüfen, dass Skripte und MCP dieselben Berechtigungen erzwingen. |
 | Daily Briefing | Ein Hauptmenüpunkt direkt unter Chat und fünf interne Ansichten. E-Mails, Kalender, Aufgaben und Marktdaten zeigen Quelle, Aktualität und fehlende Verbindung unterscheidbar an. Versand und andere externe Schreibwirkungen erfolgen nur zur bestätigten Version und werden idempotent belegt. |
 | Modell und Sprache | Bestehendes Modell bleibt nutzbar. Kandidat mit konkreten Dateien, Anbieter, Backend-Version, Kontext, RAM, CPU, deutschem Tool Calling und Dokumentenqualität messen. Assist gibt echte geprüfte Deltas aus und filtert technische Daten und Reasoning. |
+
+### Freigegebener Store-Kanal und konkreter Workspace
+
+- Dieselbe Store-URL mit `#codex/backend-integration` vor und nach DEV vergleichen. Stable-App-ID, Paketinhalt, Updateversion und persistente Daten müssen gleich bleiben. Der DEV-Eintrag erhält eine andere App-ID, eigene Daten und keinen freigegebenen Host-Port. Der first-run Test startet DEV ohne produktive Bearer, Vault-Schreibzugriff oder Zeitpläne.
+- Eine sichere Kopie des Workspace verwenden. Änderungen und Löschungen an `Privat/`, historischen Bestandsdateien und `.obsidian/` ablehnen. Nach engeren Filtern weder aus PostgreSQL noch aus Qdrant, Chat-Vorschau oder Spiegeln ausgeschlossene Dateien liefern.
+- Im Tagesnotiztest nur den Abschnitt `Termine` oder `E-Mail` ersetzen. Frontmatter, Reihenfolge und gleichnamige Überschriften in Codeblöcken erhalten. Gleichzeitige Bearbeitung erkennen und keine Konkurrenzfassung überschreiben. Aktivität separat anhängen.
+- Skills und Collector-Metadaten dürfen gesucht werden. Dateien mit unregistrierten Aktionen, vorhandene deaktivierte Collectors und Hinweise aus Vault-Inhalten erzeugen keine Ausführung.

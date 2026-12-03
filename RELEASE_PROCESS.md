@@ -5,7 +5,7 @@
 | Gemeinsame Entwicklung | `dev` in `firebreakHD/TRC-AI`. Fortsetzung von Phase B in Commit `540ae02` |
 | Aktuelles Stable-Paket | `trc_ai`. Der bestehende dokumentierte Store-Kanal `#codex/backend-integration` liefert `v0.7.0`, auf GitHub als Prerelease veröffentlicht |
 | Neues Store-Angebot im DEV-Stand | `trc_ai_next`, Anzeigename **TRC-AI DEV**, Version `0.1.0`. Eigenes Logo, manueller Start, eigener Ingress |
-| Gemeinsamer Store-Katalog | Enthält beide App-Verzeichnisse. Die konkrete öffentlich genutzte Git-Referenz und ihre Freigabe müssen vor der Bereitstellung geklärt sein |
+| Gemeinsamer Store-Katalog | `https://github.com/firebreakHD/TRC-AI#codex/backend-integration` ist für beide Pakete freigegeben. Der Katalog wird nach dem erfolgreichen anonymen Pull des DEV-Images ergänzt |
 
 Der Add-on-Store lädt einen Checkout je Repository-Adresse. Ein Katalog bietet beide Pakete aus demselben Checkout an. Die getrennten Slugs erzeugen dort eigene Supervisor-App-IDs, Daten- und Konfigurationsbereiche, Container und Ingress-Sitzungen. Port 8099 ist in beiden Containern intern, am Host ist keine Portzuordnung vorkonfiguriert. PostgreSQL und Qdrant laufen je Installation lokal. [Supervisor-Katalog](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/store/data.py) · [Datenpfad](https://github.com/home-assistant/supervisor/blob/2026.11.1/supervisor/apps/app.py)
 
@@ -15,9 +15,10 @@ Der Add-on-Store lädt einen Checkout je Repository-Adresse. Ein Katalog bietet 
 
 Der Store-Eintrag für Stable behält seine eigenen Versions- und Freigabeprozesse. Für ein späteres Stable-Upgrade einen getesteten DEV-Stand nach ausdrücklicher Abnahme in `main` übernehmen, stabile Versionsnummer erhöhen und den bereits verwendeten Store-Kanal entsprechend bedienen. Ein Dev-Release befördert keinen Produktivstand.
 
-## Entscheidung zur gemeinsamen Adresse
+## Freigegebener gemeinsamer Store-Kanal
 
-- **Bestehender Backend-Kanal** `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`. Empfohlen, wenn dort Stable bereits installiert ist. Nur den geprüften DEV-Katalogeintrag in den Produktionskatalog übernehmen. Die Stable-Paketdateien und ihre App-ID können dabei erhalten bleiben.
-- **Standardadresse** `https://github.com/firebreakHD/TRC-AI`. Der Katalog stammt vom Default-Branch `main`. Aktuell liegt dort der ältere Stand `v0.1.0`. Eine gemeinsame Bereitstellung erfordert eine separat freigegebene Katalogänderung. Bei zuvor verwendeter Branch-Adresse ändert sich die Repository-ID und damit die App-ID beider Slugs. Stable dann über einen geprüften, gesicherten Wechsel migrieren.
+`https://github.com/firebreakHD/TRC-AI#codex/backend-integration` bleibt die Store-Adresse für Stable und DEV. Die Stable-App bleibt `trc_ai`. DEV kommt mit `trc_ai_next` hinzu und erhält seinen eigenen persistenten Speicher. Für die bestehende Stable-Installation ist kein Wechsel der Repository-Adresse erforderlich.
 
-Bis zur Freigabe bleiben die Produktionsreferenzen unverändert. `#dev` dient der Softwareentwicklung und ist keine zweite empfohlene Store-Adresse für den Parallelbetrieb. Die vollständigen Schritte stehen in [Installation](docs/INSTALLATION.md).
+Die Übernahme in den Store-Katalog umfasst nur `trc_ai_next/` aus dem geprüften DEV-Tag. Vor Push müssen `trc_ai/`, `repository.yaml`, die bestehende HA-Integration, Workflow-Verträge und n8n identisch mit der bisherigen Kanalrevision sein. Der Build-Quellcode aus `dev` wird für diesen Katalogschritt nicht in die Stable-Laufzeit übernommen. Erst nach einem anonym erfolgreichen Image-Pull den neuen Store-Eintrag veröffentlichen. Die erfolgreiche Installation beider Apps auf HAOS bleibt ein separater Abnahmepunkt.
+
+`#dev` bleibt der Entwicklungsbranch. Die Benutzerinstallation und Updates laufen über den oben genannten gemeinsamen Katalog. [Installations- und Updateanleitung](docs/INSTALLATION.md)

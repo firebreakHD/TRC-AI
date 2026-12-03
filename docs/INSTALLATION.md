@@ -2,10 +2,14 @@
 
 ## Stable und DEV über einen gemeinsamen HAOS-Store
 
-**Verfügbarkeit:** Die öffentlich verwendeten Stable-Kataloge führen aktuell nur TRC-AI. DEV ist im Entwicklungsstand katalogisiert. Die öffentlich ziehbare DEV-Image-Version und die Freigabe des gemeinsamen Katalogs stehen aus. Die folgenden gemeinsamen Schritte gelten ab dieser Freigabe.
+**Gemeinsame Store-Adresse**
+
+`https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
+
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. DEV wird im selben Katalog zusätzlich sichtbar, sobald das geprüfte Image veröffentlicht und der Katalog ergänzt ist.
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
-2. **Genau die freigegebene gemeinsame URL** verwenden. Bei einer vorhandenen Stable-Installation mit Branch-Suffix den bestehenden Eintrag beibehalten, wenn dieser als gemeinsamer Katalog freigegeben wird. Der bisher dokumentierte Eintrag lautet `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`. Die URL ohne Branch-Zusatz ist eine separate Supervisor-Repository-Identität.
+2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
 3. Store aktualisieren. Im selben Repository erscheinen **TRC-AI** (`trc_ai`) und **TRC-AI DEV** (`trc_ai_next`). Falls der experimentelle Eintrag ausgeblendet ist, den erweiterten Modus im HA-Benutzerprofil für den Store aktivieren.
 4. Eine vorhandene Stable-App beibehalten. Für eine Neuinstallation **TRC-AI** installieren und nach den vorhandenen Einrichtungsanweisungen konfigurieren.
 5. **TRC-AI DEV** separat installieren. Beide dürfen gleichzeitig installiert sein. DEV bewusst starten, sein eigenes Ingress **TRC AI DEV** öffnen und eigene Tokens und Test-Endpunkte verwenden. Die Host-Portfreigaben zunächst leer lassen. Bei einer ausdrücklich benötigten Freigabe je laufender App einen anderen Host-Port wählen.

@@ -42,3 +42,27 @@ Die Verwaltung zeigt den Zeitpunkt der letzten erfolgreichen Prüfung, Dateien, 
 - In einer Shell innerhalb des Add-ons die gepinnte CLI prüfen: `node /opt/livesync/dist/index.cjs --help`
 
 [Upstream-CLI](https://github.com/vrtmrz/obsidian-livesync/tree/73a14d4e4b0b414a1acfe170d01500abb3dca2e9/src/apps/cli) · [Testbericht](TEST_REPORT.md)
+
+## Workspace-Vertrag
+
+Die Betreiberbeschreibung `TRC-INTEGRATION.md` vom 3. Dezember 2026 definiert einen Markdown-Vault. Sie beschreibt für den Vault direkten Dateizugriff und keinen TRC-Endpunkt, Obsidian-CLI-Dienst oder MCP-Server. Das vorhandene TRC-LiveSync gehört zur Anwendungsebene und wird für diesen konkreten Workspace separat konfiguriert. Lokale Windows-Pfade werden nicht im Adapter vorausgesetzt. Die bestehende read-only LiveSync-Projektion ist die Ausgangsbasis. Der produktive Vault und seine Schreibrechte wurden in dieser Entwicklung nicht geprüft.
+
+| Logischer Bereich | Vorgesehene technische Prüfung |
+| --- | --- |
+| `Privat/**` | Nur ausdrücklich erlaubte Lesevorgänge. Dauerhafte Indexierung separat freigeben. Änderungen, Umbenennen, Verschieben und Löschen unterbinden. |
+| `Gemeinsam/**` | Erlaubte Notizen anlegen und gezielt ergänzen. Bestehende menschliche Inhalte schützen. Löschungen brauchen Freigabe. |
+| `Gemeinsam/Vorlagen/**` | Lesen erlaubt. Änderungen nur nach Freigabe, Löschungen gesperrt. `.base`-Ansichten niemals still mitändern. |
+| `KI/**` | Arbeitsdateien innerhalb des erlaubten Teilpfads erstellen oder bearbeiten. Relevante Dateien nur nach Freigabe löschen. |
+| `.obsidian/**` | An allen Zugangspfaden für Lesen, Schreiben, Index, Tools und Diagnose sperren. |
+| `.claude/**` | Lokale Regeln, im Vertrag lesend. Vom Replikations- und Indexadapter ausnehmen. |
+| Altdaten vor dem Stichtag | Dauerhaft als Privat behandeln. Eine geprüfte Bestandszuordnung verwenden. Bis dahin unklassifizierte Bestandsdateien lesend belassen. Synchronisierte Änderungszeitstempel sind kein Nachweis der Herkunft. |
+
+Die Bereiche sind konfigurierbar. Ein Workspace-Profil für die bestehende read-only Wissensprojektion braucht eine explizite Include-Liste und nachweisbar wirksame Ausschlüsse. Ein zuvor breit indexierter Vault braucht vor dem Wechsel einen Abgleich von PostgreSQL, Qdrant und lokalen Snapshots. Ein neuer sicherer Filter allein entfernt keine bereits bestehenden Belege.
+
+### Tagesübersicht und Workflow-Inhalte
+
+Die Tagesnotiz liegt unter `Gemeinsam/Heute/YYYY-MM-DD.md` und wird aus `Gemeinsam/Vorlagen/Tagesnotiz.md` abgeleitet. Sie enthält in dieser Reihenfolge `Fokus`, `Aufgaben`, `Termine`, `E-Mail`, `Projekte und Entscheidungen`, `Notizen` und `Aktivität` als H2. Ein autorisierter Kalender- oder Mailadapter verändert nur den eigenen Abschnitt und bewahrt Frontmatter sowie menschliche Abschnitte. Aktivität wird in der zugehörigen Sektion angehängt. Fehlen Daten, bleibt die entsprechende Quelle als nicht verfügbar gekennzeichnet. Die bestehenden YAML-Schlüssel und abschließenden Statuswerte behalten ihre Bedeutung. Fehlende Werte bleiben leer, fehlgeschlagene Messungen heißen `unbekannt`, und neue Kennzahlen benötigen Freigabe.
+
+Die maßgebliche Skill-Definition liegt je Workflow unter `KI/Workflows/<name>/SKILL.md`. `KI/Skills/` ist der Index, die Definitionen werden verlinkt. `FINDINGS.md` bleibt bis zu einem tatsächlichen Durchlauf leer. Collector-Skripte sind ohne Registrierung und Freigabe inaktiv. `KI/Gedaechtnis/LERNEN.md` führt bestätigte Inhalte, Vermutungen und offene Fragen getrennt. Monatsprotokolle unter `KI/Protokolle/YYYY-MM.md` verwenden Referenzen und Dateinamen und vermeiden private Inhalte und Zugangsdaten.
+
+Vor einer späteren Schreiboperation muss der Adapter den aktuellen Revisionsstand prüfen. Bei Abweichung die Änderung blockieren, die Konfliktfassung erhalten und den Betreiber informieren. Schreiboperationen brauchen Pfadgrenzen, Formatprüfung, Freigaben, begrenzte Patch-Größe und Audit. Dieser Vertrag schaltet keine Synchronisation, Collector-Ausführung, externen Schreibaktionen oder Zeitpläne frei.

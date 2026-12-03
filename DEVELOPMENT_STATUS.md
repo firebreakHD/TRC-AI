@@ -28,7 +28,7 @@ Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme blei
 
 ## Entscheidungen und fehlende Referenzen
 
-- Der gemeinsame Store-Kanal und der aktuelle Stable-Installationskanal müssen abgeglichen werden. Unterschiedliche Store-Adressen ändern die HAOS-App-ID. Details und Optionen stehen im [Release-Prozess](RELEASE_PROCESS.md).
-- `TRC-INTEGRATION.md` und die erwähnten Daily-Briefing-Designvorlagen liegen im vorliegenden Arbeitsstand nicht vor. Workspace-Mapping konfigurierbar halten und den Schreibadapter erst anhand der realen Pfad-/Berechtigungszuordnung abnehmen.
+- Der gemeinsame Store-Kanal `#codex/backend-integration` ist bestätigt. Die Stable-App-ID bleibt grundsätzlich durch denselben Kanal und Slug erhalten. Der DEV-Katalogeintrag folgt dem anonymen Image-Pull. [Release-Prozess](RELEASE_PROCESS.md)
+- Die Vault-Schnittstellenbeschreibung vom 3. Dezember liegt vor. Erlaubte Bereiche und Tagesnotiz-Vertrag sind abgeleitet. Das Mapping bleibt konfigurierbar. Die zwei Daily-Briefing-Screenshots und die praktische Schreibabnahme stehen aus. [Workspace-Vertrag](docs/OBSIDIAN_INTEGRATION.md#workspace-vertrag)
 - Der Supervisor-Share-Mount gewährt beim Umschalten auf RW den ganzen Share. Für die Inbox die enger begrenzte Variante verifizieren, ehe Rechte geändert werden.
 - Bonsai läuft noch nicht auf dem Fujitsu. Ollama und `qwen3:4b-instruct` bleiben der getestete Funktionspfad. [Modellbefund](docs/CONFIGURATION.md#modellkandidat-in-der-dev-planung)
