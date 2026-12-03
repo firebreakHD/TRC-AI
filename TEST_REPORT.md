@@ -60,3 +60,14 @@ Fixture-Laufzeiten und die reale Einzelmessung dienen der Nachvollziehbarkeit. D
 - Die DEV-Tag-CI bestand AMD64-Build, Upgrade-Fixture, Chromium, Home Assistant Core, CouchDB/LiveSync, Backup, Restore und Phase-B-Neustart. Der isolierte n8n-Workflow-Lauf war ebenfalls grün. [DEV-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/47067130233) · [n8n-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/47067130412)
 - Das veröffentlichte DEV-Image ist anonym abrufbar. Manifest und Konfigurationsblob belegen Linux/AMD64, Version 0.1.0 und die zugehörige TRC-AI-Quelle. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.1.0)
 - Der Store-Katalog unter der freigegebenen bestehenden URL enthält `trc_ai` und `trc_ai_next`. Die fünf DEV-Dateien sind die einzige Änderung des Katalogcommits, der Stable-Paketbaum ist bytegleich. Die praktische Parallel- und Update-Abnahme auf HAOS steht aus. [Katalogcommit](https://github.com/firebreakHD/TRC-AI/commit/f7a3a9b8b03a4fdb6cd98d91ae44d07a137ea4f7)
+
+## DEV 0.2.1 · Daily Briefing
+
+| Prüfung | Ergebnis | Umgebung |
+| --- | --- | --- |
+| Daten und Rollen | Tageskalender, Aufgaben, Gmail-Metadaten, Inbox-Filter, Erledigt-Markierung und gesperrte Chat-/Workflow-Zugänge geprüft | HTTP, PostgreSQL, synthetische Importdaten |
+| Text und Versand | Antwortvorschlag, Volltext, exakte Entwurfsrevision, Pflichtbestätigung, zwei parallele Freigaben mit einem Versandaufruf sowie unklarer Versand ohne erneuten Aufruf geprüft | Isolierte Modell- und Maildienste |
+| Darstellung | Mobile Navigation, Inbox-Detail, Versanddialog und Datumswechsel geprüft. Desktop-Posteingang und Nachricht stehen nebeneinander | Chromium mit 390 × 844 und 1440 × 900 |
+| Regression und Build | Bestehende Chat-, Upgrade-, Assist-, Obsidian- und Restore-Prüfungen im AMD64-Workflow | [CI des ausgelieferten Tags](https://github.com/firebreakHD/TRC-AI/actions/runs/47073589420) |
+
+Im ersten Lauf des Release-Tags blieb das Assistentenfeld des bestehenden Chat-Tests leer. Der identische Quellstand bestand den Test im DEV-Branch und im Wiederholungslauf des Release-Tags. Die Prüfung mit der privaten HAOS-, Gmail-, n8n- und Obsidian-Installation steht aus. Die bewusste Aktivierung der Gmail-Tests benötigt getrennte Test-Zugänge. [Konfiguration](docs/CONFIGURATION.md#daily-briefing-in-trc-ai-dev-021)

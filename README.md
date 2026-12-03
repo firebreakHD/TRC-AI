@@ -9,8 +9,8 @@ TRC-AI ist eine lokal betriebene Assistenzplattform für Home Assistant. Sie ver
 | | TRC-AI (Stable-Kanal) | TRC-AI DEV |
 | --- | --- | --- |
 | Zweck | Bestehende Installation | Separat installierbare Entwicklungsvariante |
-| Verfügbarer Stand | **v0.7.0** als GitHub-Prerelease | **0.1.0** als [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.1.0) veröffentlicht |
-| Slug | `trc_ai` | `trc_ai_next` geplant |
+| Verfügbarer Stand | **v0.7.0** als GitHub-Prerelease | **0.2.1** als [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.2.1) veröffentlicht |
+| Slug | `trc_ai` | `trc_ai_next` |
 | Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | `#codex/backend-integration` |
 | HA-Integration | `trc_conversation` | Eigene Conversation-Identität geplant |
 | Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | Phase B, lokale Grundsystemprüfung und spätere HAOS-Abnahme |

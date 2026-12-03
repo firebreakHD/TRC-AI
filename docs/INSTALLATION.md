@@ -6,7 +6,7 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.7.0 und TRC-AI DEV 0.1.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.1.0)
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.7.0 und TRC-AI DEV 0.2.1. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.2.1)
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
@@ -21,7 +21,7 @@ Vor dem Update ein kaltes Backup erstellen. **Einstellungen → Apps → TRC-AI*
 
 ### DEV aktualisieren
 
-Backup der DEV-App erstellen. Nach Veröffentlichung eines neuen DEV-Images und Aktualisierung desselben Store-Katalogs **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** öffnen. DEV behält eigene Daten und Konfiguration. Stable wird dabei separat verwaltet. Bei einem Fehler nur die DEV-App auf ihren gesicherten Stand zurücksetzen.
+Backup der DEV-App erstellen. Nach Veröffentlichung eines neuen DEV-Images und Aktualisierung desselben Store-Katalogs **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** öffnen. DEV behält eigene Daten und Konfiguration. Stable wird dabei separat verwaltet. Bei einem Fehler nur die DEV-App auf ihren gesicherten Stand zurücksetzen. Öffne anschließend **TRC AI DEV → Daily Briefing**. Die Ansichten verwenden die Datenimporte und Ollama-Einstellungen dieser DEV-Instanz. [Daily Briefing einrichten](CONFIGURATION.md#daily-briefing-in-trc-ai-dev-021)
 
 ### Bereits installierte Varianten mit anderer Store-Adresse
 
