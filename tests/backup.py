@@ -1,5 +1,6 @@
 """Portable backup acceptance using the built app, real PostgreSQL and Chromium."""
 from datetime import UTC, datetime
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 from uuid import uuid4
+from zipfile import ZipFile
 
 ADMIN = "backup_admin_fixture_0000000000000000000"
 WORKFLOW = "backup_workflow_fixture_000000000000000"
@@ -75,6 +77,74 @@ def sql(query):
     return docker("exec", "-u", "trc", NAME, "psql", "-Aqt", "-h", "/run/postgresql", "trc", "-c", query)
 
 
+def incompatible_backup():
+    source = job("/create", {"areas":["preferences"]})
+    raw = download(source["id"])
+    prepared = BytesIO()
+    with ZipFile(BytesIO(raw)) as original, ZipFile(prepared, "w") as archive:
+        for name in original.namelist():
+            value = original.read(name)
+            if name == "manifest.json":
+                manifest = json.loads(value)
+                manifest["version"] = "999.0.0"
+                value = json.dumps(manifest)
+            archive.writestr(name, value)
+    uploaded = request("POST", BASE + "/upload", prepared.getvalue(), status=201)
+    path = "/archives/" + uploaded["id"]
+    result = job(path + "/inspect", {"password":""})
+    assert "neueren" in result["incompatible"]["preferences"]
+    request("DELETE", BASE + path)
+
+
+def seed_knowledge(chat_id):
+    script = f"""
+from hashlib import sha256
+from pathlib import Path
+from uuid import UUID
+from trc import storage
+from trc.backup import gate
+from trc.intelligence import store as chat
+key = UUID("06b7f54c-b20c-4cfd-a9b9-de30eb790011")
+name = "portable.txt"
+original = b"Portable backup proof"
+relative = "upload/" + name
+digest = sha256(original).hexdigest()
+with gate.lock(exclusive=True, wait=True):
+    (Path("/data/documents") / name).write_bytes(original)
+    with storage.connect() as conn:
+        conn.execute("UPDATE rag_worker SET paused = true WHERE singleton")
+        conn.execute("INSERT INTO rag_documents (path,digest) VALUES (%s,%s)", (relative,digest))
+        conn.execute("INSERT INTO rag_chunks (id,path,ordinal,body,meta,embedding) VALUES (%s,%s,0,'Portable backup proof','{{}}',%s)",
+                     (key,relative,[0.25]*1024))
+    with chat.connect(True) as conn:
+        conn.execute("INSERT INTO attachments(id,chat,name,size,kind,digest,path,created) VALUES (?,?,?,?,?,?,?,?)",
+                     ("00000000000000000000000000000021",{chat_id!r},name,len(original),"knowledge",digest,relative,chat.now()))
+"""
+    docker("exec", "-i", "-u", "trc", NAME, "python", "-", input=script)
+
+
+def check_projection():
+    script = """from pathlib import Path
+from trc.backup import gate
+from trc.rag.config import load
+from trc.rag.providers import Services
+s = Services(load())
+try:
+    ids = {str(value) for value in s.point_ids()}
+    if not (gate.ROOT / gate.PROJECTION).exists() and "06b7f54c-b20c-4cfd-a9b9-de30eb790011" in ids:
+        assert Path("/data/documents/portable.txt").read_bytes() == b"Portable backup proof"
+        print("ready")
+finally:
+    s.close()
+"""
+    wait(lambda: docker("exec", "-i", "-u", "trc", NAME, "python", "-", input=script, check=False),
+         lambda value: value == "ready")
+    assert docker("exec", "-u", "trc", NAME, "python", "-c",
+        "from trc.intelligence.store import connect; c=connect(); "
+        "connection=c.__enter__(); print(connection.execute('SELECT count(*) FROM attachments').fetchone()[0])") == "1"
+
+
+
 def rollback(route, key):
     prefs = "api/v1/admin/preferences"
     request("PUT", prefs, {"refresh_seconds": 65})
@@ -103,9 +173,11 @@ assert not (gate.ROOT / gate.JOURNAL).exists()
     docker("exec", "-i", "-u", "trc", NAME, "python", "-", input=script)
     assert request("GET", prefs)["values"]["refresh_seconds"] == 65
     assert request("GET", "api/v1/admin/network")["services"] == original
+    print("Eingespritzter Dateisystemfehler hat den vorigen Zielstand vollständig zurückgebracht.")
 
 
 def restart_during_backup():
+    global URL
     script = """from pathlib import Path
 from time import sleep
 from trc.backup import gate
@@ -119,8 +191,10 @@ with gate.lock(wait=True):
     address = BASE + "/jobs/" + result["job"]
     assert request("GET", address)["state"] == "queued"
     docker("restart", "--time", "8", NAME)
+    URL = "http://" + docker("port", NAME, "8099/tcp") + "/"
     wait(lambda: request("GET", "healthz"))
     assert request("GET", address)["state"] == "interrupted"
+    print("Neustart während einer wartenden Sicherung erkannt und Vorgangsstatus erhalten.")
 
 
 def scheduled_backup():
@@ -137,6 +211,7 @@ with gate.lock(exclusive=True, wait=True):
 """
     docker("exec", "-i", "-u", "trc", NAME, "python", "-", input=script)
     request("PUT", BASE + "/schedule", {"schedule":{"enabled":False}})
+    print("Automatische lokale Sicherung und Aufbewahrung geprüft.")
 
 
 def stable_import(filename):
@@ -150,6 +225,9 @@ def stable_import(filename):
     assert sql("SELECT count(*) FROM workflow_records WHERE external_id='market-probe'") == "1"
     chats = request("GET", "api/v1/intelligence/chats")["chats"]
     assert len(chats) == 1, chats
+    integrations = request("GET", "api/v1/admin/network")["services"]
+    assert any(item["key"] == "n8n" and item["enabled"] is False for item in integrations)
+    check_projection()
     print("Stable 0.8.0 → DEV 0.3.0: Chats und historische Marktdaten aus tatsächlichem Stable-Archiv übernommen.")
 
 
@@ -218,7 +296,10 @@ def main():
         assert request("GET", prefs)["values"]["refresh_seconds"] == 55
         sources = request("GET", "api/v1/admin/network")["services"]
         assert any("36599" in str(row) for row in sources), sources
+        incompatible_backup()
         reference = request("POST", "api/v1/intelligence/chats", {"profile":"jarvis", "mode":"auto"}, status=201)
+        seed_knowledge(reference["id"])
+        request("PUT", "api/v1/admin/network/services/n8n", {"enabled":True, "internal_url":"http://127.0.0.1:36598"})
         now = datetime.now(UTC).isoformat()
         request("POST", "api/v1/workflow/records/market-prices", {"source":"backup-fixture", "records":[
             {"external_id":"market-probe", "observed_at":now, "payload":{"symbol":"BTC", "price":60000}}
@@ -230,10 +311,14 @@ def main():
         info = job(path + "/inspect", {"password":PASS})
         assert info["counts"]["chats"] == 1 and info["counts"]["workflow_records"] == 1, info
         sql("DELETE FROM workflow_records WHERE external_id='market-probe'")
+        sql("DELETE FROM rag_documents WHERE path='upload/portable.txt'")
+        docker("exec", "-u", "trc", NAME, "rm", "/data/documents/portable.txt")
         plan = job(path + "/prepare", {"password":PASS, "safety_password":PASS, "areas":info["areas"]})
         job(path + "/restore", {"password":PASS, "safety_password":PASS, "code":plan["code"]})
         assert request("GET", "api/v1/intelligence/chats/" + reference["id"])["chat"]["id"] == reference["id"]
         assert sql("SELECT count(*) FROM workflow_records WHERE external_id='market-probe'") == "1"
+        check_projection()
+        print("Original, Qdrant-Projektion, Chat-Anhang und Marktdatensatz nach vollständigem Restore geprüft.")
         request("DELETE", BASE + "/archives/" + broken["id"])
         if os.environ.get("TRC_BACKUP_EXTENDED") == "1":
             rollback(route, upload["id"])

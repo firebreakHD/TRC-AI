@@ -33,7 +33,9 @@ jobs:
           bash -n trc_ai/run.sh
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
-        run: docker build --platform linux/amd64 -t trc-ai:0.7.0 trc_ai
+        run: |
+          version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
+          docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t trc-ai:0.7.0 trc_ai
       - name: Build the 0.6.0 upgrade fixture
         run: |
           baseline_dir=$(mktemp -d)
