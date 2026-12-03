@@ -24,6 +24,7 @@ jobs:
           python tests/validate.py
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
+          node --check trc_ai/trc/static/backup.js
           node --check trc_ai/trc/static/obsidian.js
           node --check trc_ai/trc/obsidian/cli.cjs
           node --check trc_ai/trc/static/intelligence.js
@@ -49,6 +50,11 @@ jobs:
         run: |
           python -m playwright install --with-deps chromium
           bash tests/smoke.sh
+      - name: Test portable backup, restore and recovery
+        env:
+          TRC_BACKUP_BROWSER: "1"
+          TRC_BACKUP_EXTENDED: "1"
+        run: python tests/backup.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
         with:
