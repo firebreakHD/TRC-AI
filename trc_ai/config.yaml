@@ -8,6 +8,9 @@ arch:
 startup: application
 boot: auto
 backup: cold
+backup_exclude:
+  - "*/config/backup/archives/*"
+  - "*/config/backup/tickets/*"
 init: false
 ingress: true
 ingress_port: 8099
@@ -17,6 +20,7 @@ panel_icon: mdi:brain
 map:
   - ssl:ro
   - share:ro
+  - app_config:rw
 ports:
   8099/tcp: null
 ports_description:

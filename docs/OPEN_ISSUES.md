@@ -6,3 +6,7 @@
 4. Reale Antwortgenerierung mit dem vorhandenen lokalen Modell und dessen Inferenzbudget prüfen. Assistenzsitzungen, Sprachkanäle und Telefonie folgen anschließend. Beeper ist die letzte Integrationsphase.
 
 TRC Intelligence verwendet einen lokalen Operator und berechtigungsgestufte Tokens. Getrennte Benutzerkonten und Langzeitgedächtnis sind spätere Arbeit. Hermes-Outbound und n8n-Webhooks sind separat freigegebene Routen. Ein vollständiger App-Stopp betrifft die TRC-Oberfläche. Unabhängige Home-Assistant- und Ollama-Oberflächen bleiben weiterhin verfügbar.
+
+## Portables TRC-Backup
+
+Ausstehend bleiben die Vor-Ort-Abnahme am Zielgerät mit großen Archiven, die Dauerprüfung neuer automatischer Sicherungen und zusätzliche Zielkonfigurationen von Supervisor und freigegebenen Speichern.

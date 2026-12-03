@@ -52,7 +52,7 @@ async function poll() {
 }
 
 function navigate() {
-  const pages = ["chat", "briefing", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk"];
+  const pages = ["chat", "briefing", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk", "backup"];
   const hash = location.hash.slice(1);
   const page = pages.includes(hash) && (hash === "chat" || accessRole === "admin") ? hash : "chat";
   for (const id of pages) {
@@ -67,6 +67,7 @@ function navigate() {
   if (page === "dokumente" && accessRole) void loadDocuments();
   if (page === "betrieb" && accessRole) void loadBackend();
   if (page === "netzwerk" && accessRole) void loadNetwork();
+  if (page === "backup") void window.trcBackup?.load();
 }
 window.addEventListener("hashchange", navigate);
 
@@ -124,6 +125,7 @@ byId("logout").addEventListener("click", () => {
   accessRole = "";
   window.intelligence?.logout();
   window.obsidian?.reset();
+  window.trcBackup?.reset();
   window.briefing?.reset();
   byId("sidebar").hidden = true;
   byId("app-bar").hidden = true;

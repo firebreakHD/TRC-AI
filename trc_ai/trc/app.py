@@ -23,6 +23,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, Val
 import psycopg
 from starlette.concurrency import run_in_threadpool
 
+from .backup import api as backup_api, gate as backup_gate, service as backup_service
 from . import network, settings, storage
 from .rag import config as knowledge_config
 from .rag import http as knowledge_http
@@ -95,6 +96,7 @@ class ApiError(Exception):
 
 @asynccontextmanager
 async def lifespan(app):
+    await run_in_threadpool(backup_service.recover)
     app.state.tokens = settings.load_tokens()
     app.state.network_startup = network.load_startup()
     app.state.schema_ready = False
@@ -111,9 +113,11 @@ async def lifespan(app):
         app.state.chat_ready = False
     app.state.intelligence = Engine(app.state.knowledge_config, Lock())
     worker = create_task(intelligence_worker.consume(app.state.intelligence, lambda: not app.state.chat_tasks)) if app.state.chat_ready else None
+    await app.state.backup_startup()
     try:
         yield
     finally:
+        await app.state.backup_shutdown()
         tasks = list(app.state.chat_tasks.values())
         if worker:
             tasks.append(worker)
@@ -123,6 +127,9 @@ async def lifespan(app):
 
 
 app = FastAPI(version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+
+
+app.add_middleware(backup_gate.Maintenance)
 
 
 @app.middleware("http")
@@ -384,3 +391,5 @@ intelligence_http.install(app, authorize, read_model, require_database, ApiError
 obsidian_http.install(app, authorize, read_model, require_database, ApiError)
 
 briefing.install(app, authorize, read_model, require_database, ApiError)
+
+backup_api.install(app, authorize, read_model, require_database, ApiError)

@@ -6,6 +6,7 @@ RUN npm ci --no-audit --no-fund && npm run build
 FROM qdrant/qdrant:v1.18.0 AS vector_store
 FROM postgres:18-trixie
 ARG BUILD_VERSION=0.7.0
+ARG BUILD_CHANNEL=stable
 LABEL org.opencontainers.image.source="https://github.com/firebreakHD/TRC-AI" \
       org.opencontainers.image.version="$BUILD_VERSION"
 RUN apt-get update \
@@ -35,6 +36,7 @@ COPY --from=setup-decoder /decoder/node_modules/@vrtmrz/livesync-commonlib/LICEN
 COPY livesync.LICENSE /usr/share/doc/livesync/LICENSE
 COPY node.LICENSE /usr/share/doc/livesync/LICENSE.node
 RUN node --version && node /opt/livesync/dist/index.cjs --help >/dev/null
+ENV TRC_RELEASE_CHANNEL="$BUILD_CHANNEL" TRC_RELEASE_VERSION="$BUILD_VERSION"
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8099
 STOPSIGNAL SIGTERM

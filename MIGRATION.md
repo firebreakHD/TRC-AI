@@ -17,7 +17,7 @@ Der Katalogcommit `e3971a4` ändert ausschließlich DEV-Metadaten. Die Stable-Da
 
 ## Gemeinsames Backup und Migrationsassistent
 
-Der folgende Entwurf steht zur Architekturabstimmung. Er beschreibt die geplante Laufzeit und keine bereits getestete Implementierung.
+Der gemeinsame Assistent verwendet das portable Format 1. Die Bedienung und die unterstützten Wege stehen in der [Backup- und Restore-Anleitung](docs/BACKUP_RESTORE.md).
 
 1. **Datenbereiche und Format.** Beide Kanäle verwenden dasselbe versionierte Manifest und deklarative Nutzdaten. Der Katalog ordnet Tabellen, Konfigurationsfelder und Dateiwurzeln versionierten Datenbereichen zu. Dokumente, Indexdaten und ihre Metadaten bilden eine Abhängigkeitsgruppe. Bei Workflow-Importen gehören Idempotenzbelege und die zugehörigen Datensätze zusammen. Der Assistent zeigt automatisch ergänzte Bereiche im Export- und Importplan an. Ein unbekannter persistenter Bereich führt zu einem sichtbaren Abgleichbedarf.
 2. **Konsistenz.** Eine TRC-interne Wartungsphase wartet laufende Schreibvorgänge ab und pausiert die betroffenen Schreiber. PostgreSQL-Daten werden unter einer gemeinsamen Transaktionssicht gelesen. SQLite wird über seine Snapshot-Schnittstelle gelesen. Originale, LiveSync-Spiegel und zugehörige Metadaten kommen aus demselben Wartungsfenster. Qdrant kann aus den persistierten Embeddings und Quellen in PostgreSQL wiederaufgebaut werden. Externe Dienste laufen weiter.
@@ -28,7 +28,7 @@ Der folgende Entwurf steht zur Architekturabstimmung. Er beschreibt die geplante
 
 Für eine Installation auf dem heutigen Stable 0.7.0 steht zunächst das Supervisor-Kaltbackup zur Verfügung. Der erste portable Export erfolgt nach dem separat freigegebenen Stable-Update. Ein vorhandenes vertrauenswürdiges Supervisor-Backup kann vorab in einer getrennten Testinstallation wiederhergestellt werden. Danach kann diese Kopie den portablen Export erzeugen. Dadurch kann die produktive Quelle während der Übernahme weiterlaufen.
 
-Als nächste Versionen sind `0.8.0` für Stable und `0.3.0` für DEV vorgesehen. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Ein gezielter PR gegen den bestehenden Store-Branch würde nur die Backup-Erweiterung zur Freigabe stellen. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
+Als nächste Versionen sind `0.8.0` für Stable und `0.3.0` für DEV vorgesehen. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Der Stable-PR gegen den bestehenden Store-Branch ist die Freigabe für die Backup-Erweiterung. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
 
 | Legacy-Quelle | Ziel und Abgleich |
 | --- | --- |

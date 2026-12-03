@@ -7,6 +7,7 @@ import psycopg
 from pydantic import ValidationError
 
 from .. import storage
+from ..backup import gate
 from . import repository, routing
 from .engine import EngineError, Request
 
@@ -17,13 +18,16 @@ async def consume(engine, chat_idle):
     schema_ready = False
     while True:
         try:
-            if not schema_ready:
-                await asyncio.to_thread(storage.migrate)
-                schema_ready = True
-            if chat_idle():
-                row = await asyncio.to_thread(repository.claim)
-                if row:
-                    await run_job(engine, row)
+            with gate.lock():
+                if not schema_ready:
+                    await asyncio.to_thread(storage.migrate)
+                    schema_ready = True
+                if chat_idle():
+                    row = await asyncio.to_thread(repository.claim)
+                    if row:
+                        await run_job(engine, row)
+        except gate.Busy:
+            pass
         except (psycopg.Error, sqlite3.Error, RuntimeError):
             schema_ready = False
             logger.warning("PostgreSQL oder das Auftragsschema ist vorübergehend nicht verfügbar.")

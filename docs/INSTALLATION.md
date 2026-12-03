@@ -50,3 +50,7 @@ bash tests/smoke.sh
 Bei verwalteter TLS-Inspektion kann der lokale CA-Verbund über das BuildKit-Secret `--secret id=pip_ca,src=/etc/ssl/certs/ca-certificates.crt` übergeben werden. Das Zertifikatsbündel wird dabei nicht im Image gespeichert.
 
 [Home Assistant Assist einrichten](HA_CONVERSATION.md)
+
+## Portable Sicherungen
+
+Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](BACKUP_RESTORE.md)

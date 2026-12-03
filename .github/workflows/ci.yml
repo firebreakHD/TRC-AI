@@ -24,6 +24,7 @@ jobs:
           python tests/validate.py
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
+          node --check trc_ai/trc/static/backup.js
           node --check trc_ai/trc/static/briefing.js
           node --check trc_ai/trc/static/obsidian.js
           node --check trc_ai/trc/obsidian/cli.cjs
@@ -54,6 +55,11 @@ jobs:
         env:
           TRC_PHASE_B_BROWSER: "1"
         run: python tests/phase_b.py
+      - name: Test portable backup, restore and recovery
+        env:
+          TRC_BACKUP_BROWSER: "1"
+          TRC_BACKUP_EXTENDED: "1"
+        run: python tests/backup.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
         with:
@@ -133,7 +139,7 @@ jobs:
           test -n "$version"
           test "$TAG" = "next-v$version"
           ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$version"
-          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
+          docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - name: Publish only the development image
         env:

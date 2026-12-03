@@ -94,3 +94,7 @@ Der Update- und Integrationstest baut das amd64-Paket, startet reale CouchDB, Po
 Ein lokaler Einzeldatei-Export mit dem gepinnten Node-Binary dauerte 4,237 Sekunden bei 146,9 MiB Spitzen-RSS des Kindprozesses. Diese Messung enthält keine Embeddings und beschreibt keine Laufzeitgarantie.
 
 Auf dem produktiven Fujitsu sind Kompatibilität der bestehenden Vault-Profile, Vertrauen in die verwendete CA, Exportdauer und Speicherbedarf bei realer Vault-Größe separat zu prüfen. TRC wurde in dieser Arbeit nicht auf dem produktiven HAOS-System installiert.
+
+## Portables TRC-Backup
+
+Die Suite `tests/backup.py` prüft die HTTP-Schnittstelle gegen PostgreSQL und Chromium. Die eigene HAOS-Abnahme mit produktiver Installation und externen Diensten bleibt offen.

@@ -17,3 +17,7 @@ Ist die alte App mitsamt Daten entfernt worden, kann eine passende Sicherung vor
 0.6.0 verwendet das bestehende Chat- und PostgreSQL-Schema. Zuerst die App über den bestehenden Store-Kanal aktualisieren. Anschließend die Dateien der bestehenden Custom Integration ersetzen und Core neu starten. Die Sitzungseinstellungen, Profile, Tokens und Zuordnungen bleiben im vorhandenen HA-Konfigurationsspeicher. [Assist-Update](HA_CONVERSATION.md)
 
 Obsidian LiveSync ist in 0.7.0 optional. Erst mit einem gespeicherten Profil verbindet sich TRC mit CouchDB. Bestehende Uploads, SMB-Quellen und die Chat-Datenbank bleiben erhalten. [Obsidian einrichten](OBSIDIAN_INTEGRATION.md)
+
+## Portable Sicherungen
+
+Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](BACKUP_RESTORE.md)

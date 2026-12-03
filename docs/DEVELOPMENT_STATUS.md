@@ -27,3 +27,7 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 ## Phase B im Entwicklungsbranch
 
 Der aktuelle Entwicklungsstand, die implementierten Ausführungspfade, Tests und die nächste Phase werden in der [V3-Übersicht](../DEVELOPMENT_STATUS.md) gepflegt.
+
+## Portables TRC-Backup
+
+Format 1, Admin-Oberfläche und wiederaufnehmbare Wiederherstellung liegen auf den getrennten Kanälen. Die Stable-Auslieferung benötigt die PR-Freigabe.

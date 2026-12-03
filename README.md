@@ -68,3 +68,7 @@ Für Next sind zwei getrennte Wege vorgesehen. Die Dev-Kopie übernimmt Daten in
 `dev` ist der Entwicklungsbranch. `main` wird erst nach ausdrücklicher Abnahme aktualisiert. Der Anwendungskern wird einmal entwickelt und für beide App-Identitäten paketiert. Bestehende Tags und produktive Kanäle bleiben erhalten.
 
 [Projektvision](PROJECT_VISION.md) · [Architektur](ARCHITECTURE.md) · [Entscheidungen](ARCHITECTURE_DECISIONS.md) · [Anforderungsmatrix](REQUIREMENTS.md) · [Entwicklungsstand](DEVELOPMENT_STATUS.md) · [Wiederverwendung](REUSE_MATRIX.md) · [Abnahme](ACCEPTANCE_CRITERIA.md) · [Testbericht](TEST_REPORT.md) · [Release-Prozess](RELEASE_PROCESS.md)
+
+## Portable Sicherungen
+
+Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](docs/BACKUP_RESTORE.md)

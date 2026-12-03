@@ -1,6 +1,6 @@
 name: TRC-AI DEV
 description: Separat installierbare Entwicklungsversion von TRC-AI
-version: 0.2.1
+version: 0.3.0
 slug: trc_ai_next
 url: https://github.com/firebreakHD/TRC-AI
 arch:
@@ -8,6 +8,9 @@ arch:
 startup: application
 boot: manual
 backup: cold
+backup_exclude:
+  - "*/config/backup/archives/*"
+  - "*/config/backup/tickets/*"
 init: false
 ingress: true
 ingress_port: 8099
@@ -17,6 +20,7 @@ panel_icon: mdi:brain
 map:
 - ssl:ro
 - share:ro
+- app_config:rw
 ports:
   8099/tcp: null
 ports_description:
