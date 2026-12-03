@@ -29,6 +29,7 @@ from .rag import http as knowledge_http
 from .obsidian import api as obsidian_http
 from .intelligence import api as intelligence_http, store as intelligence_store, worker as intelligence_worker
 from .intelligence.engine import Engine
+from .intelligence import briefing
 
 VERSION = "0.7.0"
 MAX_BODY = 512 * 1024
@@ -224,6 +225,11 @@ def obsidian_script():
     return FileResponse(STATIC / "obsidian.js", media_type="text/javascript")
 
 
+@app.get("/ui/briefing.js")
+def briefing_script():
+    return FileResponse(STATIC / "briefing.js", media_type="text/javascript")
+
+
 @app.get("/ui/components.js")
 def components_script():
     return FileResponse(STATIC / "components.js", media_type="text/javascript")
@@ -376,3 +382,5 @@ knowledge_http.install(app, authorize, read_model, require_database, ApiError)
 intelligence_http.install(app, authorize, read_model, require_database, ApiError)
 
 obsidian_http.install(app, authorize, read_model, require_database, ApiError)
+
+briefing.install(app, authorize, read_model, require_database, ApiError)

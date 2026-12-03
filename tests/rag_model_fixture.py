@@ -19,6 +19,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/test/light-actions":
             data = {"count":getattr(self.server, "light_actions", 0)}
+        elif self.path == "/test/briefing-mail":
+            data = {"count":getattr(self.server, "briefing_mail", 0)}
         elif self.path == "/api/states/person.fixture":
             data = {"entity_id":"person.fixture","state":"home"}
         elif self.path == "/api/states/light.fixture":
@@ -182,6 +184,16 @@ class Handler(BaseHTTPRequestHandler):
             result = []
         elif self.path == "/webhook/fixture" and data == {"request":"daily-report"}:
             result = {"accepted": True}
+        elif self.path in {"/webhook/briefing-send", "/webhook/briefing-read"}:
+            if self.headers.get("Authorization") != "Bearer local-fixture-secret" or data.get("confirm") is not True:
+                self.send_error(403)
+                return
+            if self.path.endswith("-send"):
+                self.server.briefing_mail = getattr(self.server, "briefing_mail", 0) + 1
+                assert data["action"] == "send" and data["to"] == "sender@example.org"
+                result = {"requestId":data["requestId"], "status":"sent"} if data["subject"] != "Unklare Zustellung" else {}
+            else:
+                result = {"source":data["source"], "messageId":data["messageId"], "text":"Volltext mit <Winkelklammern>."}
         elif self.path == "/api/embed" and data.get("model") == "bge-m3":
             vectors = []
             for text in data["input"]:

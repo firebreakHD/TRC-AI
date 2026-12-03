@@ -1,5 +1,11 @@
 # Änderungsverlauf
 
+## DEV 0.2.0
+
+- Daily Briefing im bestehenden TRC mit Tagesübersicht, Inbox, Freigaben, Siebentagesplanung und Übersicht.
+- Bereits importierte Termine, Aufgaben, Mail-Metadaten, Marktdaten und Berichte. Projektübersicht aus dem vorhandenen Obsidian-Index.
+- Persistente Mail-Entwürfe mit Versionsprüfung, optionalem Gmail-Volltext und bestätigtem Versand über einen eigens konfigurierten n8n-Webhook.
+
 ## 0.7.0
 
 - Mehrere Obsidian-LiveSync-Vaults serverseitig aus CouchDB abrufen und im vorhandenen Wissensindex bereitstellen.

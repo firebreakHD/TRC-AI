@@ -52,7 +52,7 @@ async function poll() {
 }
 
 function navigate() {
-  const pages = ["chat", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk"];
+  const pages = ["chat", "briefing", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk"];
   const hash = location.hash.slice(1);
   const page = pages.includes(hash) && (hash === "chat" || accessRole === "admin") ? hash : "chat";
   for (const id of pages) {
@@ -63,6 +63,7 @@ function navigate() {
   }
   if (accessRole) window.intelligence?.navigate(page);
   if (accessRole==="admin" && ["netzwerk","betrieb","dokumente"].includes(page)) void window.obsidian?.load();
+  if (page === "briefing") void window.briefing?.load();
   if (page === "dokumente" && accessRole) void loadDocuments();
   if (page === "betrieb" && accessRole) void loadBackend();
   if (page === "netzwerk" && accessRole) void loadNetwork();
@@ -123,6 +124,7 @@ byId("logout").addEventListener("click", () => {
   accessRole = "";
   window.intelligence?.logout();
   window.obsidian?.reset();
+  window.briefing?.reset();
   byId("sidebar").hidden = true;
   byId("app-bar").hidden = true;
   byId("document-upload").reset();

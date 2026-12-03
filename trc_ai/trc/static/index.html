@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=0.7.0">
-  <script src="./ui/app.js?v=0.7.0" defer></script>
+  <link rel="stylesheet" href="./ui/style.css?v=briefing-1">
+  <script src="./ui/app.js?v=briefing-1" defer></script>
   <script src="./ui/components.js?v=0.7.0" defer></script>
   <script src="./ui/obsidian.js?v=0.7.0" defer></script>
   <script src="./ui/intelligence.js?v=0.7.0" defer></script>
+  <script src="./ui/briefing.js?v=1" defer></script>
 </head>
 <body>
   <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -44,7 +45,8 @@
       <div id="history-list"></div>
       <button id="history-more" type="button" hidden>Weitere Chats</button>
     </div>
-    <nav class="library-nav" aria-label="Wissen" data-admin>
+    <nav class="library-nav" aria-label="Arbeitsbereiche" data-admin>
+      <a href="#briefing"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg>Daily Briefing</a>
       <a href="#dokumente"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Dokumente</a>
     </nav>
     <details id="administration" data-admin>
@@ -135,6 +137,21 @@
           <p id="chat-notice" role="status"></p>
         </div>
         <div id="chat-drop" hidden>Dateien hier ablegen</div>
+      </section>
+      <section id="briefing" aria-labelledby="briefing-title" hidden>
+        <div class="briefing-top">
+          <h1 id="briefing-title">Daily Briefing</h1>
+          <button type="button" class="briefing-secondary" id="briefing-refresh">Aktualisieren</button>
+        </div>
+        <nav class="briefing-tabs" aria-label="Daily Briefing">
+          <button type="button" data-briefing-tab="today" aria-pressed="true">Heute</button>
+          <button type="button" data-briefing-tab="inbox" aria-pressed="false">Inbox</button>
+          <button type="button" data-briefing-tab="waiting" aria-pressed="false">Wartet auf dich</button>
+          <button type="button" data-briefing-tab="plan" aria-pressed="false">Planung</button>
+          <button type="button" data-briefing-tab="overview" aria-pressed="false">Übersicht</button>
+        </nav>
+        <p id="briefing-status" role="status"></p>
+        <div id="briefing-view"></div>
       </section>
       <section id="routing" data-admin aria-labelledby="routing-title">
         <h1 class="visually-hidden" id="routing-title">Routing und Assistenten</h1>

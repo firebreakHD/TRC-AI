@@ -281,3 +281,57 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
   margin-top: .55rem;
 }
 #memory-list:empty, #memory-status:empty { display: none; }
+
+#workspace > #briefing { width: min(100%, 89rem); padding-inline: clamp(1rem, 3vw, 2.5rem); }
+.briefing-top, .briefing-heading, .briefing-row, .briefing-tools, .briefing-actions { display: flex; align-items: center; gap: .65rem; }
+.briefing-top, .briefing-row { justify-content: space-between; }
+.briefing-top { flex-wrap: wrap; }
+.briefing-top h1 { margin: 0; }
+.briefing-heading { align-items: baseline; flex-wrap: wrap; margin-bottom: .85rem; }
+.briefing-heading h2, .briefing-heading p { margin: 0; }
+.briefing-tabs { display: flex; gap: .35rem; margin-top: 1.15rem; overflow-x: auto; padding-bottom: .3rem; border-bottom: 1px solid var(--line); }
+.briefing-tabs button, #briefing .briefing-secondary { color: var(--text); background: var(--surface); border: 1px solid var(--line); }
+.briefing-tabs button { white-space: nowrap; border-color: transparent; background: transparent; }
+.briefing-tabs button[aria-pressed="true"] { color: var(--accent); background: var(--tint); }
+#briefing button, #briefing input, #briefing select { padding: .5rem .72rem; }
+#briefing-status { color: var(--muted); font-size: .9rem; }
+#briefing-status:empty { margin: .9rem 0 0; }
+.briefing-layout, .briefing-inbox { display: grid; align-items: start; gap: .9rem; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.briefing-inbox { grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr); }
+.briefing-stack { display: grid; gap: .9rem; align-content: start; min-width: 0; }
+.briefing-card { background: var(--surface); border: 1px solid var(--line); border-radius: .9rem; padding: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.briefing-card h3 { margin: 0 0 .7rem; font-size: 1.04rem; }
+.briefing-card p { margin: .4rem 0; }
+.briefing-muted, .briefing-meta { color: var(--muted); font-size: .85rem; }
+.briefing-badge { border-radius: 2rem; background: var(--raised); padding: .15rem .5rem; color: var(--muted); font-size: .76rem; white-space: nowrap; }
+.briefing-row { padding: .64rem 0; border-top: 1px solid var(--line); min-width: 0; align-items: baseline; }
+.briefing-row time { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.briefing-row p { margin: .15rem 0 0; }
+.briefing-tools, .briefing-actions { flex-wrap: wrap; }
+.briefing-tools { margin-bottom: .7rem; }
+.briefing-tools input[type="search"] { flex: 1 1 9rem; min-width: 0; }
+.briefing-list { display: grid; gap: .22rem; max-height: 37rem; overflow: auto; }
+#briefing .briefing-message { display: grid; gap: .22rem; text-align: left; width: 100%; color: var(--text); background: transparent; border: 1px solid transparent; }
+#briefing .briefing-message:hover, #briefing .briefing-message[aria-pressed="true"] { border-color: var(--line); background: var(--raised); }
+.briefing-message > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.briefing-message[aria-pressed="true"] .briefing-mail-subject { color: var(--accent); }
+.briefing-mailbody { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; }
+.briefing-editor { border-top: 1px solid var(--line); margin-top: .9rem; padding-top: .9rem; }
+.briefing-editor label { font-size: .88rem; }
+.briefing-editor input, .briefing-editor textarea { display: block; width: 100%; margin-top: .28rem; }
+.briefing-editor textarea { resize: vertical; }
+.briefing-preview { max-width: min(35rem, 90vw); border: 1px solid var(--line); border-radius: .9rem; padding: 1.25rem; background: var(--surface); color: var(--text); }
+.briefing-preview::backdrop { background: #070a13a0; }
+.briefing-preview h3 { margin: 0; }
+.briefing-preview .briefing-actions { margin-top: .9rem; }
+.briefing-plan { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+@media (max-width: 64rem) {
+  body:not(.sidebar-collapsed) .briefing-layout,
+  body:not(.sidebar-collapsed) .briefing-inbox { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+  .briefing-layout, .briefing-inbox { grid-template-columns: minmax(0, 1fr); }
+  .briefing-inbox:has([data-message-open]) > :first-child { display: none; }
+  .briefing-detail-back { display: inline-flex !important; }
+}
+.briefing-detail-back { display: none; }

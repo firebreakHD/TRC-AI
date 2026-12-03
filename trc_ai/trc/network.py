@@ -42,6 +42,8 @@ SERVICE_KEY = re.compile(r"[a-z][a-z0-9_-]{1,39}")
 LABELS = {
     "trc": "TRC-AI",
     "n8n": "n8n",
+    "briefing-mail": "Daily Briefing · Versand-Webhook",
+    "briefing-mail-read": "Daily Briefing · Nachrichten-Webhook",
     "ollama": "Ollama",
     "home-assistant": "Home Assistant",
     "nextcloud": "Nextcloud",
