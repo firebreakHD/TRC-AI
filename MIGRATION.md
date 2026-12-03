@@ -1,6 +1,34 @@
 # Migration
 
-Vorgesehene Verfahren aus Phase A. Der Migrationsassistent und der reguläre Updatepfad der neuen Architektur sind noch offen. Für den veröffentlichten Bestand gelten die [Installations- und Upgrade-Anleitungen von v0.7.0](docs/UPGRADE.md).
+Vorgesehene Verfahren aus Phase A mit Bestandsabgleich für den gemeinsamen Backup- und Migrationsassistenten. Für den veröffentlichten Bestand gelten die [Installations- und Upgrade-Anleitungen von v0.7.0](docs/UPGRADE.md).
+
+## Geprüfte Ausgangsbasis
+
+| Bereich | Stable im bestehenden Store | DEV im bestehenden Store |
+| --- | --- | --- |
+| Auslieferung | `v0.7.0`, Revision `875d028`, aus `codex/backend-integration` | `next-v0.2.1`, Revision `c572952`, aus `dev` |
+| Laufende Entwicklung | `main` steht auf `v0.1.0`, 45 Commits vor dem veröffentlichten Stand fehlen dort | `dev` enthält auf `da6cfcf` zusätzlich die Veröffentlichungsdokumentation |
+| PostgreSQL | Major 18, Migrationen 001–003 | Major 18, Migrationen 001–005. Hinzu kommen Gedächtnis, Beobachtungen, Hintergrundaufträge, Mail-Entwürfe und persönliche Inbox-Markierungen |
+| SQLite | `PRAGMA user_version=2`, einschließlich Legacy-Profil `general` | `PRAGMA user_version=4`, Herkunft der Legacy-Chats und alte Profilkonfiguration bleiben gespeichert |
+| Identität und Backup | Slug `trc_ai`, Supervisor-Kaltbackup des eigenen `/data` | Slug `trc_ai_next`, Supervisor-Kaltbackup des eigenen `/data` |
+| Mounts | `/share` und `/ssl` lesbar | `/share` und `/ssl` lesbar |
+
+Der Katalogcommit `e3971a4` ändert ausschließlich DEV-Metadaten. Die Stable-Dateien im Katalog entsprechen dem Release-Tag. Der bestehende Smoke-Test stellt ein gestopptes Datenverzeichnis in einem neuen Volume wieder her. Ein portabler Backup-Export, selektiver Import, Zeitplan und administrativer Migrationsdialog sind neue Funktionen. [Stable-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.7.0) · [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.2.1)
+
+## Gemeinsames Backup und Migrationsassistent
+
+Der folgende Entwurf steht zur Architekturabstimmung. Er beschreibt die geplante Laufzeit und keine bereits getestete Implementierung.
+
+1. **Datenbereiche und Format.** Beide Kanäle verwenden dasselbe versionierte Manifest und deklarative Nutzdaten. Der Katalog ordnet Tabellen, Konfigurationsfelder und Dateiwurzeln versionierten Datenbereichen zu. Dokumente, Indexdaten und ihre Metadaten bilden eine Abhängigkeitsgruppe. Bei Workflow-Importen gehören Idempotenzbelege und die zugehörigen Datensätze zusammen. Der Assistent zeigt automatisch ergänzte Bereiche im Export- und Importplan an. Ein unbekannter persistenter Bereich führt zu einem sichtbaren Abgleichbedarf.
+2. **Konsistenz.** Eine TRC-interne Wartungsphase wartet laufende Schreibvorgänge ab und pausiert die betroffenen Schreiber. PostgreSQL-Daten werden unter einer gemeinsamen Transaktionssicht gelesen. SQLite wird über seine Snapshot-Schnittstelle gelesen. Originale, LiveSync-Spiegel und zugehörige Metadaten kommen aus demselben Wartungsfenster. Qdrant kann aus den persistierten Embeddings und Quellen in PostgreSQL wiederaufgebaut werden. Externe Dienste laufen weiter.
+3. **Prüfung und Übernahme.** Der Assistent validiert Archivstruktur, Prüfsummen, Tabellen- und Datei-Zuordnungen, Versionen, Konflikte und freien Speicher. Er erstellt ein Sicherheitsbackup vor der abschließenden Bestätigung. Die Bestätigung gilt für die geprüfte Datei, die gewählten Bereiche und den gesicherten Zielstand. Wenn sich der Zielstand inzwischen geändert hat, erstellt der Assistent eine neue Vorschau. Die Übernahme bereitet Änderungen in einem getrennten Bereich vor. Ein persistentes Journal hält die Aktivierungs- und Rückrollschritte fest und wird vor dem Start der betroffenen Schreiber ausgewertet. Das Archiv liefert ausschließlich Daten. Die Zielinstallation erstellt ihr Schema aus den eigenen vertrauenswürdigen Migrationen.
+4. **Kanalwechsel.** Stable nach DEV verwendet die vorhandenen SQLite- und PostgreSQL-Migrationen und zeigt Zuordnungen für Legacy-Profile und Eigentümer an. Die getrennten DEV-Tokens werden beibehalten. Importierte Anbindungen, produktive Watcher und ausstehende Aktionen bleiben bis zur gezielten Freigabe gesperrt. Externe Pipelines und n8n-Workflows bleiben außerhalb des Imports. DEV nach Stable prüft die gewählten Bereiche einzeln und blockiert inkompatible Schemata mit Angabe der betroffenen Daten.
+5. **Supervisor und GUI.** Die App liest die beim Start bereitgestellten Supervisor-Optionen und exportiert eine für die Ziel-App geprüfte YAML-Datei. Weitere Supervisor-Einstellungen und HA-Core-Einträge liegen außerhalb dieser Leseberechtigung. Sie werden als manuelle Schritte ausgewiesen. Theme und Seitenleistenstatus liegen gegenwärtig im Browser und werden für das Backup des angemeldeten Browsers ausdrücklich erfasst. Eine getrennte Freigabe für ein externes Speicherziel darf die bestehenden lesenden Quellen nicht beschreibbar machen.
+6. **Betrieb.** Private Arbeitsverzeichnisse enthalten die Nutzdaten nur für die Dauer des Vorgangs. Verschlüsselte Archive bleiben per Passwort zwischen Installationen portabel. Automatische Sicherungen sind zunächst deaktiviert. Der lokale Zeitplan hat einen gemeinsamen persistenten Vorgangsstatus und dieselbe Sperre wie manuelle Sicherungen und Restores. Lokale Archive liegen außerhalb aller RAG-Quellen und werden bei der Konzeption der Supervisor-Backup-Ausschlüsse berücksichtigt.
+
+Für eine Installation auf dem heutigen Stable 0.7.0 steht zunächst das Supervisor-Kaltbackup zur Verfügung. Der erste portable Export erfolgt nach dem separat freigegebenen Stable-Update. Ein vorhandenes vertrauenswürdiges Supervisor-Backup kann vorab in einer getrennten Testinstallation wiederhergestellt werden. Danach kann diese Kopie den portablen Export erzeugen. Dadurch kann die produktive Quelle während der Übernahme weiterlaufen.
+
+Als nächste Versionen sind `0.8.0` für Stable und `0.3.0` für DEV vorgesehen. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Ein gezielter PR gegen den bestehenden Store-Branch würde nur die Backup-Erweiterung zur Freigabe stellen. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
 
 | Legacy-Quelle | Ziel und Abgleich |
 | --- | --- |
