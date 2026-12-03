@@ -32,3 +32,7 @@ Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme blei
 - Die Vault-Schnittstellenbeschreibung vom 3. Dezember liegt vor. Erlaubte Bereiche und Tagesnotiz-Vertrag sind abgeleitet. Das Mapping bleibt konfigurierbar. Die zwei Daily-Briefing-Screenshots bilden die Referenz für die kompakte Tagesübersicht und die Inbox. Die praktische Schreibabnahme des Vaults steht aus. [Workspace-Vertrag](docs/OBSIDIAN_INTEGRATION.md#workspace-vertrag)
 - Der Supervisor-Share-Mount gewährt beim Umschalten auf RW den ganzen Share. Für die Inbox die enger begrenzte Variante verifizieren, ehe Rechte geändert werden.
 - Bonsai läuft noch nicht auf dem Fujitsu. Ollama und `qwen3:4b-instruct` bleiben der getestete Funktionspfad. [Modellbefund](docs/CONFIGURATION.md#modellkandidat-in-der-dev-planung)
+
+## Backup und Migration
+
+DEV 0.3.0 integriert das portable Format 1. Stable 0.8.0 liegt als separater PR gegen den bestehenden Store-Kanal vor. Die Migration Stable nach DEV wurde in isolierten Laufzeiten durchgeführt. Die Vor-Ort-Abnahme auf HAOS und die Freigabe von Stable stehen aus. [Backup-Anleitung](docs/BACKUP_RESTORE.md) · [Stable-PR](https://github.com/firebreakHD/TRC-AI/pull/14)

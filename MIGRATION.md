@@ -28,7 +28,7 @@ Der gemeinsame Assistent verwendet das portable Format 1. Die Bedienung und die 
 
 Für eine Installation auf dem heutigen Stable 0.7.0 steht zunächst das Supervisor-Kaltbackup zur Verfügung. Der erste portable Export erfolgt nach dem separat freigegebenen Stable-Update. Ein vorhandenes vertrauenswürdiges Supervisor-Backup kann vorab in einer getrennten Testinstallation wiederhergestellt werden. Danach kann diese Kopie den portablen Export erzeugen. Dadurch kann die produktive Quelle während der Übernahme weiterlaufen.
 
-Als nächste Versionen sind `0.8.0` für Stable und `0.3.0` für DEV vorgesehen. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Der Stable-PR gegen den bestehenden Store-Branch ist die Freigabe für die Backup-Erweiterung. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
+DEV `0.3.0` ist im Store verfügbar. Stable `0.8.0` wartet auf die Freigabe des Pull Requests. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Der Stable-PR gegen den bestehenden Store-Branch ist die Freigabe für die Backup-Erweiterung. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
 
 | Legacy-Quelle | Ziel und Abgleich |
 | --- | --- |

@@ -71,3 +71,17 @@ Fixture-Laufzeiten und die reale Einzelmessung dienen der Nachvollziehbarkeit. D
 | Regression und Build | Bestehende Chat-, Upgrade-, Assist-, Obsidian- und Restore-Prüfungen im AMD64-Workflow | [CI des ausgelieferten Tags](https://github.com/firebreakHD/TRC-AI/actions/runs/47073589420) |
 
 Im ersten Lauf des Release-Tags blieb das Assistentenfeld des bestehenden Chat-Tests leer. Der identische Quellstand bestand den Test im DEV-Branch und im Wiederholungslauf des Release-Tags. Die Prüfung mit der privaten HAOS-, Gmail-, n8n- und Obsidian-Installation steht aus. Die bewusste Aktivierung der Gmail-Tests benötigt getrennte Test-Zugänge. [Konfiguration](docs/CONFIGURATION.md#daily-briefing-in-trc-ai-dev-021)
+
+## Portables Backup · DEV 0.3.0 und Stable-Kandidat
+
+| Prüfung | Testverhalten |
+| --- | --- |
+| Rollen und Archiv | Workflow-Rolle gesperrt. Passwortverschlüsselung, einmaliger Download, Upload, falsches Passwort, beschädigtes Archiv und neuere Version geprüft |
+| Selektiver Restore | GUI-Intervall wiederhergestellt und Ziel-Integration erhalten |
+| Vollständiger Restore | PostgreSQL-Import, Originaldokument, Chat-Anhang und Qdrant-Projektion geprüft |
+| Rollback und Neustart | Injizierter Fehler beim Austausch einer Datei hat den Zielstand wiederhergestellt. Eine beim Neustart unterbrochene Sicherung behält den Vorgangsstatus |
+| Zeitplan und Aufbewahrung | Zwei lokale Sicherungen über den Zeitplanschritt ausgeführt. Die konfigurierte Maximalanzahl ist eingehalten |
+| Stable nach DEV | Archiv aus dem Stable-Kandidaten in eine getrennte DEV-Instanz übernommen. Chats, Anhänge, Vektoren und Marktdaten geprüft. Importierte n8n-Verbindung bleibt deaktiviert |
+| Browser | Chromium bei 1440 × 900 und 390 × 844. Anlage und Passwortvalidierung über die Oberfläche geprüft |
+
+Verwendet wurden isolierte PostgreSQL-, SQLite- und Qdrant-Instanzen mit synthetischen Testdaten. Die Übernahme einer privaten Installation auf HAOS, die Freigabe im echten Supervisor und Langzeittests mit großen Datenbeständen wurden nicht ausgeführt. [DEV-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/47164372241) · [Stable-PR](https://github.com/firebreakHD/TRC-AI/pull/14)
