@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect TRC AI",
+        "description": "Enter the reachable add-on URL and its TRC chat token.",
+        "data": {
+          "url": "TRC URL",
+          "api_key": "Chat token",
+          "profile": "Assistant",
+          "mode": "Knowledge mode"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Connect TRC AI",
+        "description": "Enter the reachable add-on URL and its TRC chat token.",
+        "data": {
+          "url": "TRC URL",
+          "api_key": "Chat token",
+          "profile": "Assistant",
+          "mode": "Knowledge mode"
+        }
+      },
+      "reconfigure": {
+        "title": "Connect TRC AI",
+        "description": "Enter the reachable add-on URL and its TRC chat token.",
+        "data": {
+          "url": "TRC URL",
+          "api_key": "Chat token",
+          "profile": "Assistant",
+          "mode": "Knowledge mode"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Enter a valid HTTP or HTTPS URL.",
+      "invalid_auth": "The add-on requires a valid chat token.",
+      "cannot_connect": "Check the URL and add-on availability."
+    },
+    "abort": {
+      "already_configured": "This agent is already configured.",
+      "reauth_successful": "The chat token was updated.",
+      "reconfigure_successful": "The integration was updated."
+    }
+  }
+}
