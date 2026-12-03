@@ -335,6 +335,7 @@ elif sys.argv[1] == "fresh":
     call("PUT",full+"/attachments/global.md?kind=global",b"# Globaler Beleg\n\nGLOBALKOMET.",403)
     call("PUT",full+"/attachments/global.md?kind=global",b"Getrennter Chat.",404,key=admin)
     admin_chat = call("POST","intelligence/chats",{"profile":"jarvis"},201,key=admin)["id"]
+    call("PATCH", "intelligence/chats/"+admin_chat, {"title": "Globaler Uploadtest"}, key=admin)
     durable=call("PUT","intelligence/chats/"+admin_chat+"/attachments/global.md?kind=global",b"# Globaler Beleg\n\nGLOBALKOMET.",201,key=admin)
     for _ in range(30):
         rows=call("GET","knowledge/documents",key=admin)["documents"]
