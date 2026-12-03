@@ -104,6 +104,12 @@ elif sys.argv[1] == "seed":
     call("PATCH", legacy_path, {"title": "Historischer allgemeiner Chat"})
     assert wait(legacy_path, send(legacy_path, "Gespräch aus dem früheren allgemeinen Profil."))["state"] == "done"
     policy = call("GET","admin/intelligence",key=admin)["policy"]
+    policy["profiles"]["friday"]["tools"].append("hermes")
+    policy["profiles"]["friday"]["preferred"] = "hermes"
+    retired = call("POST", "intelligence/chats", {"mode": "hermes", "profile": "friday"}, 201)["id"]
+    call("PATCH", "intelligence/chats/"+retired, {"title": "Archivierter Gateway-Chat"})
+    call("PUT", "admin/network/services/hermes", {"enabled": True, "internal_url": "http://127.0.0.1:11435"},
+         key=admin)
     policy["turns"] = 12
     call("PUT","admin/intelligence",policy,key=admin)
 elif sys.argv[1] == "fresh":
@@ -115,14 +121,18 @@ elif sys.argv[1] == "fresh":
     policy = call("GET","admin/intelligence",key=admin)["policy"]
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
         assert policy["turns"] == 12 and policy["streaming"] and policy["ollama_keep_alive"] == 60
+        assert policy["profiles"]["friday"]["preferred"] == "auto"
+        assert "hermes" not in policy["profiles"]["friday"]["tools"]
+        assert "hermes" not in {service["key"] for service in call("GET", "admin/network", key=admin)["services"]}
+        retired = call("GET", "intelligence/chats?q=Archivierter+Gateway-Chat")["chats"][0]
+        assert retired["mode"] == "auto" and retired["profile"] == "friday", retired
     policy["engine_enabled"] = False  # Exercise the existing adapters separately from Phase B.
     policy["entities"] = {"Wohnzimmerlicht":"light.fixture", "Wohnzimmertemperatur":"sensor.temperature_fixture",
                           "Anwesenheit":"person.fixture"}
     policy["actions"] = ["light.fixture"]
     policy["automation_path"] = "/webhook/fixture"
-    policy["profiles"]["jarvis"]["tools"].append("hermes")
     call("PUT","admin/intelligence",policy,key=admin)
-    for service in ("ollama","home-assistant","hermes","n8n"):
+    for service in ("ollama","home-assistant","n8n"):
         call("PUT","admin/network/services/"+service,{"enabled":True,"internal_url":"http://127.0.0.1:11435"},key=admin)
     if os.environ.get("TRC_TEST_UPGRADE_SEEDED"):
         search = urlencode({"q":"Chat vor 0.3.2"})
@@ -333,8 +343,9 @@ elif sys.argv[1] == "fresh":
         sleep(.5)
     else:
         raise AssertionError("Dauerhafter Anhang wurde nicht indexiert")
-    external=session("hermes")
-    assert wait(external,send(external,"Komplexe Analyse"))["state"]=="failed"
+    call("POST", "intelligence/chats", {"mode": "hermes"}, 422)
+    call("PUT", "admin/network/services/hermes", {"enabled": True, "internal_url": "http://127.0.0.1:11435"},
+         status=422, key=admin)
     call("PUT","admin/network/services/ollama",{"enabled":False,"internal_url":"http://127.0.0.1:11435"},key=admin)
     direct=session("general")
     assert wait(direct,send(direct,"Frage ohne Modell"))["state"]=="failed"

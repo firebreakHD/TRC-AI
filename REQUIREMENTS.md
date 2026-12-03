@@ -2277,3 +2277,24 @@ Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenf
 | V3-48-028 | Führe anschließend die Entwicklung gemäß diesem Auftrag durch. | Offen |
 | V3-48-030 | Liefere ausführbaren Code, nicht nur einen Entwicklungsplan. | Offen |
 | V3-48-032 | Bei wesentlichen Architekturabweichungen, ungeklärter HAOS-Kompatibilität, notwendigen erheblichen Berechtigungserweiterungen oder einer nicht verlustfreien Migrationsstrategie zunächst Rücksprache halten. | Offen |
+
+## Ergänzender DEV-Auftrag vom 3. Dezember 2026
+
+Diese Matrix bildet alle 36 Abschnitte des neueren Auftrags auf die bestehenden Phasen ab. Bei Widersprüchen ersetzen DEV-03, DEV-07 und DEV-16–19 die früheren Branch-, Hermes- und Obsidian-Regeln. Die ursprünglichen V3-IDs bleiben als Historie erhalten.
+
+| IDs | Umfang | Stand und Phasenzuordnung |
+| --- | --- | --- |
+| DEV-01–02 | Endziel und tatsächliche Repo-Bestandsaufnahme | A/B übernommen. Aktuelle Branches, Tests und Komponenten unter DEVELOPMENT_STATUS.md |
+| DEV-03–05 | Eine Store-Adresse, zwei Apps, separate Daten/Ingress, Ressourcen und lokale Dienste | Katalog in DEV vorbereitet. Produktion, echte Parallelabnahme und Benchmark in Paket 1/6 |
+| DEV-06–09 | Zwei Assistenten, Hermes-Ausschluss, Agentic Engine und Registry | Phase B erhalten. Aktiver Hermes-Pfad entfernt. Zusätzliche Adapter, Audit und kontrollierte Freigaben in Paket 2/5 |
+| DEV-10–11 | Provider-Abstraktion und Ternary Bonsai 2.5 | Ollama beibehalten, Modellkarte und Formate geprüft. Lokaler Zweitprovider und Vergleichsbenchmark in Paket 2 |
+| DEV-12 | Assist, tatsächliches Streaming, lokales STT/TTS und Reasoning-Filter | Bestehende HA- und Sprachkomponenten erhalten. Phase-B-Streaming und Hardwaretests in Paket 6 |
+| DEV-13–15 | RAG/OCR erhalten, Dokumentposition/Auswertung, sichere persistente Inbox | Bestehende Funktionen integriert. Positions- und Wiederanlaufabnahme in Paket 3, separater Schreibmount vor Bereinigung |
+| DEV-16–19 | LiveSync übernehmen, konfigurierbarer Workspace, E2EE und zonengebundener Zugriff | Lesende Basis bereits getestet. Bidirektionale konfliktgesicherte Schreibfähigkeit und Rechteprüfung in Paket 4 |
+| DEV-20–21 | Freigegebene Skills, Tools, Erfahrungen und spätere MCP-Anbindung | Paket 4; Registrierung und Laufzeitprüfung bleiben getrennt von Vault-Dateien. Gemeinsame Policy für MCP und Skripte |
+| DEV-22–24 | n8n, Markt-Historie, Gmail, Kalender und Tasks | Import/Markt/Workflow-Basis erhalten. Paket 5 erweitert vorhandene Adapter und Datenaktualitätsprüfung |
+| DEV-25–26 | Daily Briefing in der vorhandenen GUI und kanonischer Datenfluss | Paket 5; genau ein Hauptmenüpunkt, fünf interne Ansichten und echte statusgeprüfte Daten ohne Demo-Datensätze |
+| DEV-27–28 | Persistente kontrollierte Jobs, Freigaben und sichere Wirkungen | Phase-B-Leseaufträge wiederverwendbar. Paket 5 bindet Freigabe an Aktion und Inhalt. Produktive externe Aktionen und Zeitpläne benötigen Zustimmung |
+| DEV-29–30 | Konfigurierbares Netzwerk und responsive konsistente GUI | Bestehendes Netzwerk/Ingress erhalten. Pakete 2/5/6 erweitern Provider, Ansichten und Abnahme |
+| DEV-31 | Versionierte getrennte Datenhaltung und Migration | Bestehende PostgreSQL-/Qdrant-Backups und Altchat-Migration erhalten. Beide Upgradeverfahren bleiben Teil von Paket 1/6 |
+| DEV-32–36 | Phasen, neue und alte Abnahmen, Unterlagen, GitHub und Abschluss | Plan aktualisiert. Tests und Status je Paket. Geprüfte Arbeit ausschließlich nach `dev`, Stable-Übernahme separat |

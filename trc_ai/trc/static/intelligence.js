@@ -1,7 +1,7 @@
 /* Browser shell for the local chat. Content is rendered as text nodes. */
 (() => {
   const modes = { auto: "Automatisch", general: "Direkter Modellzugriff", knowledge: "Wissensdatenbank",
-    documents: "Dokumente", market: "Marktdaten", home: "Home Assistant", hermes: "Hermes" };
+    documents: "Dokumente", market: "Marktdaten", home: "Home Assistant" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus", memory:"Erinnerungen", context:"Aktueller Kontext",
     ha_action: "Geräte steuern", automation: "n8n-Bericht", calendar: "Kalender", tasks: "Aufgaben" };
   const routeLabel = route => ({ combined:"Mehrere Quellen", fast:"Direktantwort", ha_native:"Home Assistant", intelligent:"Intelligence Engine", agentic:"Hintergrundauftrag" })[route] || tools[route] || route;

@@ -5,8 +5,9 @@ COPY trc/obsidian/upstream/ ./
 RUN npm ci --no-audit --no-fund && npm run build
 FROM qdrant/qdrant:v1.18.0 AS vector_store
 FROM postgres:18-trixie
+ARG BUILD_VERSION=0.7.0
 LABEL org.opencontainers.image.source="https://github.com/firebreakHD/TRC-AI" \
-      org.opencontainers.image.version="0.7.0"
+      org.opencontainers.image.version="$BUILD_VERSION"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv supervisor tini libunwind8 libgomp1 poppler-utils \
        tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \

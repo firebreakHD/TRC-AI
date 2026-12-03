@@ -42,7 +42,6 @@ SERVICE_KEY = re.compile(r"[a-z][a-z0-9_-]{1,39}")
 LABELS = {
     "trc": "TRC-AI",
     "n8n": "n8n",
-    "hermes": "Hermes",
     "ollama": "Ollama",
     "home-assistant": "Home Assistant",
     "nextcloud": "Nextcloud",
@@ -58,7 +57,6 @@ LABELS = {
 PROBES = {
     "trc": "/healthz",
     "n8n": "/healthz/readiness",
-    "hermes": "/health/detailed",
     "ollama": "/api/version",
     "home-assistant": "/api/",
     "nextcloud": "/status.php",
@@ -220,7 +218,7 @@ def write_state(state):
 
 
 def validate_key(key):
-    if not SERVICE_KEY.fullmatch(key):
+    if key == "hermes" or not SERVICE_KEY.fullmatch(key):
         raise ValueError("Ungültige Dienstkennung")
 
 
@@ -260,7 +258,7 @@ def dashboard(startup, context):
         "connection": context,
         "services": [
             public_record(key, saved.get(key, {}), startup)
-            for key in dict.fromkeys([*LABELS, *saved])
+            for key in dict.fromkeys([*LABELS, *saved]) if key != "hermes"
         ],
     }
 
@@ -325,7 +323,6 @@ def update(key, command, startup):
             in {
                 "trc",
                 "n8n",
-                "hermes",
                 "ollama",
                 "home-assistant",
                 "nextcloud",

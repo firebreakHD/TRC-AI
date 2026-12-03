@@ -107,3 +107,38 @@ jobs:
           NOTES
           gh release create "$TAG" --verify-tag --title "TRC-AI $version" --prerelease --notes-file release-notes.md \
             trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip SHA256SUMS
+
+
+  dev-image:
+    if: startsWith(github.ref, 'refs/tags/next-v')
+    needs: linux-amd64
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify the development tag and build its image
+        id: image
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          git fetch origin dev
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/dev
+          version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
+          test -n "$version"
+          test "$TAG" = "next-v$version"
+          ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$version"
+          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - name: Publish only the development image
+        env:
+          DEV_IMAGE: ${{ steps.image.outputs.ref }}
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$DEV_IMAGE"

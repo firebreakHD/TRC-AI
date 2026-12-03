@@ -19,13 +19,31 @@ app = (root / "trc_ai/trc/app.py").read_text()
 dockerfile = (root / "trc_ai/Dockerfile").read_text()
 version = config["version"]
 assert version == contract["info"]["version"] == re.search(r'^VERSION = "(.*)"$', app, re.M)[1]
-assert f'org.opencontainers.image.version="{version}"' in dockerfile
+assert f"ARG BUILD_VERSION={version}" in dockerfile
 assert repo["url"] == config["url"]
 assert config["arch"] == ["amd64"]
 assert config["backup"] == "cold"
 assert config["ports"] == {f'{config["ingress_port"]}/tcp': None}
 if (manifest_path := root / "custom_components/trc_conversation/manifest.json").is_file():
     assert json.loads(manifest_path.read_text())["version"] == version
+
+# Supervisor enumerates both sibling manifests under one repository checkout.
+apps = {directory.name: yaml.safe_load((directory / "config.yaml").read_text())
+        for directory in root.iterdir() if directory.is_dir() and (directory / "config.yaml").is_file()}
+assert set(apps) == {"trc_ai", "trc_ai_next"}, apps.keys()
+dev = apps["trc_ai_next"]
+assert {entry["slug"] for entry in apps.values()} == set(apps)
+assert dev["url"] == config["url"] and dev["ingress"] and dev["boot"] == "manual"
+assert dev["stage"] == "experimental" and dev["image"] == "ghcr.io/firebreakhd/trc-ai-next-{arch}"
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", dev["version"])
+for field in ("arch", "backup", "ingress_port", "ports", "map", "schema", "options"):
+    assert dev[field] == config[field], field
+assert not any(dev["ports"].values())
+assert not any(dev["options"][role+"_token"] for role in ("admin", "chat", "workflow"))
+for filename in ("logo.png", "icon.png"):
+    assert (root / "trc_ai_next" / filename).read_bytes() != (root / "trc_ai" / filename).read_bytes()
+assert not (root / "trc_ai_next/Dockerfile").exists()
+print("Zwei HAOS-App-Einträge unter einer Repository-URL und eine gemeinsame Build-Quelle geprüft.")
 
 validate(contract)
 schema = {"$ref": "#/components/schemas/Batch", "components": contract["components"]}

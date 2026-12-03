@@ -29,7 +29,7 @@ from .engine import EngineError, Request as EngineRequest, build_registry, permi
 from .streaming import Generation, event
 from .components import COMPONENTS, History, Market, Period
 
-Mode = Literal["auto","general","knowledge","documents","market","home","hermes"]
+Mode = Literal["auto","general","knowledge","documents","market","home"]
 def active_profile(value):
     if value == "general":
         raise PydanticCustomError("retired_profile", "Wähle JARVIS oder FRIDAY.")
@@ -141,7 +141,6 @@ def install(app, authorize, read_model, require_database, ApiError):
         availability = {
             "auto": True, "general": routing.enabled("ollama"), "knowledge": True, "documents": True,
             "market": True, "home": routing.enabled("home-assistant"),
-            "hermes": routing.enabled("hermes") and any("hermes" in p.tools for p in value.profiles.values()),
         }
         return {"profiles":{k:{"name":p.name,"description":p.description} for k,p in value.profiles.items()},
                 "modes":availability}

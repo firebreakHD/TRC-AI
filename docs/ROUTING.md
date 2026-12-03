@@ -4,7 +4,7 @@
 
 Phase B verwendet bei **Alle** und **Nur internes Wissen** standardmäßig die gemeinsame Intelligence Engine. Anfragen ohne Anhänge erhalten nur die für Profil, Identität und Modus verfügbaren Werkzeugdefinitionen. Einfache deterministische Antworten und vorhandene native HA-Intents behalten den schnellen Pfad. Der Modellpfad kann voneinander unabhängige Lesewerkzeuge kombinieren oder einen persistenten Leseauftrag starten. Bei Bedarf werden weitere Werkzeuge anhand geprüfter Resultate ausgewählt. [Umsetzung und API](CHAT_SYSTEM.md#phase-b--intelligence-engine)
 
-Die folgenden Abschnitte dokumentieren das bisherige Routing als Grundlage für die Übernahme der übrigen Adapter.
+Die folgenden Abschnitte dokumentieren den historischen Stand bis v0.7.0. Der frühere Hermes-Adapter wurde in DEV einschließlich Gateway-Fallback entfernt.
 
 ## Ausgangspunkt in 0.3.1
 
@@ -33,6 +33,6 @@ Regeln verwenden den Wissensmodus, die Frage, einfache Schlüsselbegriffe, aktue
 
 Fehlende Daten, fehlende Freigaben und nicht erreichbare Dienste ergeben einen nachvollziehbaren Status. Allgemeine Ollama- und Home-Assistant-Anfragen innerhalb der laufenden App brauchen keine laufende Wissensdatenbank. Bei einem vollständigen TRC-Stopp stehen die separat eingerichteten Home-Assistant- und Ollama-Schnittstellen weiter bereit. Ein zusätzliches TRC-Add-on ist für diesen Entwicklungsstand nicht erforderlich.
 
-Codex bleibt eine spätere Integration. Die vorhandene Hermes-Konfiguration wird ausschließlich über das bestehende Gateway eingebunden.
+Der DEV-Pfad behandelt mehrstufige Aufgaben in der eigenen Intelligence Engine.
 
 [API-Vertrag](../contracts/openapi.yaml)

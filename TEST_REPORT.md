@@ -47,3 +47,10 @@ V3.0 nennt für `qwen3:4b-instruct` eine einzelne Inferenz von ca. 12,9 s mit ca
 Der erste Phase-B-Lauf brauchte explizite Kalender- und Aufgabenfreigaben für die Testfixture. Der erste Bestandsregressionslauf versuchte einen Admin-Upload in einen Chat eines anderen Bearer-Kontos. HTTP 404 entspricht der neuen Besitzergrenze. Der Wiederholungstest prüft zusätzlich den erfolgreichen Upload im eigenen Admin-Chat.
 
 Fixture-Laufzeiten und die reale Einzelmessung dienen der Nachvollziehbarkeit. Der Zielhardware-Benchmark, Browserkompatibilität außerhalb der geprüften Ansicht, echtes HAOS und die produktiven Dienste werden gesondert abgenommen.
+
+## DEV-Auftrag vom 3. Dezember 2026
+
+- Store-Metadaten statisch geprüft. Der gemeinsame Katalog enthält genau die beiden Slugs `trc_ai` und `trc_ai_next`. Die Konfigurationsschemata sind konsistent, beide nutzen Ingress ohne vorkonfigurierten Host-Port und DEV hat manuelles Booten. Separate Logos und Icons sind vorhanden. Der DEV-Image-Veröffentlichungsjob wurde auf YAML- und Shell-Syntax geprüft.
+- Upgrade und Bestandsregression bestanden. Im isolierten Docker-Lauf mit eingebundenem Entwicklungsquellcode wurden ein vorhandener Hermes-Modus und ältere Profilfreigaben migriert, und die alte Verbindung lässt sich in DEV nicht mehr aktivieren. Vorhandene Chats, Workflow-Belege, RAG, Obsidian mit E2EE sowie kaltes Backup und Restore wurden geprüft. PostgreSQL, Qdrant und CouchDB liefen tatsächlich. Ollama war in dieser Regression ein Protokoll-Fixture.
+- Vier Netzwerktests, YAML-/OpenAPI-/JavaScript-Prüfungen und 53 n8n-Exports mit 11 n8n-Unit-Tests bestanden. Die exportierten Workflows sind deaktiviert. Bestehende produktive n8n-Flows und deren Anmeldedaten wurden nicht verändert.
+- Offen bleiben der öffentliche GHCR-Pull eines DEV-Releases, der gemeinsame freigegebene Store-Kanal, die Installation und Aktualisierung beider Apps auf HAOS sowie der Bonsai-Lauf. Die Modellkarte ersetzt keine praktische Modellqualifikation.

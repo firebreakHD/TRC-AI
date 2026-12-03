@@ -1,26 +1,34 @@
-# Entwicklungsstand V3.0
+# Entwicklungsstand und aktualisierter Plan
 
-Stand 2. Dezember 2026. `dev` enthält die Phase-B-Grundfunktion auf Basis von `v0.7.0`.
+Stand 3. Dezember 2026. Dieser Plan ergänzt V3.0. Der geprüfte Phase-B-Commit `540ae02` bleibt die Entwicklungsbasis. Die neue Nummerierung bezeichnet Arbeitspakete im selben `dev`-Branch.
 
-| Stand | Ergebnis |
+## Bestand und Fortsetzung
+
+| Bestandteil | Tatsächlicher Stand |
 | --- | --- |
-| Implementiert | Fast, Intelligent und Agentic Path im normalen Chat-Aufruf. JARVIS und FRIDAY, profilgebundene Registry, serverseitige Policy, explizite Erinnerungen, TTL-Kontext, Hintergrundaufträge und Wiederanlauf. Die geerbte Obsidian-Integration bleibt nutzbar |
-| Automatisiert getestet | Phase-B-API-Abnahme mit PostgreSQL, echte Datenimporte, neues Testwerkzeug, Zugriffsgrenzen, Workflow-Fixture und Container-Neustart nach persistiertem Checkpoint. Upgrade und Restore separat geprüft |
-| Echte Dienste | PostgreSQL, Qdrant und CouchDB liefen im Docker-Test. Testbericht unterscheidet den Ollama-Protokoll-Test von lokalen Modellversuchen |
-| Reale HAOS-Hardware | V3.0 enthält Bestandsbeobachtungen des Betreibers. Für Phase B stehen HAOS, produktive Assist-Pipeline, Zielhardware-Benchmarks und Installationsvarianten aus |
-| Geplant | In Phase C bestehende Adapter vervollständigen, Dokumentauswertung nach Seiten und Abschnitten, dauerhaften Eingang und aussagekräftige Fehlerdiagnose ausbauen. Phasen D–G umfassen Paketierung, Migration, weitere Dienste, Feintuning und stabile Übernahme |
+| Repo-Basis | `v0.7.0` (`875d028`) enthält Obsidian PR #13. `codex/backend-integration` und `codex/obsidian-livesync` zeigen auf diesen Commit. Offene Alt-PRs #3, #4 und #5 sind in dieser Quellbasis enthalten. `main` entspricht `v0.1.0`. |
+| Phase B | Fast, Intelligent und Agentic Path, JARVIS und FRIDAY, Registry, Policy, explizite Erinnerungen, TTL-Kontext und Wiederanlauf. Getestet mit PostgreSQL, Chromium, Ollama-Fixture sowie einem echten nativen Tool Call mit `qwen3:4b-instruct`. |
+| Wissenssystem | PostgreSQL, Qdrant, BGE-M3, OCR, Dokumentparser und lesender Obsidian-LiveSync sind vorhanden. Positionsbezogenes Verständnis und sichere Inbox-Bereinigung bleiben offen. |
+| Daten und externe Dienste | n8n-Import, Deduplizierung, Märkte und lokale Kalender-/Aufgaben-Lesetools vorhanden. Produktive Integrationen und schreibende Adapter haben eigene Abnahmen und Freigaben. |
+| DEV-Katalog | `trc_ai_next` neben `trc_ai` katalogisiert, mit getrennter Identität und gemeinsamer Build-Quelle. Store-Promotion und öffentliche Verfügbarkeit des DEV-Images ausstehend. |
+| Hermes | Aktive Route, Auswahl und Dienstprüfung aus dem DEV-Backend und der Oberfläche entfernt. Versionierte SQLite-Migration setzt alte Modi auf `auto` und bewahrt Verläufe. Das vorhandene inaktive n8n-Archiv bleibt eigenständig. |
 
-## Entwicklungsphasen
+## Entwicklungspakete und Abnahme
 
-- **A · Analyse und Entwurf.** Repo- und Release-Basis identifiziert, Obsidian übernommen, Reuse- und Anforderungsmatrix, Migrationsvarianten, HAOS-Quellprüfung und Abnahme entworfen. Entscheidungsliste in ARCHITECTURE_DECISIONS.md.
-- **B · Grundsystem.** Vertikale Kette ausgeführt. Hintergrundaufträge wiederholen bei Neustart keine bereits persistierten Werkzeugschritte. Modell und Datenzugriff werden separat geprüft. Der dokumentierte Altpfad übernimmt vorerst Anhänge, explizite Kompatibilitätsmodi und bestehende HA-Aktionen.
-- **C · Nächster konkreter Auftrag.** Vorhandene Wissens-, Dokumenten-, HA- und Sprachadapter über den einheitlichen Vertrag vervollständigen. Die dokumentierte Fehlantwort auf die Frage nach dem letzten Dokumentabschnitt mit einem synthetischen Mietvertrag reproduzieren und korrigieren. Den vorhandenen Obsidian-Lesepfad erhalten. Die SMB-Analyse und Entscheidung zum erforderlichen Schreibrecht vor dem Eingangsordner abschließen.
-- **D–G · Offen.** Getrennte App-Pakete und beide Datenmigrationen, weitere Integrationen, Performance-Feintuning und stabile Übernahme nach Abnahme.
+| Neues Paket | Bisherige Phase | Vorhandenes Fundament | Nächster Umfang und Abnahme |
+| --- | --- | --- | --- |
+| 1 · DEV-Fundament | A und Installationsanteile aus D | Bestandsanalyse, getrennter Slug, Katalogmetadaten, CI | Gemeinsamen Store-Kanal freigeben, DEV-Image bereitstellen, in HAOS beide Apps parallel installieren und separat aktualisieren. Trennung für Daten, Ingress, Dienste, Ports und Konfiguration prüfen. Stabilen Updatepfad erhalten. |
+| 2 · Engine, Modelle und Registry | B sowie Erweiterungen aus C/E | Zwei Profile, native Ollama-Tool-Aufrufe und validierter JSON-Pfad, Registry, persistente Jobs | Lokalen Providervertrag um OpenAI-kompatible Endpunkte ergänzen. Gemeinsame Settings für Modell, Endpoint, Kontext, Temperatur, Timeout und Streaming. Capability-Probes, Tool-Audit und Wiederholungstests. Bonsai mit Aufgaben, Dokumenten, deutscher Sprachqualität, Coding und echten CPU/RAM-Messungen vergleichen. |
+| 3 · Wissen und Dokumente | C sowie Teile aus D | Vorhandener RAG-/OCR-/Watcher-Stack | Zuerst Mietvertrag-Regressionsfall, Seiten-/Abschnittsabruf, Folgefragen und inhaltliche Qualität. Danach Inbox mit Originalablage, Hash, Deduplizierung, atomarem Abschluss, Backup und Wiederanlauf. Schreibzugriff nur auf die konfigurierte Inbox. |
+| 4 · Obsidian Workspace | C/E | Lesender LiveSync-Spiegel aus v0.7.0 | Konfigurierbare Zuordnung der Bereiche Privat/Gemeinsam/KI. Bestehende Replikation um einen getrennt autorisierten Schreibpfad ergänzen. Tests für E2EE, Konflikte, Offline-Wiederanlauf, Herkunft, Versionen und Ausschluss von privater Indexierung ohne Freigabe. Lesender Betrieb bleibt bis zu dieser Freigabe nutzbar. |
+| 5 · Daily Briefing | C/E und spätere proaktive Arbeit | Bestehende GUI, n8n, PostgreSQL, Märkte, vorhandene Mail-/Kalender-/Tasks-Workflows | Genau ein Menüpunkt unter Chat. Interne Tabs Heute, Inbox, Wartet auf dich, Planung, Übersicht. Mit vorhandenen Datenquellen verbinden. Freigabebelege und Idempotenz vor echten Schreibwirkungen. Desktop, Tablet, iPhone und Ingress prüfen. |
+| 6 · Sprache und Zusammenspiel | C, F und stabiler Freigabeschritt G | HA Assist, bestehender SSE-Transport und Phase-B-Engine | Tatsächliche Deltas von vollständigen Antworten unterscheiden. Whisper/Piper, deutsche Stimmen und sicheres Filtern von Reasoning prüfen. Durchgängige Tests und Fujitsu-Benchmark unter realistischer Last. Stabiler Release- und Migrationsweg erst nach Abnahme. |
 
-## Offene Entscheidungen und technische Schulden
+Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme bleiben erhalten. Während der Pakete weiterhin n8n-Verträge und externe IDs testen. Produktspezifische Zugangsdaten, das tatsächliche HAOS-System und Rohdaten bleiben beim Betreiber.
 
-- Tatsächlich installierte HAOS-App-ID, Version, Store-URL und Supervisor-Version vor Migrations- und Paketabnahme bestätigen.
-- Vor schreibfähigem SMB-Eingang getrennten Mount oder nötige Rechteerweiterung abstimmen. Der bestehende Watcher bleibt lesend.
-- Die neue Engine veröffentlicht strukturierte Antworten nach der Quellenprüfung als Ganzes. Tokenweises Streaming und native Sprach-Wiedergabe der neuen Antworten stehen aus.
-- Die beim Upgrade migrierten Chats des früheren Standardprofils werden in Phase B JARVIS zugeordnet. Die explizite Profil- und Besitzerzuordnung in beiden Migrationswegen folgt in Phase D.
-- Main-README-Vorschlag enthält nur Dokumentation auf dem lokalen Branch `docs/main-readme-v3` (`88448b4`). Kein Merge und kein neues Release.
+## Entscheidungen und fehlende Referenzen
+
+- Der gemeinsame Store-Kanal und der aktuelle Stable-Installationskanal müssen abgeglichen werden. Unterschiedliche Store-Adressen ändern die HAOS-App-ID. Details und Optionen stehen im [Release-Prozess](RELEASE_PROCESS.md).
+- `TRC-INTEGRATION.md` und die erwähnten Daily-Briefing-Designvorlagen liegen im vorliegenden Arbeitsstand nicht vor. Workspace-Mapping konfigurierbar halten und den Schreibadapter erst anhand der realen Pfad-/Berechtigungszuordnung abnehmen.
+- Der Supervisor-Share-Mount gewährt beim Umschalten auf RW den ganzen Share. Für die Inbox die enger begrenzte Variante verifizieren, ehe Rechte geändert werden.
+- Bonsai läuft noch nicht auf dem Fujitsu. Ollama und `qwen3:4b-instruct` bleiben der getestete Funktionspfad. [Modellbefund](docs/CONFIGURATION.md#modellkandidat-in-der-dev-planung)

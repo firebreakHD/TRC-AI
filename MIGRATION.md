@@ -51,3 +51,6 @@ Vor Implementierung die Feldzuordnung pro tatsächlich installierter Quellversio
 | Obsidian `enabled`, `automatic`, `on_start`, `interval`, `markdown`, `attachments`, `deletions`, `retry`, `include`, `exclude` | Kompatible Filter- und Zeitparameter erhalten. `deletions` wirkt ausschließlich auf Next-Spiegel und Index nach verifiziertem Export |
 
 Phase B migriert die vorhandene SQLite-Tabelle in einer Transaktion auf Schema 3. Chats des früheren Profils `general` erhalten zunächst JARVIS und bewahren `original_profile=general`, ihre Nachrichten und Anhänge. Die vorherige Profilkonfiguration bleibt in `legacy_general_profile` erhalten. Der HA Config Entry bleibt bestehen und erhält nach Migration auf Version 2 die entsprechende Profil-ID. Eine interaktive Zuordnung und der vollständige Dev-Kopie-/Upgrade-Assistent bleiben Phase D.
+
+
+SQLite-Schema 4 setzt frühere Hermes-Chatmodi und Profilpräferenzen auf `auto` und entfernt die Hermes-Toolfreigabe. Nachrichten und vorhandene Historie bleiben bestehen. Der alte Dienstkonfigurationseintrag wird aus der aktiven Administration und den Dienstprobes ausgeschlossen. Dieser Quellcode ändert weder bestehende n8n-Instanzen noch fremde HAOS-Apps.

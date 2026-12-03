@@ -68,7 +68,7 @@ Whisper, Piper und Assist-Pipelines bleiben bei HA. Die Pipeline bestimmt die St
 
 ## Daten, Oberfläche und Migration
 
-RAG verwaltet private Anhänge getrennt vom dauerhaften Korpus. PostgreSQL speichert revisionsgebundene Dokumente, Chunks, ACL und Quellen. Qdrant-Projektionen müssen vollständig rekonstruierbar sein. Volltext, BGE-M3 und Reranking arbeiten mit begrenzten Kandidaten, OCR und Office nur bei Bedarf. Obsidian holt verifizierte, gefilterte Spiegel aus der bestehenden CouchDB. Marktdaten bleiben typisierte Zeitreihen samt Provenienz, Aktualität und Einheit. n8n behält bestehende Import-Bearer-Verträge, Warteschlangen, Data Tables und Workflows. Nextcloud, Talk, Google und Recherche werden als registrierte Adapter ergänzt. Hermes und Beeper sind optionale spätere Adapter.
+RAG verwaltet private Anhänge getrennt vom dauerhaften Korpus. PostgreSQL speichert revisionsgebundene Dokumente, Chunks, ACL und Quellen. Qdrant-Projektionen müssen vollständig rekonstruierbar sein. Volltext, BGE-M3 und Reranking arbeiten mit begrenzten Kandidaten, OCR und Office nur bei Bedarf. Obsidian holt verifizierte, gefilterte Spiegel aus der bestehenden CouchDB. Marktdaten bleiben typisierte Zeitreihen samt Provenienz, Aktualität und Einheit. n8n behält bestehende Import-Bearer-Verträge, Warteschlangen, Data Tables und Workflows. Nextcloud, Talk, Google und Recherche werden als registrierte Adapter ergänzt. Beeper bleibt zurückgestellt. Hermes ist als Adapter und Fallback ausgeschlossen.
 
 Der responsive Webchat verwendet genau die Modi **Alle** und **Nur internes Wissen**. Das Control Center liest dieselben freigegebenen Tool-Spezifikationen, Policies und Laufzeitmetriken, die die Engine verwendet. Einstellungen folgen einem validierten Schema mit deutscher Beschreibung, Wirkung und Neustart- oder Neuindex-Hinweis. Konfigurations- und Nutzerdaten verlassen die Serverseite nur in ihrer autorisierten Sicht.
 
@@ -118,7 +118,7 @@ Erste Planungsobergrenzen für Messläufe auf 32 GB RAM folgen. Werte werden nac
 | Hintergrund-Worker | 1 GiB | Ein ausführender Worker zunächst, keine freien LLM-Schleifen |
 | Reserve | 4 GiB | Host-Caches und Lastspitzen |
 
-Benchmark warm und kalt mit reproduzierbaren synthetischen Fällen. Vergleich mit Hermes bei gleicher Hardware, Anfrage, Werkzeugen und soweit möglich Modell. Ausweisen als Median und p95 mit Stichprobengröße und Fehlerrate. Separat erfassen: Routing, Registry-Auswahl, Inferenz und Laden, Tool-Ausführung, Embedding/RAG/Reranking, erstes sichtbares Delta, erste hörbare Ausgabe, Abschluss, RAM-Spitze und CPU-Verbrauch. Phase B prüft Budgets und Modellaufrufe funktional. Belastbare Zielwerte folgen aus realer Ollama- und HAOS-Messung.
+Benchmark warm und kalt mit reproduzierbaren synthetischen Fällen. Vergleich des bestehenden Ollama-Modells mit neuen Kandidaten bei gleicher Hardware, Anfrage und Werkzeugauswahl. Ausweisen als Median und p95 mit Stichprobengröße und Fehlerrate. Separat erfassen: Routing, Registry-Auswahl, Inferenz und Laden, Tool-Ausführung, Embedding/RAG/Reranking, erstes sichtbares Delta, erste hörbare Ausgabe, Abschluss, RAM-Spitze und CPU-Verbrauch. Phase B prüft Budgets und Modellaufrufe funktional. Belastbare Zielwerte folgen aus realer Ollama- und HAOS-Messung.
 
 ## Implementierter Stand Phase B
 

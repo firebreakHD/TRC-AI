@@ -6,12 +6,12 @@ TRC-AI ist eine lokal betriebene Assistenzplattform für Home Assistant. Sie ver
 
 ## Installationsstand
 
-| | TRC-AI | TRC-AI Next |
+| | TRC-AI (Stable-Kanal) | TRC-AI DEV |
 | --- | --- | --- |
 | Zweck | Bestehende Installation | Separat installierbare Entwicklungsvariante |
-| Verfügbarer Stand | **v0.7.0** als GitHub-Prerelease | **0.1.0** geplant, `next-v0.1.0` noch ausstehend |
+| Verfügbarer Stand | **v0.7.0** als GitHub-Prerelease | **0.1.0** im DEV-Katalog vorbereitet, Release ausstehend |
 | Slug | `trc_ai` | `trc_ai_next` geplant |
-| Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | `#dev` nach Fertigstellung des neuen Pakets |
+| Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | Derselbe freigegebene Katalog wie Stable. Veröffentlichungsfreigabe offen |
 | HA-Integration | `trc_conversation` | Eigene Conversation-Identität geplant |
 | Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | Phase B, lokale Grundsystemprüfung und spätere HAOS-Abnahme |
 
@@ -46,6 +46,9 @@ flowchart LR
 JARVIS und FRIDAY teilen Engine und Wissensinfrastruktur und erhalten eigene Modell-, Stimm- und Berechtigungseinstellungen. Das Zielsystem ist ein Fujitsu G6012 mit Intel Core i5, 32 GB RAM, AMD64, HAOS und lokaler CPU-Inferenz. Vorhandene Installationen von Ollama, Whisper, Piper, n8n und CouchDB werden weiterverwendet.
 
 ## Installation und Konfiguration
+
+Stable und DEV sollen in **einem Store-Eintrag** erscheinen. Nach Freigabe desselben Katalogs lassen sie sich getrennt installieren und aktualisieren. Der bestehende dokumentierte Stable-Kanal bleibt der aktuell installierbare Pfad. Der DEV-Eintrag ist vorbereitet und benötigt vor der Store-Installation ein veröffentlichtes, öffentlich ziehbares Image. [Anleitung für beide Apps](docs/INSTALLATION.md) · [Kanalentscheidung](RELEASE_PROCESS.md)
+
 
 1. Für **v0.7.0** in Home Assistant **Einstellungen → Apps → App-Store → Repositories** öffnen. Bei einer Neuinstallation den dokumentierten Kanal hinzufügen. Bei einem bestehenden System den vorhandenen Store-Eintrag beibehalten.
 2. App installieren und über den Sidebar-Eintrag öffnen. Im Control Center das vorhandene Ollama konfigurieren. Je nach Zugriffspfad die vorgesehenen Rollen und separaten Zugangsdaten einrichten.

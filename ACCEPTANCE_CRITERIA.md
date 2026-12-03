@@ -62,3 +62,13 @@ Jeder Test protokolliert Commit, Versionen, Umgebung, Geräte-/Dienststatus, syn
 | P | Werkzeuggrenze nachgewiesen. Ein im Wissensmodus angeforderter Kalenderaufruf wird trotz Modellvorschlag verweigert. Prüfung eingeschleuster Dokument-/E-Mail-Inhalte folgt |
 | R | Einzelversuch am Cloud-Rechner dokumentiert. Zielhardware- und Hermes-Vergleich bleiben offen |
 | W | Beide aktiven Profile per API und im Chromium-Webchat sowie die automatische Migration eines historischen `general`-Chats geprüft. Wahl der Zielzuordnung und realer Home-Assistant-Config-Entry-Test stehen aus |
+
+## Ergänzende Abnahme des DEV-Auftrags
+
+| Prüfung | Abnahmebedingung |
+| --- | --- |
+| Gemeinsamer Store | Eine einzige Repository-Adresse zeigt beide Pakete, anonymer DEV-Image-Pull funktioniert. Beide Apps parallel installieren, getrennte App-IDs, Ingress, DB, Ports, Tokens und Neustart prüfen. Stable separat aktualisieren, anschließend DEV separat aktualisieren und Rücksicherung abnehmen. |
+| Hermes-Rückbau | Upgrade mit aktiv gewesener Altkonfiguration bewahrt Chatverläufe und setzt alte Modi auf automatisch. Der DEV-API- und GUI-Pfad bietet weder Gateway noch Fallback an, und Anfragen können keine Gateway-Verbindung initiieren. Unabhängige Fremddienste werden nicht verändert. |
+| Obsidian-Schreibpfad | Bereits getestetes LiveSync-Lesen erhalten. Privat darf niemals verändert werden. Gemeinsame Änderungen haben Revisionsprüfung und Freigabe. KI-Dateien synchronisieren auch nach Verbindungsfehlern. Prüfen, dass Skripte und MCP dieselben Berechtigungen erzwingen. |
+| Daily Briefing | Ein Hauptmenüpunkt direkt unter Chat und fünf interne Ansichten. E-Mails, Kalender, Aufgaben und Marktdaten zeigen Quelle, Aktualität und fehlende Verbindung unterscheidbar an. Versand und andere externe Schreibwirkungen erfolgen nur zur bestätigten Version und werden idempotent belegt. |
+| Modell und Sprache | Bestehendes Modell bleibt nutzbar. Kandidat mit konkreten Dateien, Anbieter, Backend-Version, Kontext, RAM, CPU, deutschem Tool Calling und Dokumentenqualität messen. Assist gibt echte geprüfte Deltas aus und filtert technische Daten und Reasoning. |

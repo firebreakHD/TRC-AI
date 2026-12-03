@@ -56,7 +56,7 @@ def initialize():
         DB.chmod(0o600)
         conn.execute("PRAGMA journal_mode=WAL")
         version = conn.execute("PRAGMA user_version").fetchone()[0]
-        if version not in (0, 1, 2, 3):
+        if version not in (0, 1, 2, 3, 4):
             raise RuntimeError("unsupported_chat_schema")
         if not version:
             conn.executescript("BEGIN;\n" + Path(__file__).with_name("schema.sql").read_text() + "\nCOMMIT;")
@@ -76,6 +76,17 @@ def initialize():
                     conn.execute("INSERT INTO configuration VALUES ('legacy_general_profile',?)", (encode(legacy),))
                 conn.execute("UPDATE configuration SET body=? WHERE name='policy'", (encode(policy),))
             conn.execute("PRAGMA user_version=3")
+        if version < 4:
+            conn.execute("UPDATE chats SET mode='auto' WHERE mode='hermes'")
+            row = conn.execute("SELECT body FROM configuration WHERE name='policy'").fetchone()
+            if row:
+                policy = json.loads(row[0])
+                for profile in policy["profiles"].values():
+                    profile["tools"] = [tool for tool in profile["tools"] if tool != "hermes"]
+                    if profile.get("preferred") == "hermes":
+                        profile["preferred"] = "auto"
+                conn.execute("UPDATE configuration SET body=? WHERE name='policy'", (encode(policy),))
+            conn.execute("PRAGMA user_version=4")
         conn.execute("UPDATE messages SET state='interrupted' WHERE state IN ('running','acting')")
 
 

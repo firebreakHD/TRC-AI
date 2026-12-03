@@ -1,13 +1,27 @@
 # Installation
 
-## GitHub-App-Store
+## Stable und DEV über einen gemeinsamen HAOS-Store
 
-1. Öffne in Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories**. Füge `https://github.com/firebreakHD/TRC-AI#codex/backend-integration` hinzu, falls TRC-AI aus diesem Kanal noch fehlt. Für ein Update behältst du den vorhandenen Repository-Eintrag bei.
-2. Aktualisiere den Store. Öffne **TRC-AI** und installiere oder aktualisiere die App.
-3. Starte TRC-AI und öffne TRC Intelligence in der Home-Assistant-Seitenleiste. Mit Supervisor 2026.11 oder neuer gilt deine bestehende Home-Assistant-Admin-Sitzung.
-4. Setze bei Bedarf für n8n ein eigenes Workflow-Token. Direkte Browserzugriffe über einen separat konfigurierten Port verwenden weiterhin ein Admin- oder Chat-Token. `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` erzeugt einen geeigneten Wert.
+**Verfügbarkeit:** Die öffentlich verwendeten Stable-Kataloge führen aktuell nur TRC-AI. DEV ist im Entwicklungsstand katalogisiert. Die öffentlich ziehbare DEV-Image-Version und die Freigabe des gemeinsamen Katalogs stehen aus. Die folgenden gemeinsamen Schritte gelten ab dieser Freigabe.
 
-[Upgrade](UPGRADE.md) · [Wissensdatenbank einrichten](KNOWLEDGE.md)
+1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
+2. **Genau die freigegebene gemeinsame URL** verwenden. Bei einer vorhandenen Stable-Installation mit Branch-Suffix den bestehenden Eintrag beibehalten, wenn dieser als gemeinsamer Katalog freigegeben wird. Der bisher dokumentierte Eintrag lautet `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`. Die URL ohne Branch-Zusatz ist eine separate Supervisor-Repository-Identität.
+3. Store aktualisieren. Im selben Repository erscheinen **TRC-AI** (`trc_ai`) und **TRC-AI DEV** (`trc_ai_next`). Falls der experimentelle Eintrag ausgeblendet ist, den erweiterten Modus im HA-Benutzerprofil für den Store aktivieren.
+4. Eine vorhandene Stable-App beibehalten. Für eine Neuinstallation **TRC-AI** installieren und nach den vorhandenen Einrichtungsanweisungen konfigurieren.
+5. **TRC-AI DEV** separat installieren. Beide dürfen gleichzeitig installiert sein. DEV bewusst starten, sein eigenes Ingress **TRC AI DEV** öffnen und eigene Tokens und Test-Endpunkte verwenden. Die Host-Portfreigaben zunächst leer lassen. Bei einer ausdrücklich benötigten Freigabe je laufender App einen anderen Host-Port wählen.
+6. Produktive n8n-Webhook-Ziele, Vault-Schreibzugriff, Zeitpläne und Assist-Pipelines bei der Stable-Installation lassen. Für DEV getrennte Testquellen verwenden. Keine Produktivdaten in das DEV-Datenverzeichnis kopieren. Der gesicherte Import folgt dem Migrationsverfahren.
+
+### Stable aktualisieren
+
+Vor dem Update ein kaltes Backup erstellen. **Einstellungen → Apps → TRC-AI** öffnen und nur den Stable-Updatehinweis anwenden. Repository-Adresse und App-ID beibehalten. Daten, Authentifizierung, Dokumente, n8n-Import und Assist nach dem Start prüfen. Der derzeit veröffentlichte Store-Stand `v0.7.0` liegt auf dem Backend-Kanal. [Upgrade](UPGRADE.md) · [Backup und Wiederherstellung](BACKUP_RESTORE.md)
+
+### DEV aktualisieren
+
+Backup der DEV-App erstellen. Nach Veröffentlichung eines neuen DEV-Images und Aktualisierung desselben Store-Katalogs **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** öffnen. DEV behält eigene Daten und Konfiguration. Stable wird dabei separat verwaltet. Bei einem Fehler nur die DEV-App auf ihren gesicherten Stand zurücksetzen.
+
+### Bereits installierte Varianten mit anderer Store-Adresse
+
+Eine andere URL, ein anderer Branch-Suffix oder eine lokale Installation kann eine andere App-ID haben. Zuerst unter **Einstellungen → Apps** die bestehende App und Quelle ermitteln. Die Altinstanz samt Sicherung vorhalten. Erst nach geprüfter Migration auf die freigegebene gemeinsame Adresse in Betrieb nehmen. [Migrationswege](../MIGRATION.md)
 
 ## Lokale Installation für isolierte Tests
 

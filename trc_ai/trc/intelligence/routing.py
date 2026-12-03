@@ -16,9 +16,9 @@ from ..rag.store import Store
 from . import market, store, views
 from .components import Notice
 
-MODES = ("auto", "general", "knowledge", "documents", "market", "home", "hermes")
+MODES = ("auto", "general", "knowledge", "documents", "market", "home")
 TOOLS = ("general", "knowledge", "documents", "market", "news", "research", "reports",
-         "system", "home", "ha_action", "automation", "hermes", "calendar", "tasks", "memory", "context")
+         "system", "home", "ha_action", "automation", "calendar", "tasks", "memory", "context")
 LABELS = {
     "jarvis": "JARVIS", "friday": "FRIDAY",
 }
@@ -86,7 +86,7 @@ def policy():
     if config is not None:
         return Policy.model_validate(config)
     profiles = {
-        ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"hermes","calendar","tasks"}],
+        ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"calendar","tasks"}],
                        description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert"}[ident],
                        voice={"jarvis":"männlich", "friday":"weiblich"}[ident])
         for ident,label in LABELS.items()
@@ -204,8 +204,6 @@ def choose(question, mode, context, files, value):
         return "calendar"
     if has(question, r"\b(aufgabenliste|aufgaben|todos)\b"):
         return "tasks"
-    if has(question, r"\b(hermes|komplex\w*|mehrstufig\w*)\b"):
-        return "hermes"
     if has(question, r"\b(wissensdatenbank|projekt\w*|dokument\w*|notiz\w*|vault|unterlagen)\b"):
         return "knowledge"
     previous = next((item["route"] for item in reversed(context[:-1]) if item["role"] == "assistant"), "")
@@ -470,13 +468,7 @@ async def answer_route(route, question, context, files, profile, value, cfg, pre
     if route == "documents" and not sources:
         return "done","Für die Frage sind keine passenden, verarbeiteten Belege verfügbar.",{}
     messages, count = chat_messages(profile,context,cfg,sources,voice)
-    if route == "hermes":
-        result = await upstream("hermes","POST","/v1/chat/completions",value.timeout,body={
-            "model":profile.model or "hermes","stream":False,"messages":messages
-        })
-        answer = result["choices"][0]["message"]["content"]
-    else:
-        answer = await ollama_chat(profile,value,cfg,messages,progress if not sources and progress else lambda _: generation.first("first_llm_text"))
+    answer = await ollama_chat(profile,value,cfg,messages,progress if not sources and progress else lambda _: generation.first("first_llm_text"))
     if not isinstance(answer,str) or not answer.strip() or len(answer)>16000:
         raise Unavailable
     if sources:
