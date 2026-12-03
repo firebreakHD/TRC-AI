@@ -6,7 +6,7 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. DEV wird im selben Katalog zusätzlich sichtbar, sobald das geprüfte Image veröffentlicht und der Katalog ergänzt ist.
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.7.0 und TRC-AI DEV 0.1.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.1.0)
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.

@@ -10,7 +10,7 @@ Stand 3. Dezember 2026. Dieser Plan ergänzt V3.0. Der geprüfte Phase-B-Commit 
 | Phase B | Fast, Intelligent und Agentic Path, JARVIS und FRIDAY, Registry, Policy, explizite Erinnerungen, TTL-Kontext und Wiederanlauf. Getestet mit PostgreSQL, Chromium, Ollama-Fixture sowie einem echten nativen Tool Call mit `qwen3:4b-instruct`. |
 | Wissenssystem | PostgreSQL, Qdrant, BGE-M3, OCR, Dokumentparser und lesender Obsidian-LiveSync sind vorhanden. Positionsbezogenes Verständnis und sichere Inbox-Bereinigung bleiben offen. |
 | Daten und externe Dienste | n8n-Import, Deduplizierung, Märkte und lokale Kalender-/Aufgaben-Lesetools vorhanden. Produktive Integrationen und schreibende Adapter haben eigene Abnahmen und Freigaben. |
-| DEV-Katalog | `trc_ai_next` neben `trc_ai` katalogisiert, mit getrennter Identität und gemeinsamer Build-Quelle. Store-Promotion und öffentliche Verfügbarkeit des DEV-Images ausstehend. |
+| DEV-Katalog | `trc_ai_next` neben `trc_ai` katalogisiert, mit getrennter Identität und gemeinsamer Build-Quelle. Der gemeinsame Store-Katalog und das öffentlich abrufbare AMD64-Image für DEV 0.1.0 sind veröffentlicht. Die reale HAOS-Abnahme steht aus. |
 | Hermes | Aktive Route, Auswahl und Dienstprüfung aus dem DEV-Backend und der Oberfläche entfernt. Versionierte SQLite-Migration setzt alte Modi auf `auto` und bewahrt Verläufe. Das vorhandene inaktive n8n-Archiv bleibt eigenständig. |
 
 ## Entwicklungspakete und Abnahme
@@ -28,7 +28,7 @@ Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme blei
 
 ## Entscheidungen und fehlende Referenzen
 
-- Der gemeinsame Store-Kanal `#codex/backend-integration` ist bestätigt. Die Stable-App-ID bleibt grundsätzlich durch denselben Kanal und Slug erhalten. Der DEV-Katalogeintrag folgt dem anonymen Image-Pull. [Release-Prozess](RELEASE_PROCESS.md)
+- Der gemeinsame Store-Kanal `#codex/backend-integration` ist bestätigt. Die Stable-App-ID bleibt grundsätzlich durch denselben Kanal und Slug erhalten. Das DEV-Paket wurde nach erfolgreicher anonymer Image-Prüfung in diesem Katalog veröffentlicht. [Release-Prozess](RELEASE_PROCESS.md)
 - Die Vault-Schnittstellenbeschreibung vom 3. Dezember liegt vor. Erlaubte Bereiche und Tagesnotiz-Vertrag sind abgeleitet. Das Mapping bleibt konfigurierbar. Die zwei Daily-Briefing-Screenshots und die praktische Schreibabnahme stehen aus. [Workspace-Vertrag](docs/OBSIDIAN_INTEGRATION.md#workspace-vertrag)
 - Der Supervisor-Share-Mount gewährt beim Umschalten auf RW den ganzen Share. Für die Inbox die enger begrenzte Variante verifizieren, ehe Rechte geändert werden.
 - Bonsai läuft noch nicht auf dem Fujitsu. Ollama und `qwen3:4b-instruct` bleiben der getestete Funktionspfad. [Modellbefund](docs/CONFIGURATION.md#modellkandidat-in-der-dev-planung)
