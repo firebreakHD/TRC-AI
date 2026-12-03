@@ -23,7 +23,7 @@ Für die Intel-CPU ist **Q2_0 mit llama.cpp ab b11556** der dokumentierte Kandid
 
 Ollama bleibt der funktionierende Pfad. Der Entwicklungsplan sieht einen gemeinsamen Providervertrag für Ollama und lokale OpenAI-kompatible Endpunkte vor. Für die spätere Gegenprobe dieselben deutschen Aufgaben und Tools verwenden, zuerst 4.096 Kontext und einen Slot. Getrennt messen: Kaltstart, Zeit bis zur ersten Ausgabe, Gesamtzeit, CPU, Spitzen-RSS und KV-Cache. Die Build-Umgebung hatte für die kleinste passende GGUF-Datei keinen ausreichenden freien Speicher. Bonsai wurde in diesem Schritt anhand der Herstellerdaten untersucht und noch nicht ausgeführt.
 
-## Daily Briefing in TRC-AI DEV 0.2.0
+## Daily Briefing in TRC-AI DEV 0.2.1
 
 Öffne **TRC AI DEV → Daily Briefing** als Home-Assistant-Administrator oder mit dem DEV-Admin-Token. Die Ansichten verwenden die Uhrzeit des Browsers. Kalender, Aufgaben, Mail-Metadaten, Nachrichten, Berichte und Kurse kommen aus den vorhandenen n8n-Importen in die Datenbank der DEV-App. Richte dafür die bereits vorgesehenen Import-Workflows einer Testquelle auf die DEV-API mit eigenem Workflow-Token aus. **Aktualisieren** liest den aktuellen Datenbankstand. Der Knopf startet keine n8n-Synchronisation. Obsidian-Projektdateien kommen aus dem bestehenden Index des gemeinsamen Ordners `Gemeinsam/Projekte`. Für Zusammenfassung und Antwortvorschläge ist ein funktionsfähiges Ollama-Profil erforderlich. Antwortvorschläge verwenden den importierten Auszug.
 

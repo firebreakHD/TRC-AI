@@ -282,7 +282,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 }
 #memory-list:empty, #memory-status:empty { display: none; }
 
-#workspace > #briefing { width: min(100%, 89rem); padding-inline: clamp(1rem, 3vw, 2.5rem); }
+#workspace > section#briefing { width: min(100%, 89rem); padding-inline: clamp(1rem, 3vw, 2.5rem); }
 .briefing-top, .briefing-heading, .briefing-row, .briefing-tools, .briefing-actions { display: flex; align-items: center; gap: .65rem; }
 .briefing-top, .briefing-row { justify-content: space-between; }
 .briefing-top { flex-wrap: wrap; }
@@ -305,6 +305,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 .briefing-muted, .briefing-meta { color: var(--muted); font-size: .85rem; }
 .briefing-badge { border-radius: 2rem; background: var(--raised); padding: .15rem .5rem; color: var(--muted); font-size: .76rem; white-space: nowrap; }
 .briefing-row { padding: .64rem 0; border-top: 1px solid var(--line); min-width: 0; align-items: baseline; }
+.briefing-row > button { flex: 0 0 auto; white-space: nowrap; }
 .briefing-row time { color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .briefing-row p { margin: .15rem 0 0; }
 .briefing-tools, .briefing-actions { flex-wrap: wrap; }

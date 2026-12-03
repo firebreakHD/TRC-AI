@@ -1,6 +1,6 @@
 # Änderungsverlauf
 
-## DEV 0.2.0
+## DEV 0.2.1
 
 - Daily Briefing im bestehenden TRC mit Tagesübersicht, Inbox, Freigaben, Siebentagesplanung und Übersicht.
 - Bereits importierte Termine, Aufgaben, Mail-Metadaten, Marktdaten und Berichte. Projektübersicht aus dem vorhandenen Obsidian-Index.
