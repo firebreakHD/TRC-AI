@@ -23,13 +23,14 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, Val
 import psycopg
 from starlette.concurrency import run_in_threadpool
 
+from .backup import api as backup_api, gate as backup_gate, service as backup_service
 from . import network, settings, storage
 from .rag import config as knowledge_config
 from .rag import http as knowledge_http
 from .obsidian import api as obsidian_http
 from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
 SUPERVISOR_PEER = "172.30.32.2"
@@ -93,6 +94,7 @@ class ApiError(Exception):
 
 @asynccontextmanager
 async def lifespan(app):
+    await run_in_threadpool(backup_service.recover)
     app.state.tokens = settings.load_tokens()
     app.state.network_startup = network.load_startup()
     app.state.schema_ready = False
@@ -107,14 +109,21 @@ async def lifespan(app):
     except (OSError, sqlite3.Error, RuntimeError):
         logger.error("Chat-Speicher konnte nicht gestartet werden.")
         app.state.chat_ready = False
-    yield
-    tasks = list(app.state.chat_tasks.values())
-    for task in tasks:
-        task.cancel()
-    await gather(*tasks, return_exceptions=True)
+    await app.state.backup_startup()
+    try:
+        yield
+    finally:
+        await app.state.backup_shutdown()
+        tasks = list(app.state.chat_tasks.values())
+        for task in tasks:
+            task.cancel()
+        await gather(*tasks, return_exceptions=True)
 
 
 app = FastAPI(version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+
+
+app.add_middleware(backup_gate.Maintenance)
 
 
 @app.middleware("http")
@@ -365,3 +374,5 @@ knowledge_http.install(app, authorize, read_model, require_database, ApiError)
 intelligence_http.install(app, authorize, read_model, require_database, ApiError)
 
 obsidian_http.install(app, authorize, read_model, require_database, ApiError)
+
+backup_api.install(app, authorize, read_model, require_database, ApiError)

@@ -12,3 +12,7 @@ Persönliches, lokal betriebenes Assistenzsystem für Home Assistant OS. Der Ent
 - [API-Vertrag für n8n](contracts/workflow-contract.md)
 - [Testergebnisse](docs/TEST_REPORT.md)
 - [Fortsetzung der Entwicklung](docs/DEVELOPMENT_STATUS.md)
+
+## Portable Sicherungen
+
+Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](docs/BACKUP_RESTORE.md)

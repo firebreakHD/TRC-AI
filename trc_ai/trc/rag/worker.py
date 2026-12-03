@@ -10,6 +10,7 @@ import time
 
 import psycopg
 
+from ..backup import gate
 from .. import storage
 from ..obsidian import sync as obsidian
 from .config import UPLOADS, load
@@ -26,54 +27,60 @@ def run(store, config, stop):
     detail = None
     while not stop.is_set():
         try:
-            if store.set_worker("idle", detail):
-                store.set_worker("paused", detail)
-                stop.wait(3)
-                continue
-            if store.claim_repair():
-                store.set_worker("repairing")
-                try:
-                    result = store.reconcile(repair=True)
-                    logger.info("Vektorindex abgeglichen: %s", result)
-                    detail = None
-                except (psycopg.Error, Temporary, Rejected):
-                    detail = "projection_repair_failed"
-                continue
-            roots = config.source_roots()
-            if time.monotonic() >= scan_at:
-                scan_at = time.monotonic() + config.rag_poll_seconds
-                detail = None
-                for prefix, root in roots.items():
+            with gate.lock():
+                rebuilding = gate.ROOT / gate.PROJECTION
+                if store.set_worker("idle", detail) and not rebuilding.exists():
+                    store.set_worker("paused", detail)
+                    stop.wait(3)
+                    continue
+                if store.claim_repair() or rebuilding.exists():
+                    store.set_worker("repairing")
                     try:
-                        counts = store.scan(prefix, root, fingerprints)
-                        if counts["read_errors"] or counts["skipped"]:
-                            detail = "source_scan_incomplete"
-                        elif prefix.startswith("obsidian-"):
-                            vault = prefix.removeprefix("obsidian-")
-                            with obsidian.locked():
-                                snapshot = obsidian.current(vault)
-                                if snapshot and snapshot["generation"] == root.name and snapshot["deletions"]:
-                                    store.remove_obsidian(prefix,snapshot["files"])
-                    except (OSError, Rejected):
-                        detail = "source_root_unavailable"
-                for vault in obsidian.vaults():
-                    local = obsidian.location(vault)
-                    if not (local/"removed.json").exists():
-                        continue
-                    with obsidian.locked():
-                        worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})
-                        if worker.get("state")=="running" and worker.get("vault")==vault:
+                        result = store.reconcile(repair=True, refresh_existing=rebuilding.exists())
+                        rebuilding.unlink(missing_ok=True)
+                        logger.info("Vektorindex abgeglichen: %s", result)
+                        detail = None
+                    except (psycopg.Error, Temporary, Rejected):
+                        detail = "projection_repair_failed"
+                        stop.wait(3)
+                    continue
+                roots = config.source_roots()
+                if time.monotonic() >= scan_at:
+                    scan_at = time.monotonic() + config.rag_poll_seconds
+                    detail = None
+                    for prefix, root in roots.items():
+                        try:
+                            counts = store.scan(prefix, root, fingerprints)
+                            if counts["read_errors"] or counts["skipped"]:
+                                detail = "source_scan_incomplete"
+                            elif prefix.startswith("obsidian-"):
+                                vault = prefix.removeprefix("obsidian-")
+                                with obsidian.locked():
+                                    snapshot = obsidian.current(vault)
+                                    if snapshot and snapshot["generation"] == root.name and snapshot["deletions"]:
+                                        store.remove_obsidian(prefix,snapshot["files"])
+                        except (OSError, Rejected):
+                            detail = "source_root_unavailable"
+                    for vault in obsidian.vaults():
+                        local = obsidian.location(vault)
+                        if not (local/"removed.json").exists():
                             continue
-                        store.remove_obsidian("obsidian-"+vault,{})
-                        shutil.rmtree(local)
-            job = store.claim()
-            if job is None:
-                stop.wait(2)
-                continue
-            # The pause applies before the next claim; a claimed job finishes consistently.
-            store.set_worker("processing", detail)
-            result = store.process(roots, job)
-            logger.info("Dokumentauftrag abgeschlossen: %s", result)
+                        with obsidian.locked():
+                            worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})
+                            if worker.get("state")=="running" and worker.get("vault")==vault:
+                                continue
+                            store.remove_obsidian("obsidian-"+vault,{})
+                            shutil.rmtree(local)
+                job = store.claim()
+                if job is None:
+                    stop.wait(2)
+                    continue
+                # The pause applies before the next claim; a claimed job finishes consistently.
+                store.set_worker("processing", detail)
+                result = store.process(roots, job)
+                logger.info("Dokumentauftrag abgeschlossen: %s", result)
+        except gate.Busy:
+            stop.wait(1)
         except (psycopg.Error, OSError, Temporary, Rejected):
             logger.warning(
                 "Worker kann einen Verarbeitungsschritt derzeit nicht ausführen."
@@ -96,17 +103,21 @@ def main():
     store = Store(config, services)
     try:
         if args.reconcile:
-            storage.migrate()
-            store.init()
-            logger.info("Vektorindex %s", store.reconcile(repair=True))
+            with gate.lock():
+                storage.migrate()
+                store.init()
+                logger.info("Vektorindex %s", store.reconcile(repair=True))
             return
         with (UPLOADS / ".worker.lock").open("a") as guard:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
             while not stop.is_set():
                 try:
-                    storage.migrate()
-                    store.init()
+                    with gate.lock():
+                        storage.migrate()
+                        store.init()
                     break
+                except gate.Busy:
+                    stop.wait(1)
                 except (psycopg.Error, RuntimeError, Rejected):
                     logger.warning(
                         "Worker wartet auf Datenbank oder kompatible Indexkonfiguration."

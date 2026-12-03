@@ -11,6 +11,7 @@ import shutil
 import httpx
 from pydantic import ValidationError
 
+from ..backup import gate
 from . import sync
 
 logger = logging.getLogger("trc.obsidian")
@@ -55,58 +56,61 @@ def run(stop):
     next_status = 0.0
     while not stop.is_set():
         try:
-            paused = sync.load_json(sync.ROOT/"control.json",{}).get("paused",False)
-            if monotonic() >= next_status:
-                status(state="paused" if paused else "idle")
-                next_status = monotonic()+10
-            if paused:
-                stop.wait(3)
-                continue
-            for vault in sync.vaults():
-                with sync.locked():
-                    request = offer(vault,vault in startup)
-                    startup.discard(vault)
-                    if not request:
-                        continue
-                    profile, prior, action = request
-                    root = sync.location(vault)
-                    (root/"queue.json").unlink(missing_ok=True)
-                    previous = sync.current(vault) or {}
-                    sync.save_json(root/"status.json",{**prior,"state":"running","error":None})
-                status(state="running",vault=vault)
-                error = None
-                published = None
-                try:
-                    published = sync.run(vault,profile,force=bool(action.get("force")))
-                except (sync.SyncError,httpx.HTTPError,OSError,ValueError) as exc:
-                    error = error_code(exc)
-                    logger.info("Vault-Auftrag fehlgeschlagen (%s)",error)
-                with sync.locked():
-                    current = sync.read_profile(vault)
-                    if current and current == profile:
-                        if published:
-                            sync.save_json(root/"current.json",published)
-                            keep = {published["generation"],previous.get("generation")}
-                            for snapshot in (root/"snapshots").glob("*"):
-                                if sync.VAULT_ID.fullmatch(snapshot.name) and snapshot.name not in keep:
-                                    shutil.rmtree(snapshot)
-                        failures = min(prior.get("failures",0)+1,8) if error else 0
-                        newest = sync.load_json(root/"status.json",{})
-                        events = [*prior.get("events",[]),{"at":sync.timestamp(),"event":error or "verified"}][-20:]
-                        sync.save_json(root/"status.json",{
-                            "state":"error" if error else "ready","error":error,"failures":failures,
-                            "paused":newest.get("paused",False),
-                            "next":time()+(min(3600,min(profile.interval,15)*2**(failures-1)) if error else profile.interval),
-                            "events":events,
-                        })
-                    else:
-                        newest = sync.load_json(root/"status.json",{})
-                        sync.save_json(root/"status.json",{**newest,"state":"idle"})
-                    if published and (not current or current != profile) and published["generation"] != previous.get("generation"):
-                        shutil.rmtree(root/"snapshots"/published["generation"],ignore_errors=True)
-                next_status = 0
-                break
-            stop.wait(2)
+            with gate.lock():
+                paused = sync.load_json(sync.ROOT/"control.json",{}).get("paused",False)
+                if monotonic() >= next_status:
+                    status(state="paused" if paused else "idle")
+                    next_status = monotonic()+10
+                if paused:
+                    stop.wait(3)
+                    continue
+                for vault in sync.vaults():
+                    with sync.locked():
+                        request = offer(vault,vault in startup)
+                        startup.discard(vault)
+                        if not request:
+                            continue
+                        profile, prior, action = request
+                        root = sync.location(vault)
+                        (root/"queue.json").unlink(missing_ok=True)
+                        previous = sync.current(vault) or {}
+                        sync.save_json(root/"status.json",{**prior,"state":"running","error":None})
+                    status(state="running",vault=vault)
+                    error = None
+                    published = None
+                    try:
+                        published = sync.run(vault,profile,force=bool(action.get("force")))
+                    except (sync.SyncError,httpx.HTTPError,OSError,ValueError) as exc:
+                        error = error_code(exc)
+                        logger.info("Vault-Auftrag fehlgeschlagen (%s)",error)
+                    with sync.locked():
+                        current = sync.read_profile(vault)
+                        if current and current == profile:
+                            if published:
+                                sync.save_json(root/"current.json",published)
+                                keep = {published["generation"],previous.get("generation")}
+                                for snapshot in (root/"snapshots").glob("*"):
+                                    if sync.VAULT_ID.fullmatch(snapshot.name) and snapshot.name not in keep:
+                                        shutil.rmtree(snapshot)
+                            failures = min(prior.get("failures",0)+1,8) if error else 0
+                            newest = sync.load_json(root/"status.json",{})
+                            events = [*prior.get("events",[]),{"at":sync.timestamp(),"event":error or "verified"}][-20:]
+                            sync.save_json(root/"status.json",{
+                                "state":"error" if error else "ready","error":error,"failures":failures,
+                                "paused":newest.get("paused",False),
+                                "next":time()+(min(3600,min(profile.interval,15)*2**(failures-1)) if error else profile.interval),
+                                "events":events,
+                            })
+                        else:
+                            newest = sync.load_json(root/"status.json",{})
+                            sync.save_json(root/"status.json",{**newest,"state":"idle"})
+                        if published and (not current or current != profile) and published["generation"] != previous.get("generation"):
+                            shutil.rmtree(root/"snapshots"/published["generation"],ignore_errors=True)
+                    next_status = 0
+                    break
+                stop.wait(2)
+        except gate.Busy:
+            stop.wait(1)
         except (OSError,ValueError,ValidationError):
             logger.warning("Obsidian-Auftrag kann zurzeit nicht gelesen werden.")
             stop.wait(8)

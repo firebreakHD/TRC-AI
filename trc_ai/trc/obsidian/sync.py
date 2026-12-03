@@ -165,7 +165,10 @@ def vaults():
 
 
 def current(vault):
-    return load_json(location(vault)/"current.json")
+    record = load_json(location(vault)/"current.json")
+    if isinstance(record, dict) and VAULT_ID.fullmatch(str(record.get("generation", ""))):
+        return record
+    return None
 
 
 def source_roots():

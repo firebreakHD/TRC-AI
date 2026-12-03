@@ -6,6 +6,9 @@ install -d -m 0750 -o trc -g trc /data/config
 install -d -m 0700 -o trc -g trc /data/obsidian
 install -d -m 0700 -o trc -g trc /data/documents
 install -d -m 0700 -o qdrant -g qdrant /data/qdrant
+if [[ -d /config && ! -L /config && ! -L /config/trc-backups ]]; then
+    install -d -m 0700 -o trc -g trc /config/trc-backups
+fi
 install -d -m 0755 -o postgres -g postgres /run/postgresql
 install -d -m 0750 -o root -g trc /run/trc
 

@@ -17,6 +17,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from ..backup import gate
 from .. import storage
 from ..obsidian.metadata import for_file as obsidian_metadata
 from .extract import MAX_BYTES, SUFFIXES, Rejected, chunks, markdown, words
@@ -548,7 +549,7 @@ class Store:
             except (Temporary, psycopg.Error):
                 pass  # Reconciliation handles stale points; PostgreSQL has already committed.
 
-    def reconcile(self, repair=False):
+    def reconcile(self, repair=False, *, refresh_existing=False):
         with self.connection() as conn:
             self.lock(conn)
             self.check_index(conn)
@@ -560,8 +561,9 @@ class Store:
             vectors = set(self.services.point_ids())
             missing, stale = sorted(active - vectors), sorted(vectors - active)
             if repair:
-                for start in range(0, len(missing), 64):
-                    batch = [uuid.UUID(value) for value in missing[start : start + 64]]
+                refresh = sorted(active) if refresh_existing else missing
+                for start in range(0, len(refresh), 64):
+                    batch = [uuid.UUID(value) for value in refresh[start : start + 64]]
                     records = conn.execute(
                         "SELECT id, path, embedding FROM rag_chunks WHERE id=ANY(%s)",
                         (batch,),
@@ -577,6 +579,8 @@ class Store:
         }
 
     def lookup(self, question, prefix, limit, *, threshold=0.45, ignored_terms=()):
+        if (gate.ROOT / gate.PROJECTION).exists():
+            raise Temporary("projection_rebuild_pending")
         terms = list(
             dict.fromkeys(
                 word
