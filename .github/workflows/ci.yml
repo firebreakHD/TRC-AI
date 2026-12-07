@@ -25,6 +25,7 @@ jobs:
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
           node --check trc_ai/trc/static/wizard.js
+          node --check trc_ai/trc/static/integrations.js
           node --check trc_ai/trc/static/backup.js
           node --check trc_ai/trc/static/briefing.js
           node --check trc_ai/trc/static/obsidian.js
@@ -63,10 +64,14 @@ jobs:
           TRC_BACKUP_BROWSER: "1"
           TRC_BACKUP_EXTENDED: "1"
         run: python tests/backup.py
-      - name: Chromium setup wizards and screenshots
+      - name: Verify integration catalog and setup wizards in Chromium
         env:
           TRC_TEST_SCREENSHOTS: ci-preview
-        run: python tests/setup_wizard.py
+        run: |
+          baseline_dir="$(mktemp -d)"
+          git archive next-v0.4.0 trc_ai/trc/static | tar -x -C "$baseline_dir"
+          chmod -R a+rX "$baseline_dir"
+          TRC_TEST_PREVIOUS_STATIC="$baseline_dir/trc_ai/trc/static" python tests/setup_wizard.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
         with:

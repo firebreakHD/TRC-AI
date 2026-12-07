@@ -46,3 +46,9 @@ Ein Entwurf wird vor der Freigabe mit Empfänger, Betreff und Text angezeigt. TR
 - Unter **Obsidian LiveSync → Vault einrichten** wählst du Setup-URI oder manuelle Verbindung. Eine erfolgreiche Verbindung bestätigt CouchDB, Anmeldung und Datenbank. Die Entschlüsselung, der Abgleich und die Indexierung haben eigene Statusanzeigen.
 - Im Obsidian-Dialog legst du Ein- und Ausschlussmuster, Dokumentarten, Indexierung und Sync-Verhalten vor der ersten Übernahme fest. Für Ordner namens `Privat` gilt eine eigene Freigabe. Ausschlussmuster haben auch nach dieser Freigabe Vorrang.
 - **Verwaltung → Backup & Wiederherstellung** verwendet denselben Dialog für Export, Zeitplan, Prüfung und Übernahme zwischen Kanälen. [Backup und Wiederherstellung](BACKUP_RESTORE.md)
+
+## Integrationskatalog in DEV 0.5.0
+
+Öffne **Verwaltung → Netzwerk und Integrationen** und wähle den Dienst aus der Liste. Verbindungsstatus und Aktivierung werden getrennt angezeigt. Ein noch ungetestetes Profil erhält erst nach erfolgreicher Prüfung den Status „Verbunden“.
+
+**Obsidian** bündelt Vaults, Verbindungsassistent, Synchronisation und Diagnose. Falls vorher ein allgemeines CouchDB- oder Obsidian-Profil gespeichert war, findest du es unter **Diagnose und erweiterte Einstellungen → Gespeicherte Serverprofile**. Der Test eines Serverprofils ändert den Vault-Status nicht. Nextcloud und Talk verwenden eigene Profile innerhalb von Nextcloud. Die Lese- und Versand-Webhooks erscheinen gemeinsam unter Daily Briefing.

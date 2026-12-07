@@ -62,11 +62,11 @@ function navigate() {
     else link?.removeAttribute("aria-current");
   }
   if (accessRole) window.intelligence?.navigate(page);
-  if (accessRole==="admin" && ["netzwerk","betrieb","dokumente"].includes(page)) void window.obsidian?.load();
+  if (accessRole==="admin" && ["dokumente"].includes(page)) void window.obsidian?.load();
   if (page === "briefing") void window.briefing?.load();
   if (page === "dokumente" && accessRole) void loadDocuments();
   if (page === "betrieb" && accessRole) void loadBackend();
-  if (page === "netzwerk" && accessRole) void loadNetwork();
+  if (page === "netzwerk" && accessRole) void window.integrations?.load();
   if (page === "backup") void window.trcBackup?.load();
 }
 window.addEventListener("hashchange", () => { window.setupWizard?.close(); navigate(); });
@@ -134,13 +134,7 @@ byId("logout").addEventListener("click", () => {
   for (const id of ["document-list", "documents-message", "backend-errors", "backend-message", "backend-jobs"]) byId(id).replaceChildren();
   byId("backend-pause").disabled = true;
   byId("documents-next").hidden = true;
-  networkServices.clear();
-  byId("network-form").reset();
-  byId("network-form").hidden = true;
-  byId("network-service").replaceChildren();
-  byId("network-startup").replaceChildren();
-  byId("network-load").textContent = "";
-  byId("network-result").textContent = "";
+  window.integrations?.reset();
   for (const item of document.querySelectorAll("dd, #status, #preferences-message")) item.textContent = "";
   byId("workspace").hidden = true;
   byId("login").hidden = false;
@@ -166,230 +160,6 @@ byId("preferences").addEventListener("submit", async (event) => {
     if (!signal.aborted) message.textContent = error.message;
   } finally {
     button.disabled = false;
-  }
-});
-
-const networkServices = new Map();
-const networkForm = byId("network-form");
-const serviceSelect = byId("network-service");
-const networkMessage = byId("network-result");
-const testButton = byId("network-test");
-const customKey = "__new__";
-let networkBusy = false;
-const localTime = new Intl.DateTimeFormat("de-AT", { dateStyle: "medium", timeStyle: "short" });
-
-function showCredentialFields() {
-  const mode = byId("network-auth").value;
-  byId("network-credentials").hidden = mode === "none";
-  byId("network-name-label").hidden = mode !== "basic";
-}
-
-function showNetworkService() {
-  const key = serviceSelect.value;
-  const row = networkServices.get(key) || {};
-  networkForm.reset();
-  networkForm.hidden = key !== "trc";
-  const inline = byId("network-inline");
-  inline.hidden = key === "trc";
-  inline.setAttribute("aria-expanded", String(!networkForm.hidden));
-  byId("network-custom").hidden = key !== customKey;
-  byId("network-key").required = key === customKey;
-  byId("network-enabled").checked = Boolean(row.enabled);
-  byId("network-internal").value = row.internal_url ?? "";
-  byId("network-public").value = row.public_url ?? "";
-  byId("network-internal").disabled = key === "trc";
-  byId("network-public").disabled = key === "trc";
-  byId("network-reference").value = row.credential_reference ?? "";
-  byId("network-timeout").value = row.timeout_seconds ?? "";
-  byId("network-auth").value = row.auth_mode ?? "none";
-  byId("network-tls").value = row.tls_verification ?? "system";
-  byId("network-credential").textContent = row.has_credential ? "Zugangsdaten sind gespeichert." : "";
-  testButton.disabled = networkBusy || !row.enabled;
-  byId("network-check").className = "admin-status";
-  byId("network-wizard").hidden = key === "trc";
-  const context = byId("network-context");
-  context.hidden = !["couchdb","obsidian"].includes(key);
-  context.textContent = "Dieses Dienstprofil prüft den CouchDB-Server allgemein. Obsidian LiveSync verwendet die separat gespeicherten Zugangsdaten und Statusprüfungen der Vaults.";
-  networkMessage.textContent = "";
-  const check = row.last_check?.message ?? "Noch keine Prüfung";
-  const last = row.last_success_at ? localTime.format(new Date(row.last_success_at)) : "keine";
-  byId("network-check").textContent = `${check} Letzte erfolgreiche Prüfung ${last}.`;
-  showCredentialFields();
-}
-
-async function loadNetwork(selection = serviceSelect.value || "trc") {
-  const signal = session.signal;
-  try {
-    const { startup, connection, services } = await api("admin/network");
-    if (signal.aborted) return;
-    const fields = [
-      ["Interne Adresse", startup.network_internal_url],
-      ["Öffentliche Adresse", startup.network_public_url],
-      ["Proxy-Modus", startup.network_proxy_mode === "direct" ? "Direkt" : "Vertrauenswürdiger Proxy"],
-      ["Proxy-Adressen", startup.network_trusted_proxies.join(", ")],
-      ["TLS-Modus", startup.network_tls_mode === "proxy_https" ? "HTTPS am Proxy" : "HTTP im internen Netz"],
-      ["Eigene CA", startup.network_ca_file],
-      ["Standard-Zeitlimit", `${startup.network_timeout_seconds} s`],
-      ["Aktueller Zugriff", connection.trusted_proxy ? "Über einen vertrauenswürdigen Proxy" : "Direkt oder HA Ingress"],
-    ];
-    byId("network-startup").replaceChildren(...fields.map(([label, value]) => {
-      const element = document.createElement("div");
-      const name = document.createElement("dt");
-      const data = document.createElement("dd");
-      name.textContent = label;
-      data.textContent = value || "–";
-      element.append(name, data);
-      return element;
-    }));
-    networkServices.clear();
-    for (const row of services) networkServices.set(row.key, row);
-    serviceSelect.replaceChildren(...services.map(row => new Option(row.label, row.key)),
-      new Option("Weiteren Dienst hinzufügen", customKey));
-    serviceSelect.value = networkServices.has(selection) || selection === customKey ? selection : "trc";
-    byId("network-load").textContent = "";
-    showNetworkService();
-  } catch (error) {
-    if (!signal.aborted) byId("network-load").textContent = error.message;
-  }
-}
-
-serviceSelect.addEventListener("change", showNetworkService);
-byId("network-inline").addEventListener("click", event => {
-  networkForm.hidden = !networkForm.hidden;
-  event.currentTarget.setAttribute("aria-expanded", String(!networkForm.hidden));
-});
-networkForm.addEventListener("input", () => { networkMessage.textContent = "Ungespeicherte Änderungen."; });
-byId("network-auth").addEventListener("change", showCredentialFields);
-function networkCommand(key, get = byId) {
-  const auth = get("network-auth").value;
-  const command = {
-    enabled: get("network-enabled").checked,
-    internal_url: key === "trc" ? "" : get("network-internal").value,
-    public_url: key === "trc" ? "" : get("network-public").value,
-    auth_mode: auth,
-    credential_reference: get("network-reference").value,
-    timeout_seconds: get("network-timeout").valueAsNumber || null,
-    tls_verification: get("network-tls").value,
-  };
-  if (auth !== "none") {
-    if (get("network-name").value && auth === "basic") command.username = get("network-name").value;
-    if (get("network-secret").value) command.secret = get("network-secret").value;
-    command.remove_secret = get("network-remove").checked;
-  }
-  return command;
-}
-
-networkForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (networkBusy) return;
-  const signal = session.signal;
-  const key = serviceSelect.value === customKey ? byId("network-key").value : serviceSelect.value;
-  const command = networkCommand(key);
-  networkBusy = true;
-  event.submitter.disabled = serviceSelect.disabled = testButton.disabled = true;
-  try {
-    await api(`admin/network/services/${encodeURIComponent(key)}`, {
-      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(command),
-    });
-    if (signal.aborted) return;
-    await loadNetwork(key);
-    if (!signal.aborted) networkMessage.textContent = "Gespeichert. Änderungen sind sofort aktiv.";
-  } catch (error) {
-    if (!signal.aborted) networkMessage.textContent = error.message;
-  } finally {
-    networkBusy = false;
-    event.submitter.disabled = serviceSelect.disabled = false;
-    testButton.disabled = !networkServices.get(serviceSelect.value)?.enabled;
-  }
-});
-
-byId("network-wizard").addEventListener("click", () => {
-  const selected = serviceSelect.value;
-  const controls = new Map([...networkForm.querySelectorAll("[id]")].map(node => [node.id, node]));
-  const get = id => controls.get(id);
-  const key = () => selected === customKey ? get("network-key").value.trim() : selected;
-  const take = ids => ids.map(id => get(id).closest("label"));
-  const slots = new Map();
-  function lift(node) {
-    if (!slots.has(node)) {
-      const placeholder = document.createComment("setup wizard");
-      node.before(placeholder);
-      slots.set(node, placeholder);
-    }
-    return node;
-  }
-  const picked = (...ids) => take(ids).map(lift);
-  const title = networkServices.get(selected)?.label || "Neuer Dienst";
-  const result = document.createElement("p");
-  result.setAttribute("role", "status");
-  const check = setupWizard.button("Verbindung testen");
-  let verified = "", savedKey;
-  const signature = () => JSON.stringify([key(), networkCommand(key(), get)]);
-  networkForm.hidden = true;
-  const internal = get("network-internal");
-  internal.required = true;
-  check.addEventListener("click", async () => {
-    check.disabled = true;
-    const tested = signature();
-    result.textContent = "Die Verbindung wird geprüft …";
-    try {
-      const reply = await api(`admin/network/services/${encodeURIComponent(key())}/preview`, {
-        ...jsonBody("POST", networkCommand(key(), get)), timeout:40000,
-      });
-      verified = reply.status === "available" ? tested : "";
-      result.textContent = reply.message;
-    } catch (error) { verified = ""; result.textContent = error.message; }
-    finally { check.disabled = false; }
-  });
-  const steps = [
-    {title:"Dienstadresse",description:"Gib die interne Basisadresse ein. Öffentliche Adressen sind optional.",
-     fields:()=>[...(selected === customKey ? [lift(get("network-custom"))] : []),...picked("network-internal","network-public")]},
-    {title:"Anmeldung",description:"Gespeicherte Zugangsdaten kannst du für dieselbe Adresse weiterverwenden.",
-     fields:()=>[...picked("network-auth"),lift(get("network-credentials"))]},
-    {title:"Verbindung prüfen",description:"Der Test verwendet diese Eingaben, ohne das Dienstprofil zu speichern.",
-     fields:()=>[...picked("network-tls","network-timeout"), check, result],
-     validate:()=>{if (verified !== signature()) throw new Error("Prüfe zuerst die aktuelle Verbindung.");}},
-    {title:"Zusammenfassung",description:"Erst mit Speichern wird das Dienstprofil übernommen.",
-     fields:()=>{
-       const text = document.createElement("p");
-       text.textContent = title + " · " + internal.value;
-       return [text,...picked("network-reference","network-enabled")];
-     }},
-  ];
-  setupWizard.open({title,steps,onClose:()=>{
-    internal.required = false;
-    for (const [node, placeholder] of slots) placeholder.replaceWith(node);
-    if (accessRole !== "admin") return;
-    if (savedKey) void loadNetwork(savedKey).then(()=>{ networkMessage.textContent = "Dienstprofil gespeichert."; });
-    else showNetworkService();
-  },finish:async()=>{
-    // Do not change the controls while the wizard still owns them.
-    const service = key();
-    await api(`admin/network/services/${encodeURIComponent(service)}`, jsonBody("PUT", networkCommand(service, get)));
-    savedKey = service;
-  }});
-});
-
-testButton.addEventListener("click", async () => {
-  if (networkBusy) return;
-  const signal = session.signal;
-  const key = serviceSelect.value;
-  networkBusy = true;
-  testButton.disabled = serviceSelect.disabled = true;
-  networkMessage.textContent = "Gespeicherte Verbindung wird geprüft …";
-  try {
-    const result = await api(`admin/network/services/${encodeURIComponent(key)}/test`, {
-      method: "POST", timeout: 40000,
-    });
-    if (signal.aborted) return;
-    networkServices.set(key, result);
-    showNetworkService();
-  } catch (error) {
-    if (!signal.aborted) networkMessage.textContent = error.message;
-  } finally {
-    networkBusy = false;
-    serviceSelect.disabled = false;
-    testButton.disabled = !networkServices.get(serviceSelect.value)?.enabled;
   }
 });
 

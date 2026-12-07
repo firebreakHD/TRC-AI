@@ -217,6 +217,11 @@ def control_center():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/ui/integrations.js")
+def integrations_script():
+    return FileResponse(STATIC / "integrations.js", media_type="text/javascript")
+
+
 @app.get("/ui/wizard.js")
 def wizard_script():
     return FileResponse(STATIC / "wizard.js", media_type="text/javascript")

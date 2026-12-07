@@ -403,3 +403,89 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 
 .admin-section-settings { margin-block: .8rem 1.15rem; }
 .admin-section-settings > summary { font-weight: 650; color: var(--accent); }
+
+#workspace > section#netzwerk {
+  width: min(100%, 94rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+.integrations-header { margin: .25rem 0 1.15rem; }
+.integrations-header h1 { margin: 0 0 .25rem; }
+.integrations-header p, .integration-heading p, .integration-overview > p { margin: 0; color: var(--muted); }
+#network-load:empty, #network-result:empty, #obsidian-message:empty { display: none; }
+.integration-layout { display: grid; grid-template-columns: minmax(17rem, 22rem) minmax(0, 1fr); align-items: start; gap: 1.4rem; }
+.integration-index { min-width: 0; position: sticky; top: .8rem; max-height: calc(100dvh - 7rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.integration-group { margin: 0 0 .9rem; }
+.integration-group h2 { margin: .25rem .25rem .45rem; color: var(--muted); font-size: .79rem; letter-spacing: .02em; }
+#netzwerk .integration-choice {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .55rem;
+  width: 100%; margin: 0 0 .28rem; padding: .55rem; text-align: left;
+  border: 1px solid transparent; border-radius: .75rem; background: transparent; color: var(--text);
+}
+#netzwerk .integration-choice:is(:hover,[aria-current]) { background: var(--surface); border-color: var(--line); }
+#netzwerk .integration-choice[aria-current] { background: var(--tint); }
+.integration-symbol {
+  width: 2rem; height: 2rem; display: inline-grid; place-items: center;
+  background: var(--raised); color: var(--accent); border-radius: .65rem;
+}
+.integration-symbol .icon { width: 1.1rem; height: 1.1rem; }
+.integration-choice-text, .integration-indicators { display: grid; gap: .22rem; min-width: 0; }
+.integration-choice-text strong { font-size: .89rem; overflow-wrap: anywhere; }
+.integration-summary { color: var(--muted); font-size: .76rem; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.integration-indicators { justify-items: end; }
+.integration-activity { color: var(--muted); font-size: .69rem; font-weight: 500; }
+.integration-badge { padding: .18rem .45rem; border-radius: 2rem; white-space: nowrap; font-size: .72rem; color: var(--muted); background: var(--raised); }
+.integration-badge[data-tone=good] { color: light-dark(#126343,#a2e8c2); background: light-dark(#e2f5e8,#183b30); }
+.integration-badge[data-tone=warn] { color: light-dark(#754d12,#ffdfa4); background: light-dark(#fff0cc,#45351e); }
+.integration-badge[data-tone=bad] { color: light-dark(#8f2032,#ffb5c4); background: light-dark(#fce5ea,#502735); }
+.integration-add { width: 100%; text-align: left; }
+.integration-stage { min-width: 0; }
+.integration-overview, .integration-detail {
+  padding: clamp(1rem, 2.2vw, 1.7rem); border: 1px solid var(--line); border-radius: 1rem;
+  background: var(--surface); overflow-wrap: anywhere;
+}
+.integration-overview h2 { margin: 0 0 1rem; }
+.integration-metrics, .vault-metrics, .integration-facts {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap: .75rem;
+  margin: .8rem 0 1rem;
+}
+.integration-metrics > div, .vault-metrics > div { padding: .55rem .65rem; background: var(--canvas); border: 1px solid var(--line); border-radius: .65rem; }
+.integration-metrics dt, .vault-metrics dt, .integration-facts dt { font-size: .77rem; }
+.integration-metrics dd, .vault-metrics dd, .integration-facts dd { margin: .2rem 0 0; font-weight: 650; }
+.integration-metrics dd { font-size: 1.25rem; }
+.integration-back { margin-bottom: .65rem; padding-inline: 0; border-color: transparent !important; color: var(--accent) !important; }
+.integration-heading { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .7rem; margin-bottom: 1.3rem; }
+.integration-heading .integration-symbol { width: 2.65rem; height: 2.65rem; }
+.integration-heading h2 { margin: 0 0 .2rem; }
+.integration-heading p { font-size: .88rem; }
+.integration-state { display: flex; flex-direction: column; align-items: end; gap: .22rem; }
+.integration-panel { border-top: 1px solid var(--line); padding-block: 1rem .25rem; min-width: 0; }
+.integration-panel + .integration-panel { margin-top: .9rem; }
+.integration-panel-header { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: .7rem; }
+.integration-panel-header h3 { margin: 0 0 .25rem; }
+.integration-panel-header p { margin: 0; }
+.integration-profile-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .85rem; }
+.integration-profile-tabs [aria-pressed=true] { color: var(--accent); background: var(--tint); }
+.integration-diagnostics summary { color: var(--accent); font-weight: 650; }
+.integration-diagnostics > h3, #obsidian-legacy > h3 { font-size: 1rem; margin: .9rem 0 .35rem; }
+#obsidian-legacy { border-top: 1px solid var(--line); margin-top: .8rem; }
+#obsidian-vaults { margin: .8rem 0 .3rem; }
+#obsidian-vaults > li { list-style: none; }
+.vault-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.vault-tags { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; color: var(--muted); font-size: .79rem; }
+.vault-name { font-size: 1.03rem; }
+.vault-error { color: light-dark(#8f2032,#ffb5c4); }
+#netzwerk .document-actions { flex-wrap: wrap; }
+#netzwerk :is(.admin-button,.integration-add):focus-visible { outline-offset: 2px; }
+@media (max-width:62rem) {
+  .integration-layout { display: block; }
+  .integration-index { position: static; max-height: none; overflow: visible; }
+  .integration-layout[data-view=list] .integration-stage, .integration-layout[data-view=detail] .integration-index { display: none; }
+  .integration-choice .integration-summary { white-space: normal; }
+  .integration-detail { padding-inline: 1rem; }
+}
+@media (max-width:30rem) {
+  .integration-heading { grid-template-columns: auto minmax(0,1fr); }
+  .integration-state { grid-column: 2; align-items: start; flex-direction: row; flex-wrap: wrap; }
+  .integration-heading p { font-size: .83rem; }
+}

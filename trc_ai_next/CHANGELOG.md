@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.0
+
+- Neuer Integrationskatalog mit Statusübersicht, gemeinsamer Detailansicht und eigener Navigation für Smartphones.
+- Ein Einstieg für Obsidian mit Vaults, LiveSync, Filtern, Berechtigungen und Diagnose. Gespeicherte allgemeine CouchDB- und Obsidian-Profile sind in der Diagnose erreichbar.
+- Nextcloud und Talk sowie die Briefing-Webhooks sind jeweils in ihrer Integration zusammengefasst. Die vorhandenen Verbindungsassistenten und Zugangsdaten werden weiterverwendet.
+
 ## 0.4.0
 
 - Einheitliche Einrichtungsdialoge für Obsidian, Dienstverbindungen, Backups, Zeitpläne und die Wiederherstellung zwischen Stable und DEV.

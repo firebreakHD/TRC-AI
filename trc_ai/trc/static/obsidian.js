@@ -39,7 +39,7 @@
     livesync_decryption:"Verschlüsselungsprofil oder Passphrase prüfen",
   };
   const route = "admin/obsidian";
-  let vaults = [];
+  let vaults = [], loadId = 0;
   const message = (value) => { byId("obsidian-message").textContent=value; };
   const post = (body) => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const stamp = (value) => value ? new Date(value).toLocaleString("de-AT") : "–";
@@ -208,12 +208,35 @@
   function detail(row) {
     const li=document.createElement("li"), heading=document.createElement("strong"), info=document.createElement("p");
     heading.textContent=row.label;
-    info.textContent=[errorLabels[row.sync.state]||row.sync.state||"Bereit",row.files+" Dateien",
-      (row.indexed??"–")+" indexiert",(row.pending??"–")+" ausstehend",(row.index_errors??"–")+" Indexfehler",
-      (row.bytes/1048576).toLocaleString("de-AT",{maximumFractionDigits:2})+" MiB",
-      row.last_seconds==null?null:row.last_seconds.toLocaleString("de-AT")+" s",
-      row.export_peak_kib==null?null:Math.round(row.export_peak_kib/1024)+" MiB Export-Spitzenwert",
-      stamp(row.last_success)].filter(value=>value!==null).join(" · ");
+    const header = make("div","");
+    header.className = "vault-heading";
+    heading.className = "vault-name";
+    const flags = make("div","");
+    flags.className = "vault-tags";
+    const syncStatus=make("span",errorLabels[row.sync.state]||row.sync.state||"Bereit");
+    syncStatus.className="integration-badge";
+    syncStatus.dataset.tone = row.sync.state==="error" ? "bad" : row.sync.state==="ready" ? "good" :
+      row.sync.state==="running" ? "warn" : "muted";
+    flags.append(syncStatus,make("span",row.enabled&&!row.sync.paused?"Aktiv":"Inaktiv"));
+    header.append(heading,flags);
+    info.className="admin-status";
+    info.textContent="Letzter erfolgreicher Abgleich · "+stamp(row.last_success);
+    const metrics=make("dl","");
+    metrics.className="vault-metrics";
+    for (const [label,value] of [
+      ["Dateien",row.files],["Indexiert",row.indexed],["Wartend",row.pending],
+      ["Spiegel",(row.bytes/1048576).toLocaleString("de-AT",{maximumFractionDigits:2})+" MiB"],
+    ]) {
+      const item=make("div","");
+      item.append(make("dt",label),make("dd",String(value??"–")));
+      metrics.append(item);
+    }
+    const error=make("p",[
+      row.sync.error ? errorLabels[row.sync.error] || row.sync.error : "",
+      row.index_errors ? row.index_errors+" Indexfehler" : "",
+    ].filter(Boolean).join(" · "));
+    error.className="vault-error";
+    error.hidden=!error.textContent;
     li.className = "admin-vault-row";
     const actions = document.createElement("div");
     actions.className = "document-actions";
@@ -223,14 +246,20 @@
     summary.setAttribute("aria-label","Weitere Vault-Aktionen");
     const secondary = document.createElement("div");
     secondary.className="document-actions";
-    const state = make("p", row.sync?.state === "ready" ? "Letzte Verbindung beim Abgleich bestätigt" : "Verbindung separat prüfbar");
+    const state = make("p", row.last_success ? "Verbindung beim letzten erfolgreichen Abgleich bestätigt" : "Verbindung noch nicht bestätigt");
     state.className = "admin-status";
+    state.setAttribute("role","status");
     const syncButton = button(labels.sync, () => dispatch("sync"), "primary");
     syncButton.disabled = !row.enabled || row.sync.paused;
     actions.append(syncButton,button("Einstellungen",()=>setupVault(row)),menu);
     secondary.append(button("Verbindung testen",async()=>{
-      await api(route+"/"+row.id+"/test",{...post({}),timeout:40000});
-      state.textContent="CouchDB erreichbar, Anmeldung und Datenbank bestätigt.";
+      state.textContent="Verbindung wird geprüft …";
+      try {
+        await api(route+"/"+row.id+"/test",{...post({}),timeout:40000});
+        state.textContent="CouchDB erreichbar, Anmeldung und Datenbank bestätigt.";
+      } catch (error) {
+        state.textContent=error.message;
+      }
     }));
     async function dispatch(action) {
       const confirmed=["rebuild","remove"].includes(action);
@@ -247,16 +276,21 @@
     for (const event of row.sync.events||[]) entries.append(make("li",stamp(event.at)+" · "+(errorLabels[event.event]||event.event)));
     logs.append(logTitle,entries);
     menu.append(summary,secondary,logs,button(labels.remove,()=>dispatch("remove"), "danger"));
-    li.append(heading,state,info,actions);
+    li.append(header,state,info,metrics,error,actions);
     return li;
   }
 
   async function load() {
+    const request = ++loadId;
     try {
       const data=await api(route);
+      if (request !== loadId) return;
       vaults=data.vaults;
       byId("obsidian-count").textContent=vaults.length+" eingerichtet · "+vaults.filter(v=>v.enabled&&!v.sync.paused).length+" aktiv";
-      byId("obsidian-vaults").replaceChildren(...vaults.map(detail));
+      byId("obsidian-vaults").replaceChildren(...(vaults.length ? vaults.map(detail) : [
+        make("li","Noch kein Vault eingerichtet."),
+      ]));
+      window.integrations?.obsidian(data);
       const worker=data.worker;
       byId("obsidian-worker").textContent=[
         errorLabels[worker.state]||"Startet",worker.queued+" wartend",
@@ -269,7 +303,7 @@
         new Option("SMB-Dokumente","local"),new Option("Obsidian","obsidian"),
         ...vaults.map(v=>new Option(v.label,"obsidian-"+v.id)));
       selector.value=[...selector.options].some(option=>option.value===previous)?previous:"";
-    } catch (error) { message(error.message); }
+    } catch (error) { if (request === loadId) message(error.message); }
   }
   byId("obsidian-refresh").addEventListener("click",()=>void load());
   for (const [action,label] of [["start","Starten"],["stop","Stoppen"],["restart","Neu starten"]]) {
@@ -289,6 +323,7 @@
     } catch (error) { content.textContent=error.message; }
   }
   function reset() {
+    loadId++;
     vaults=[];
     byId("obsidian-vaults").replaceChildren();
     byId("obsidian-note-text").textContent="";

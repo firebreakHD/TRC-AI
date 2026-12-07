@@ -20,6 +20,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(401)
                 return
             result = {"db_name": path[1:], "update_seq": "0"}
+        elif path == "/": result = {"couchdb":"Welcome"}
         elif path == "/api/version": result = {"version":"synthetic"}
         elif path == "/api/":
             if self.headers.get("Authorization") != "Bearer synthetic-home-token":
@@ -53,7 +54,7 @@ def connection(dialog):
 
 
 def sessions(page, mode, evidence):
-    start = page.get_by_role("button", name="Vault einrichten")
+    start = page.get_by_role("button", name="Vault hinzufügen")
     start.click()
     dialog = page.get_by_role("dialog", name="Obsidian einrichten")
     proceed(dialog)
@@ -97,6 +98,10 @@ def sessions(page, mode, evidence):
     expect(dialog.get_by_text("Aufnehmen · Gemeinsam/**, KI/**")).to_be_visible()
     if evidence:
         page.screenshot(path=str(evidence))
+    assert dialog.evaluate("node => node.scrollWidth <= node.clientWidth")
+    for action in dialog.locator("footer > button:visible").all():
+        bounds = action.bounding_box()
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= page.viewport_size["width"] + 1
     before = len(fixture.request("GET", ROUTE)["vaults"])
     dialog.get_by_role("button", name="Speichern", exact=True).click()
     expect(dialog).to_have_count(0, timeout=25000)
@@ -128,7 +133,7 @@ def manage_vault(page, label):
 
 def network(page):
     for service in ("home-assistant","ollama","llm","n8n","nextcloud"):
-        page.locator("#network-service").select_option(service)
+        page.locator("[data-integration="+service+"]").click()
         page.get_by_role("button", name="Einrichtung starten").click()
         dialog = page.get_by_role("dialog")
         dialog.get_by_label("Interne Adresse").fill(URL + ("/api/version" if service == "llm" else ""))
@@ -153,6 +158,18 @@ def network(page):
         expect(page.get_by_text("Dienstprofil gespeichert.",exact=True)).to_be_visible()
         data = fixture.request("GET","api/v1/admin/network")["services"]
         assert next(row for row in data if row["key"] == service)["enabled"]
+
+
+def legacy(page):
+    page.get_by_text("Diagnose und erweiterte Einstellungen",exact=True).click()
+    panel = page.locator("#obsidian-legacy")
+    panel.get_by_role("button",name="CouchDB-Serverprofil").click()
+    panel.get_by_role("button",name="Gespeicherte Verbindung testen").click()
+    expect(panel.get_by_role("status")).to_contain_text("Dienst erreichbar.")
+    rows = fixture.request("GET","api/v1/admin/network")["services"]
+    assert {row["key"] for row in rows if row["has_credential"]} >= {"couchdb","obsidian"}
+    page.get_by_text("Diagnose und erweiterte Einstellungen",exact=True).click()
+
 
 
 def backup(page):
@@ -200,21 +217,65 @@ def schedule(page):
 
 
 
+def start_fixture(name, static=None):
+    fixture.docker("volume","create",name)
+    fixture.docker("run","--rm","-i","-v",name+":/data","--entrypoint","sh","busybox:1.37",
+                   "-c","umask 077; cat > /data/options.json",input=json.dumps({"admin_token":fixture.ADMIN}))
+    mount = ["--mount", f"type=bind,src={static},dst=/opt/trc/trc/static,readonly"] if static else []
+    fixture.docker("run","-d","--name",name,"-v",name+":/data","-p","127.0.0.1::8099",
+                   "-e","TRC_RELEASE_CHANNEL=dev","-e","TRC_RELEASE_VERSION=0.5.0",*mount,fixture.IMAGE)
+    fixture.URL = "http://" + fixture.docker("port",name,"8099/tcp") + "/"
+    fixture.wait(lambda:fixture.request("GET","healthz"))
+
+
+def cleanup_fixture(name):
+    fixture.docker("rm","-f",name,check=False)
+    fixture.docker("volume","rm",name,check=False)
+
+
+def capture_previous(static, folder):
+    name = fixture.NAME + "-before"
+    try:
+        start_fixture(name, static)
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(executable_path=os.environ.get("TRC_TEST_CHROMIUM"))
+            for color,width,height in [("light",1440,900),("dark",390,844)]:
+                page=browser.new_page(viewport={"width":width,"height":height},color_scheme=color)
+                page.goto(fixture.URL+"#netzwerk")
+                page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
+                page.get_by_role("button",name="Anmelden").click()
+                picker=page.locator("#network-service")
+                expect(picker.locator("option[value=couchdb]")).to_have_count(1)
+                expect(picker.locator("option[value=obsidian]")).to_have_count(1)
+                picker.select_option("obsidian")
+                expect(page.get_by_role("heading",name="Obsidian LiveSync")).to_be_visible()
+                page.screenshot(path=str(folder / ("vorher-"+color+".png")))
+                page.close()
+            browser.close()
+    finally:
+        cleanup_fixture(name)
+
+
 def main():
     name = fixture.NAME
+    target = os.environ.get("TRC_TEST_SCREENSHOTS")
+    folder = Path(target) if target else None
+    if folder:
+        folder.mkdir(parents=True,exist_ok=True)
+        if previous := os.environ.get("TRC_TEST_PREVIOUS_STATIC"):
+            capture_previous(previous,folder)
     try:
-        fixture.docker("volume","create",name)
-        fixture.docker("run","--rm","-i","-v",name+":/data","--entrypoint","sh","busybox:1.37",
-                       "-c","umask 077; cat > /data/options.json",input=json.dumps({"admin_token":fixture.ADMIN}))
-        fixture.docker("run","-d","--name",name,"-v",name+":/data","-p","127.0.0.1::8099",
-                       "-e","TRC_RELEASE_CHANNEL=dev","-e","TRC_RELEASE_VERSION=0.4.0",fixture.IMAGE)
-        fixture.URL = "http://" + fixture.docker("port",name,"8099/tcp") + "/"
-        fixture.wait(lambda:fixture.request("GET","healthz"))
+        start_fixture(name)
         with tempfile.TemporaryDirectory() as work:
             file = Path(work)/"wizard-provider.py"
             file.write_text(PROVIDER)
             fixture.docker("cp",str(file),name+":/tmp/wizard-provider.py")
         fixture.docker("exec","-d",name,"python","/tmp/wizard-provider.py")
+        for key in ("couchdb","obsidian"):
+            fixture.request("PUT","api/v1/admin/network/services/"+key,{
+                "enabled": key=="couchdb","internal_url":URL,"auth_mode":"basic",
+                "username":"synthetic-observer","secret":"synthetic-test-secret",
+            })
         proof = """
 from trc.intelligence.engine import EngineError, final_answer
 from types import SimpleNamespace
@@ -230,10 +291,6 @@ except EngineError: pass
 else: raise AssertionError("Ungültige Quellenmarke akzeptiert.")
 """
         fixture.docker("exec","-i",name,"python","-",input=proof)
-        target = os.environ.get("TRC_TEST_SCREENSHOTS")
-        folder = Path(target) if target else None
-        if folder:
-            folder.mkdir(parents=True,exist_ok=True)
         with sync_playwright() as pw:
             browser = pw.chromium.launch(executable_path=os.environ.get("TRC_TEST_CHROMIUM"))
             for color,width,height,mode in [("light",1440,900,"Manuell"),("dark",390,844,"Import")]:
@@ -243,26 +300,56 @@ else: raise AssertionError("Ungültige Quellenmarke akzeptiert.")
                 page.goto(fixture.URL+"#netzwerk")
                 page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
                 page.get_by_role("button",name="Anmelden").click()
-                expect(page.get_by_role("button",name="Vault einrichten")).to_be_visible()
+                expect(page.locator("[data-integration=obsidian]")).to_have_count(1)
+                expect(page.locator("[data-integration=couchdb]")).to_have_count(0)
+                expect(page.locator("#integration-detail")).to_be_hidden()
+                if folder:
+                    page.screenshot(path=str(folder / (color+"-overview.png")))
+                page.locator("[data-integration=obsidian]").click()
+                expect(page.get_by_role("button",name="Vault hinzufügen")).to_be_visible()
+                expect(page.locator("#integration-obsidian")).to_be_visible()
+                expect(page.locator("#integration-profile")).to_be_hidden()
+                if color=="light":
+                    legacy(page)
                 sessions(page,mode,folder / (color+"-wizard.png") if folder else None)
+                if folder:
+                    page.screenshot(path=str(folder / (color+"-obsidian.png")))
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 if color=="light":
                     manage_vault(page,mode+" Vault")
                     network(page)
+                    if folder:
+                        for service in ("home-assistant","ollama"):
+                            page.locator("[data-integration="+service+"]").click()
+                            expect(page.locator("#integration-obsidian")).to_be_hidden()
+                            page.screenshot(path=str(folder/(color+"-"+service+".png")))
                     backup(page)
                     schedule(page)
                 page.reload()
                 page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
                 page.get_by_role("button",name="Anmelden").click()
                 page.evaluate("location.hash = 'netzwerk'")
+                page.locator("[data-integration=obsidian]").click()
                 expect(page.locator("#obsidian-vaults").get_by_text(mode+" Vault",exact=True)).to_be_visible()
+                if color=="dark":
+                    expect(page.locator("#obsidian-vaults .admin-vault-row")).to_have_count(2)
+                    page.locator("#integration-back").click()
+                    expect(page.locator("#integration-index")).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors,errors
                 page.close()
+            if folder:
+                page=browser.new_page(viewport={"width":1440,"height":900},color_scheme="light")
+                page.goto(fixture.URL+"#netzwerk")
+                page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
+                page.get_by_role("button",name="Anmelden").click()
+                page.locator("[data-integration=obsidian]").click()
+                expect(page.locator("#obsidian-vaults .admin-vault-row")).to_have_count(2)
+                page.screenshot(path=str(folder / "light-obsidian-mehrere-vaults.png"))
             browser.close()
-        print("Chromium: manuelle Einrichtung, URI-Import, ungültige Daten, Abbruch, persistente Filter, Verbindungsassistenten und Restore.")
+        print("Chromium: Katalog, Altprofile, manuelle Einrichtung, URI-Import, Fehlermeldungen, Abbruch, persistente Filter, Verbindungsassistenten und Restore.")
     finally:
-        fixture.docker("rm","-f",name,check=False)
-        fixture.docker("volume","rm",name,check=False)
+        cleanup_fixture(name)
 
 
 if __name__=="__main__":
