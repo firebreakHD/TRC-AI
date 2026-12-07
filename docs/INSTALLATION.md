@@ -6,7 +6,7 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.3.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.3.0)
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.4.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.4.0)
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
@@ -55,4 +55,4 @@ Bei verwalteter TLS-Inspektion kann der lokale CA-Verbund über das BuildKit-Sec
 
 Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](BACKUP_RESTORE.md)
 
-Nach dem Update auf DEV 0.3.0 findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.3.0)
+In DEV findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.4.0)

@@ -88,8 +88,10 @@ Verwendet wurden isolierte PostgreSQL-, SQLite- und Qdrant-Instanzen mit synthet
 
 ## DEV 0.4.0 · Einrichtungsassistenten
 
-Chromium durchlief die manuelle Vault-Einrichtung und den Setup-URI-Import gegen eine isolierte CouchDB-Verbindungsfixture. Geprüft wurden Fehlermeldungen, Zurück und Abbrechen, gespeicherte Filter, der Vault-Status vor dem ersten Sync, Pause und Fortsetzen, Dienstprofile und die Wiederherstellung eines portablen Backups. Die Screenshots des hellen Desktopdialogs und des dunklen Smartphone-Dialogs wurden visuell geprüft.
+Chromium durchlief die manuelle Vault-Einrichtung und den Setup-URI-Import gegen eine isolierte CouchDB-Verbindungsfixture. Geprüft wurden Fehlermeldungen, Zurück und Abbrechen, gespeicherte Filter, der Vault-Status vor dem ersten Sync, Pause und Fortsetzen, Dienstprofile, einen wöchentlichen Sicherungszeitplan und die Wiederherstellung eines portablen Backups. Die Screenshots des hellen Desktopdialogs und des dunklen Smartphone-Dialogs wurden visuell geprüft.
 
 Der Goldpreis-Fallback wurde mit einem strukturierten Markt-Tool-Ergebnis getestet. Bei fehlenden Marken verwirft der Test die unbelegte Modellantwort und verwendet belegte Tool-Daten. Eine ungültige Quellenmarke bleibt ein Fehler.
 
 Die tatsächlichen CouchDB- und Home-Assistant-Zugangsdaten, das Vault-Inventar, die produktive Assist-Pipeline sowie der Kursimport der Betreiberinstallation wurden nicht verwendet.
+
+Der Release-Workflow prüft außerdem bestehende Chat-, Backup-, Obsidian- und Ingress-Pfade. Die Desktop- und Smartphone-Aufnahmen liegen im Artefakt der CI. [CI und Screenshots](https://github.com/firebreakHD/TRC-AI/actions/runs/47778188702)

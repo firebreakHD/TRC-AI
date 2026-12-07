@@ -179,6 +179,27 @@ def backup(page):
     expect(dialog).to_have_count(0,timeout=25000)
 
 
+def schedule(page):
+    page.get_by_role("button",name="Zeitplan einrichten").click()
+    dialog = page.get_by_role("dialog",name="Automatische Sicherungen")
+    dialog.get_by_label("Häufigkeit").select_option("weekly")
+    dialog.get_by_label("Wochentag").select_option("2")
+    proceed(dialog)
+    dialog.get_by_label("Maximale Anzahl").fill("5")
+    dialog.get_by_role("button",name="Zurück").click()
+    expect(dialog.get_by_label("Wochentag")).to_have_value("2")
+    proceed(dialog)
+    expect(dialog.get_by_label("Maximale Anzahl")).to_have_value("5")
+    proceed(dialog)
+    dialog.get_by_label("Zeitplan aktivieren").set_checked(True)
+    assert not fixture.request("GET","api/v1/admin/backup")["schedule"]["enabled"]
+    dialog.get_by_role("button",name="Zeitplan speichern").click()
+    expect(dialog).to_have_count(0)
+    result = fixture.request("GET","api/v1/admin/backup")["schedule"]
+    assert result["enabled"] and result["frequency"] == "weekly" and result["weekday"] == 2 and result["max_backups"] == 5
+
+
+
 def main():
     name = fixture.NAME
     try:
@@ -228,6 +249,7 @@ else: raise AssertionError("Ungültige Quellenmarke akzeptiert.")
                     manage_vault(page,mode+" Vault")
                     network(page)
                     backup(page)
+                    schedule(page)
                 page.reload()
                 page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
                 page.get_by_role("button",name="Anmelden").click()
