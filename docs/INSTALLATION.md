@@ -6,7 +6,7 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.7.0 und TRC-AI DEV 0.3.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.3.0)
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.3.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.3.0)
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
@@ -17,7 +17,7 @@ Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katal
 
 ### Stable aktualisieren
 
-Vor dem Update ein kaltes Backup erstellen. **Einstellungen → Apps → TRC-AI** öffnen und nur den Stable-Updatehinweis anwenden. Repository-Adresse und App-ID beibehalten. Daten, Authentifizierung, Dokumente, n8n-Import und Assist nach dem Start prüfen. Der derzeit veröffentlichte Store-Stand `v0.7.0` liegt auf dem Backend-Kanal. [Upgrade](UPGRADE.md) · [Backup und Wiederherstellung](BACKUP_RESTORE.md)
+Vor dem Update ein kaltes Backup erstellen. **Einstellungen → Apps → TRC-AI** öffnen und nur den Stable-Updatehinweis anwenden. Repository-Adresse und App-ID beibehalten. Daten, Authentifizierung, Dokumente, n8n-Import und Assist nach dem Start prüfen. Der Stable-Store-Stand `v0.8.0` enthält **Verwaltung → Backup & Wiederherstellung**. [Stable-Upgrade](https://github.com/firebreakHD/TRC-AI/blob/v0.8.0/docs/UPGRADE.md) · [Backup und Wiederherstellung](BACKUP_RESTORE.md)
 
 ### DEV aktualisieren
 

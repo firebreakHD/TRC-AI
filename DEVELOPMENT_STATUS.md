@@ -35,4 +35,4 @@ Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme blei
 
 ## Backup und Migration
 
-DEV 0.3.0 integriert das portable Format 1. Stable 0.8.0 liegt als separater PR gegen den bestehenden Store-Kanal vor. Die Migration Stable nach DEV wurde in isolierten Laufzeiten durchgeführt. Die Vor-Ort-Abnahme auf HAOS und die Freigabe von Stable stehen aus. [Backup-Anleitung](docs/BACKUP_RESTORE.md) · [Stable-PR](https://github.com/firebreakHD/TRC-AI/pull/14)
+Stable 0.8.0 und DEV 0.3.0 integrieren das portable Format 1. Die Migration Stable nach DEV wurde in isolierten Laufzeiten durchgeführt. Nächster Vor-Ort-Test ist ein Export aus Stable mit Restore in einer getrennten HAOS-Testinstanz. [Backup-Anleitung](docs/BACKUP_RESTORE.md) · [Stable-PR](https://github.com/firebreakHD/TRC-AI/pull/14)
