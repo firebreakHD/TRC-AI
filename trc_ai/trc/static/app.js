@@ -69,7 +69,7 @@ function navigate() {
   if (page === "netzwerk" && accessRole) void loadNetwork();
   if (page === "backup") void window.trcBackup?.load();
 }
-window.addEventListener("hashchange", navigate);
+window.addEventListener("hashchange", () => { window.setupWizard?.close(); navigate(); });
 
 async function signIn(accessToken = "") {
   token = accessToken;
@@ -124,6 +124,7 @@ byId("logout").addEventListener("click", () => {
   token = "";
   accessRole = "";
   window.intelligence?.logout();
+  window.setupWizard?.close();
   window.obsidian?.reset();
   window.trcBackup?.reset();
   window.briefing?.reset();
@@ -187,7 +188,10 @@ function showNetworkService() {
   const key = serviceSelect.value;
   const row = networkServices.get(key) || {};
   networkForm.reset();
-  networkForm.hidden = false;
+  networkForm.hidden = key !== "trc";
+  const inline = byId("network-inline");
+  inline.hidden = key === "trc";
+  inline.setAttribute("aria-expanded", String(!networkForm.hidden));
   byId("network-custom").hidden = key !== customKey;
   byId("network-key").required = key === customKey;
   byId("network-enabled").checked = Boolean(row.enabled);
@@ -201,6 +205,11 @@ function showNetworkService() {
   byId("network-tls").value = row.tls_verification ?? "system";
   byId("network-credential").textContent = row.has_credential ? "Zugangsdaten sind gespeichert." : "";
   testButton.disabled = networkBusy || !row.enabled;
+  byId("network-check").className = "admin-status";
+  byId("network-wizard").hidden = key === "trc";
+  const context = byId("network-context");
+  context.hidden = !["couchdb","obsidian"].includes(key);
+  context.textContent = "Dieses Dienstprofil prüft den CouchDB-Server allgemein. Obsidian LiveSync verwendet die separat gespeicherten Zugangsdaten und Statusprüfungen der Vaults.";
   networkMessage.textContent = "";
   const check = row.last_check?.message ?? "Noch keine Prüfung";
   const last = row.last_success_at ? localTime.format(new Date(row.last_success_at)) : "keine";
@@ -245,27 +254,37 @@ async function loadNetwork(selection = serviceSelect.value || "trc") {
 }
 
 serviceSelect.addEventListener("change", showNetworkService);
+byId("network-inline").addEventListener("click", event => {
+  networkForm.hidden = !networkForm.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!networkForm.hidden));
+});
+networkForm.addEventListener("input", () => { networkMessage.textContent = "Ungespeicherte Änderungen."; });
 byId("network-auth").addEventListener("change", showCredentialFields);
+function networkCommand(key, get = byId) {
+  const auth = get("network-auth").value;
+  const command = {
+    enabled: get("network-enabled").checked,
+    internal_url: key === "trc" ? "" : get("network-internal").value,
+    public_url: key === "trc" ? "" : get("network-public").value,
+    auth_mode: auth,
+    credential_reference: get("network-reference").value,
+    timeout_seconds: get("network-timeout").valueAsNumber || null,
+    tls_verification: get("network-tls").value,
+  };
+  if (auth !== "none") {
+    if (get("network-name").value && auth === "basic") command.username = get("network-name").value;
+    if (get("network-secret").value) command.secret = get("network-secret").value;
+    command.remove_secret = get("network-remove").checked;
+  }
+  return command;
+}
+
 networkForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (networkBusy) return;
   const signal = session.signal;
   const key = serviceSelect.value === customKey ? byId("network-key").value : serviceSelect.value;
-  const auth = byId("network-auth").value;
-  const command = {
-    enabled: byId("network-enabled").checked,
-    internal_url: key === "trc" ? "" : byId("network-internal").value,
-    public_url: key === "trc" ? "" : byId("network-public").value,
-    auth_mode: auth,
-    credential_reference: byId("network-reference").value,
-    timeout_seconds: byId("network-timeout").valueAsNumber || null,
-    tls_verification: byId("network-tls").value,
-  };
-  if (auth !== "none") {
-    if (byId("network-name").value && auth === "basic") command.username = byId("network-name").value;
-    if (byId("network-secret").value) command.secret = byId("network-secret").value;
-    command.remove_secret = byId("network-remove").checked;
-  }
+  const command = networkCommand(key);
   networkBusy = true;
   event.submitter.disabled = serviceSelect.disabled = testButton.disabled = true;
   try {
@@ -282,6 +301,73 @@ networkForm.addEventListener("submit", async (event) => {
     event.submitter.disabled = serviceSelect.disabled = false;
     testButton.disabled = !networkServices.get(serviceSelect.value)?.enabled;
   }
+});
+
+byId("network-wizard").addEventListener("click", () => {
+  const selected = serviceSelect.value;
+  const controls = new Map([...networkForm.querySelectorAll("[id]")].map(node => [node.id, node]));
+  const get = id => controls.get(id);
+  const key = () => selected === customKey ? get("network-key").value.trim() : selected;
+  const take = ids => ids.map(id => get(id).closest("label"));
+  const slots = new Map();
+  function lift(node) {
+    if (!slots.has(node)) {
+      const placeholder = document.createComment("setup wizard");
+      node.before(placeholder);
+      slots.set(node, placeholder);
+    }
+    return node;
+  }
+  const picked = (...ids) => take(ids).map(lift);
+  const title = networkServices.get(selected)?.label || "Neuer Dienst";
+  const result = document.createElement("p");
+  result.setAttribute("role", "status");
+  const check = setupWizard.button("Verbindung testen");
+  let verified = "", savedKey;
+  const signature = () => JSON.stringify([key(), networkCommand(key(), get)]);
+  networkForm.hidden = true;
+  const internal = get("network-internal");
+  internal.required = true;
+  check.addEventListener("click", async () => {
+    check.disabled = true;
+    const tested = signature();
+    result.textContent = "Die Verbindung wird geprüft …";
+    try {
+      const reply = await api(`admin/network/services/${encodeURIComponent(key())}/preview`, {
+        ...jsonBody("POST", networkCommand(key(), get)), timeout:40000,
+      });
+      verified = reply.status === "available" ? tested : "";
+      result.textContent = reply.message;
+    } catch (error) { verified = ""; result.textContent = error.message; }
+    finally { check.disabled = false; }
+  });
+  const steps = [
+    {title:"Dienstadresse",description:"Gib die interne Basisadresse ein. Öffentliche Adressen sind optional.",
+     fields:()=>[...(selected === customKey ? [lift(get("network-custom"))] : []),...picked("network-internal","network-public")]},
+    {title:"Anmeldung",description:"Gespeicherte Zugangsdaten kannst du für dieselbe Adresse weiterverwenden.",
+     fields:()=>[...picked("network-auth"),lift(get("network-credentials"))]},
+    {title:"Verbindung prüfen",description:"Der Test verwendet diese Eingaben, ohne das Dienstprofil zu speichern.",
+     fields:()=>[...picked("network-tls","network-timeout"), check, result],
+     validate:()=>{if (verified !== signature()) throw new Error("Prüfe zuerst die aktuelle Verbindung.");}},
+    {title:"Zusammenfassung",description:"Erst mit Speichern wird das Dienstprofil übernommen.",
+     fields:()=>{
+       const text = document.createElement("p");
+       text.textContent = title + " · " + internal.value;
+       return [text,...picked("network-reference","network-enabled")];
+     }},
+  ];
+  setupWizard.open({title,steps,onClose:()=>{
+    internal.required = false;
+    for (const [node, placeholder] of slots) placeholder.replaceWith(node);
+    if (accessRole !== "admin") return;
+    if (savedKey) void loadNetwork(savedKey).then(()=>{ networkMessage.textContent = "Dienstprofil gespeichert."; });
+    else showNetworkService();
+  },finish:async()=>{
+    // Do not change the controls while the wizard still owns them.
+    const service = key();
+    await api(`admin/network/services/${encodeURIComponent(service)}`, jsonBody("PUT", networkCommand(service, get)));
+    savedKey = service;
+  }});
 });
 
 testButton.addEventListener("click", async () => {

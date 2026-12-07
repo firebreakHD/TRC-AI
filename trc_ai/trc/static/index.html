@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=briefing-2">
-  <script src="./ui/app.js?v=briefing-1" defer></script>
+  <link rel="stylesheet" href="./ui/style.css?v=wizard-1">
+  <script src="./ui/wizard.js?v=1" defer></script>
+  <script src="./ui/app.js?v=wizard-1" defer></script>
   <script src="./ui/components.js?v=0.7.0" defer></script>
-  <script src="./ui/obsidian.js?v=0.7.0" defer></script>
+  <script src="./ui/obsidian.js?v=wizard-1" defer></script>
   <script src="./ui/intelligence.js?v=0.7.0" defer></script>
   <script src="./ui/briefing.js?v=1" defer></script>
-  <script src="./ui/backup.js?v=1" defer></script>
+  <script src="./ui/backup.js?v=wizard-1" defer></script>
 </head>
 <body>
   <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -276,13 +277,22 @@
       </section>
       <section id="netzwerk" data-admin aria-labelledby="network-title">
         <h1 class="visually-hidden" id="network-title">Netzwerk und Integrationen</h1>
-        <h2>Add-on-Startkonfiguration</h2>
-        <p class="hint">In Home Assistant unter Konfiguration ändern und das Add-on neu starten. Den Host-Port und Ingress verwaltet Home Assistant.</p>
-        <dl id="network-startup"></dl>
+        <details class="admin-section-settings">
+          <summary>Add-on-Startkonfiguration</summary>
+          <p class="hint">In Home Assistant unter Konfiguration ändern und das Add-on neu starten. Host-Port und Ingress verwaltet Home Assistant.</p>
+          <dl id="network-startup"></dl>
+        </details>
         <h2>Dienstverbindungen</h2>
         <label for="network-service">Dienst</label>
         <select id="network-service"></select>
         <p id="network-load" role="status"></p>
+        <p id="network-context" class="hint" hidden></p>
+        <div class="document-actions">
+          <button type="button" id="network-wizard" class="admin-button primary" hidden>Einrichtung starten</button>
+          <button type="button" id="network-inline" class="admin-button secondary" aria-controls="network-form" aria-expanded="false" hidden>Einzelne Einstellungen ändern</button>
+        </div>
+        <p id="network-check" class="admin-status"></p>
+        <p id="network-result" role="status"></p>
         <form id="network-form" hidden>
           <div id="network-custom" hidden>
             <label for="network-key">Dienstkennung</label>
@@ -309,37 +319,16 @@
           <p id="network-credential" class="hint"></p>
           <button type="submit">Speichern</button>
           <button id="network-test" type="button">Gespeicherte Verbindung testen</button>
-          <p id="network-check"></p>
-          <p id="network-result" role="status"></p>
         </form>
-        <h2>Obsidian</h2>
+        <h2>Obsidian LiveSync</h2>
+        <p class="hint">Jeder Vault hat eine eigene CouchDB-Verbindung. Einrichtung und Status findest du hier.</p>
         <p id="obsidian-count"></p>
         <p id="obsidian-message" role="status"></p>
         <div class="document-actions">
-          <button type="button" id="obsidian-new">Vault manuell hinzufügen</button>
+          <button type="button" id="obsidian-new">Vault einrichten</button>
           <button type="button" id="obsidian-refresh">Status aktualisieren</button>
         </div>
         <ul id="obsidian-vaults"></ul>
-        <details>
-          <summary>Mit LiveSync-Setup-URI hinzufügen</summary>
-          <form id="obsidian-setup">
-            <label>Vault-Name<input name="label" required maxlength="100"></label>
-            <label>LiveSync-Setup-URI<input name="setup_uri" type="password" maxlength="32000" required autocomplete="off"></label>
-            <label>Setup-URI-Passphrase<input name="setup_passphrase" type="password" maxlength="2048" required autocomplete="new-password"></label>
-            <label>Interne CouchDB-Basisadresse überschreiben<input name="url" type="url" maxlength="512"></label>
-            <div id="obsidian-setup-check"></div>
-            <button type="submit">Vault hinzufügen</button>
-          </form>
-        </details>
-        <details id="obsidian-manual">
-          <summary id="obsidian-form-title">Vault manuell hinzufügen</summary>
-          <form id="obsidian-config">
-            <p>TLS-Zertifikate werden geprüft. Passwörter und Passphrasen bleiben serverseitig. Leere Felder behalten beim Bearbeiten das gespeicherte Geheimnis.</p>
-            <div id="obsidian-fields"></div>
-            <div id="obsidian-draft-check"></div>
-            <button type="submit">Vault speichern</button>
-          </form>
-        </details>
       </section>
     </div>
   </main>

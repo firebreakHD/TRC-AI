@@ -347,3 +347,59 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #backup .backup-meta { color: var(--muted); font-size: .88rem; }
 #backup fieldset { border: 1px solid var(--line); border-radius: .7rem; margin: .7rem 0; }
 #backup input[type="password"], #backup input[type="file"] { display: block; width: min(100%, 28rem); margin-top: .25rem; }
+
+.admin-button.secondary, .admin-button.neutral, .admin-button.danger {
+  color: var(--text); background: var(--surface); border: 1px solid var(--line);
+}
+.admin-button.neutral { background: transparent; }
+.admin-button.danger { color: light-dark(#9c2635,#ffacb5); }
+.admin-wizard {
+  width: min(36rem, calc(100vw - 2rem)); max-width: 100%; max-height: min(44rem, calc(100dvh - 2rem));
+  padding: 0; border: 1px solid var(--line); border-radius: 1rem; color: var(--text); background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.admin-wizard[open] { display: flex; flex-direction: column; }
+.admin-wizard::backdrop { background: #070a13a6; }
+.admin-wizard > header { padding: 1.15rem 1.35rem .7rem; }
+.admin-wizard h2, .admin-wizard h3 { margin: 0 0 .45rem; }
+.admin-wizard .wizard-count { margin: .45rem 0 .25rem; font-size: .85rem; color: var(--muted); }
+.admin-wizard progress { width: 100%; height: .42rem; accent-color: var(--accent); display: block; }
+.admin-wizard form { min-height: 0; display: flex; flex-direction: column; margin: 0; }
+.admin-wizard .wizard-content { padding: .7rem 1.35rem; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+.admin-wizard .wizard-fields { display: grid; gap: .55rem; }
+.admin-wizard .wizard-fields label { margin: 0; }
+.admin-wizard .wizard-fields :is(input:not([type=checkbox],[type=radio]),select,textarea) { width: 100%; min-width: 0; margin-top: .25rem; }
+.admin-wizard .wizard-fields textarea { min-height: 4rem; resize: vertical; }
+.admin-wizard .wizard-content > [role=status]:empty { margin: 0; }
+.admin-wizard footer { border-top: 1px solid var(--line); padding: .9rem 1.35rem; display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
+.admin-status { color: var(--muted); font-size: .88rem; }
+.admin-vault-row { border-top: 1px solid var(--line); padding: .85rem 0; list-style: none; overflow-wrap: anywhere; }
+.admin-vault-row p { margin: .35rem 0; }
+.admin-vault-menu > summary { padding: .45rem .7rem; border: 1px solid var(--line); border-radius: .65rem; }
+.admin-vault-menu[open] { width: 100%; }
+.admin-vault-menu .document-actions { margin: .4rem 0; }
+#obsidian-vaults { padding: 0; }
+@media (max-width: 36rem) {
+  .admin-wizard { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; border: 0; }
+  .admin-wizard form { flex: 1; }
+  .admin-wizard .wizard-content { flex: 1; }
+  .admin-wizard footer { padding-bottom: max(.9rem, env(safe-area-inset-bottom)); }
+}
+
+/* Apply the same control and form hierarchy to the existing administration. */
+#workspace > :is([data-admin],#backup) button:not([type=submit],.admin-button,.icon-button) {
+  color: var(--text); background: var(--surface); border: 1px solid var(--line);
+}
+#workspace > :is([data-admin],#backup) fieldset {
+  min-width: 0; border: 1px solid var(--line); border-radius: .75rem; padding: .8rem 1rem; margin-block: .9rem;
+}
+#workspace > :is([data-admin],#backup) legend { font-weight: 650; color: var(--text); }
+#workspace > :is([data-admin],#backup) :is(input:not([type=checkbox],[type=radio]),select,textarea) { max-width: 100%; }
+#network-form { margin-top: 1rem; }
+#network-wizard { margin-bottom: .4rem; }
+
+.admin-wizard .wizard-fields > p { margin: .25rem 0; }
+.admin-wizard footer .admin-button { padding: .5rem .68rem; }
+
+.admin-section-settings { margin-block: .8rem 1.15rem; }
+.admin-section-settings > summary { font-weight: 650; color: var(--accent); }

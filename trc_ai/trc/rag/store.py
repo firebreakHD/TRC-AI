@@ -19,6 +19,7 @@ from psycopg.types.json import Jsonb
 
 from ..backup import gate
 from .. import storage
+from ..obsidian.sync import index_permitted
 from ..obsidian.metadata import for_file as obsidian_metadata
 from .extract import MAX_BYTES, SUFFIXES, Rejected, chunks, markdown, words
 from .providers import Temporary
@@ -190,6 +191,7 @@ class Store:
             counts["read_errors"] += 1
 
         processed = set()
+        permissions = {}
         try:
             for directory, dirs, files in os.walk(
                 root, followlinks=False, onerror=read_error
@@ -201,6 +203,8 @@ class Store:
                         continue
                     name = path.relative_to(root).as_posix()
                     key = prefix + "/" + name
+                    if not index_permitted(key, permissions):
+                        continue
                     if counts["files"] >= 4000:
                         counts["skipped"] += 1
                         return counts
@@ -300,13 +304,13 @@ class Store:
                 (after, query, source),
             ).fetchall()
 
-    def remove_obsidian(self, prefix, files):
+    def remove_obsidian(self, prefix, files, *, permitted=None):
         # Only the single worker may prune sources after a verified inventory.
         with self.connection() as conn:
             self.lock(conn)
             pattern = prefix + "/"
             rows = conn.execute("SELECT path FROM rag_jobs WHERE starts_with(path,%s)",(pattern,)).fetchall()
-            missing = [row["path"] for row in rows if row["path"][len(pattern):] not in files]
+            missing = [row["path"] for row in rows if (not permitted(row["path"]) if permitted else row["path"][len(pattern):] not in files)]
             if not missing:
                 return
             vectors = conn.execute("SELECT id FROM rag_chunks WHERE path=ANY(%s)",(missing,)).fetchall()
@@ -415,7 +419,7 @@ class Store:
         try:
             source, name = job.path.split("/", 1)
             root = roots.get(source)
-            if root is None or root.resolve() != root:
+            if root is None or root.resolve() != root or not index_permitted(job.path):
                 raise Rejected("source_root_unavailable")
             digest, data = fingerprint(root, name, load=True)
             if digest != job.digest:
@@ -617,7 +621,9 @@ class Store:
             """,
                 (uuids, prefix, prefix, prefix),
             ).fetchall()
-        indexed = {row["id"]: row for row in fetched}
+        profiles = {}
+        indexed = {row["id"]: row for row in fetched if index_permitted(row["path"], profiles)}
+        sparse = [row for row in sparse if index_permitted(row["path"], profiles)]
         # Discard stale points before ranking; source visibility comes from SQL.
         ordered_dense = [indexed[uid] for uid in uuids if uid in indexed]
         return fuse(ordered_dense, sparse, limit), dense_available

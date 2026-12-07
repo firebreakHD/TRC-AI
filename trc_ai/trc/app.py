@@ -217,6 +217,11 @@ def control_center():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/ui/wizard.js")
+def wizard_script():
+    return FileResponse(STATIC / "wizard.js", media_type="text/javascript")
+
+
 @app.get("/ui/app.js")
 def script():
     return FileResponse(STATIC / "app.js", media_type="text/javascript")
@@ -352,6 +357,18 @@ async def network_update(request: Request, service: str):
         raise ApiError(422, "invalid_network_settings", str(exc)[:240]) from exc
     except OSError as exc:
         raise ApiError(503, "network_settings_unavailable", "Netzwerkeinstellungen konnten nicht gespeichert werden.") from exc
+
+
+@app.post("/api/v1/admin/network/services/{service}/preview")
+async def network_probe_draft(request: Request, service: str):
+    await authorize(request, "admin")
+    command = await read_model(request, network.IntegrationUpdate)
+    try:
+        return await run_in_threadpool(network.probe_draft, service, command, app.state.network_startup)
+    except ValueError as exc:
+        raise ApiError(422, "invalid_network_settings", str(exc)[:240]) from exc
+    except OSError as exc:
+        raise ApiError(503, "network_settings_unavailable", "Die Verbindung konnte nicht geprüft werden.") from exc
 
 
 @app.post("/api/v1/admin/network/services/{service}/test")

@@ -36,3 +36,7 @@ Die übergreifenden V3-Phasen für Migration, Backup und stabile Übernahme blei
 ## Backup und Migration
 
 Stable 0.8.0 und DEV 0.3.0 integrieren das portable Format 1. Die Migration Stable nach DEV wurde in isolierten Laufzeiten durchgeführt. Nächster Vor-Ort-Test ist ein Export aus Stable mit Restore in einer getrennten HAOS-Testinstanz. [Backup-Anleitung](docs/BACKUP_RESTORE.md) · [Stable-PR](https://github.com/firebreakHD/TRC-AI/pull/14)
+
+## Administration und Einrichtung
+
+DEV 0.4.0 bündelt Einrichtung, Prüfung und Bestätigung in einem gemeinsamen Dialog. Vault-Profile verwenden ihre eigene Verbindung. In der Testumgebung sind Setup-URI, manueller Vault und Administration abnehmbar. Die tatsächliche Home-Assistant-Verbindung, der CouchDB-Abgleich und der Goldpreis-Datenbestand der Betreiberinstallation benötigen eine Vor-Ort-Prüfung. Das Modell und seine Ressourcenparameter sind Teil der bestehenden Konfiguration.

@@ -19,12 +19,38 @@ from . import sync
 from .worker import error_code
 
 
+class VaultOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ca: str | None = None
+    timeout: int | None = None
+    enabled: bool | None = None
+    automatic: bool | None = None
+    on_start: bool | None = None
+    interval: int | None = None
+    markdown: bool | None = None
+    attachments: bool | None = None
+    deletions: bool | None = None
+    retry: bool | None = None
+    include: list[str] | None = None
+    exclude: list[str] | None = None
+    indexing: bool | None = None
+    allow_private: bool | None = None
+
+
+class CreateVault(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile: sync.Profile
+    synchronize: bool = False
+
+
 class Setup(BaseModel):
     model_config = ConfigDict(extra="forbid")
     label: str = Field(min_length=1,max_length=100)
     setup_uri: str = Field(min_length=15,max_length=32000)
     setup_passphrase: str = Field(min_length=1,max_length=2048,pattern=r"^[^\r\n]+$")
     url: str = Field(default="",max_length=512)
+    options: VaultOptions = Field(default_factory=VaultOptions)
+    synchronize: bool = True
 
 
 class Action(BaseModel):
@@ -39,7 +65,7 @@ class Service(BaseModel):
 
 
 DETAIL = {
-    "authentication":"CouchDB hat die Zugangsdaten abgelehnt.",
+    "authentication":"Die CouchDB hat den Zugriff verweigert. Prüfe Benutzername und Passwort.",
     "couchdb_unavailable":"CouchDB ist nicht erreichbar oder das Zertifikat konnte nicht geprüft werden.",
     "couchdb_response":"Die ausgewählte CouchDB-Datenbank ist nicht lesbar.",
     "incompatible_couchdb":"Die Antwort gehört nicht zur ausgewählten CouchDB-Datenbank.",
@@ -87,23 +113,30 @@ def install(app, authorize, read_model, require_database, ApiError):
         worker["last_success"] = max((item["last_success"] for item in profiles if item["last_success"]),default=None)
         return {"vaults":profiles,"worker":worker}
 
-    def import_profile(command, save):
+    def import_profile(command, save, decode_only):
         fields = sync.setup_uri(command.setup_uri,command.setup_passphrase)
-        profile = sync.Profile.model_validate({**fields,"label":command.label,"url":command.url or fields["url"]})
-        sync.connection_test(profile)
+        values = {**fields, **command.options.model_dump(exclude_none=True), "label":command.label,
+                  "url":command.url or fields["url"]}
+        profile = sync.Profile.model_validate(values)
+        if not decode_only:
+            sync.connection_test(profile)
         if save:
-            return persist(sync.uuid4().hex,profile)
+            return persist(sync.uuid4().hex, profile, command.synchronize)
         return sync.public("0"*32,profile)
 
-    def persist(vault,profile):
+    def persist(vault, profile, synchronize=True):
         with sync.locked():
             path = sync.location(vault)
             if (path/"removed.json").exists():
                 raise sync.SyncError("unknown_vault")
             if len(sync.vaults()) >= 64 and not path.exists():
                 raise sync.SyncError("vault_limit")
+            initial = not (path/"profile.json").exists()
             sync.save_json(path/"profile.json",profile.model_dump())
-            if profile.enabled:
+            if not synchronize and initial:
+                from time import time
+                sync.save_json(path/"status.json", {"state":"idle", "next":time() + profile.interval})
+            if profile.enabled and synchronize:
                 sync.save_json(path/"queue.json",{"requested":True})
         return sync.public(vault,profile)
 
@@ -113,11 +146,20 @@ def install(app, authorize, read_model, require_database, ApiError):
         return await run_in_threadpool(safe,summary)
 
     @app.post("/api/v1/admin/obsidian/setup")
-    async def setup(request: Request, preview: bool=True):
+    async def setup(request: Request, preview: bool=True, decode_only: bool=False):
         await authorize(request,"admin")
         command = await read_model(request,Setup)
+        if decode_only and not preview:
+            raise ApiError(422,"invalid_setup","Eine reine Vorschau speichert kein Profil.")
         async with setup_limit:
-            return await run_in_threadpool(safe,import_profile,command,not preview)
+            return await run_in_threadpool(safe,import_profile,command,not preview,decode_only)
+
+    @app.post("/api/v1/admin/obsidian/configure")
+    async def configure(request: Request):
+        await authorize(request,"admin")
+        command = await read_model(request,CreateVault)
+        await run_in_threadpool(safe,sync.connection_test,command.profile)
+        return await run_in_threadpool(safe,persist,sync.uuid4().hex,command.profile,command.synchronize)
 
     @app.post("/api/v1/admin/obsidian")
     async def add(request: Request):
@@ -134,7 +176,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         command = await read_model(request,Edit)
         merged = {**prior.model_dump(),**command.profile}
         profile = await run_in_threadpool(safe,sync.Profile.model_validate,merged)
-        return await run_in_threadpool(safe,persist,vault,profile)
+        return await run_in_threadpool(safe,persist,vault,profile,command.synchronize)
 
     def action_now(vault,command):
         with sync.locked():
@@ -212,7 +254,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         if not re.fullmatch(r"obsidian-[0-9a-f]{32}",prefix) or not name.lower().endswith(".md"):
             raise ApiError(404,"unknown_note","Notizvorschau nicht verfügbar.")
         root = dict(sync.source_roots()).get(prefix)
-        if root is None:
+        if root is None or not sync.index_permitted(path):
             raise ApiError(404,"unknown_note","Notizvorschau nicht verfügbar.")
         try:
             _,data = fingerprint(root,name,load=True)
@@ -228,7 +270,8 @@ def install(app, authorize, read_model, require_database, ApiError):
 
 class Edit(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    profile: dict = Field(max_length=40)
+    profile: dict = Field(max_length=45)
+    synchronize: bool = False
 
 
 class Draft(Edit):

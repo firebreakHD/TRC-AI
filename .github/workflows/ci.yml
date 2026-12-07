@@ -24,6 +24,7 @@ jobs:
           python tests/validate.py
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
+          node --check trc_ai/trc/static/wizard.js
           node --check trc_ai/trc/static/backup.js
           node --check trc_ai/trc/static/briefing.js
           node --check trc_ai/trc/static/obsidian.js
@@ -62,6 +63,10 @@ jobs:
           TRC_BACKUP_BROWSER: "1"
           TRC_BACKUP_EXTENDED: "1"
         run: python tests/backup.py
+      - name: Chromium setup wizards and screenshots
+        env:
+          TRC_TEST_SCREENSHOTS: ci-preview
+        run: python tests/setup_wizard.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
         with:

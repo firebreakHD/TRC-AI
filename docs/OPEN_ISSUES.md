@@ -10,3 +10,8 @@ TRC Intelligence verwendet einen lokalen Operator und berechtigungsgestufte Toke
 ## Portables TRC-Backup
 
 Ausstehend bleiben die Vor-Ort-Abnahme am Zielgerät mit großen Archiven, die Dauerprüfung neuer automatischer Sicherungen und zusätzliche Zielkonfigurationen von Supervisor und freigegebenen Speichern.
+
+## Abnahme auf der Betreiberinstallation
+
+- Home Assistant in DEV mit den tatsächlichen Assist-Freigaben und Endpunkten prüfen. Der Einrichtungsassistent testet das Dienstprofil, während die Ursache der früher gemeldeten Verbindungsstörung am Betreibergerät noch offen ist.
+- Bei Goldkursen und Jahresverläufen den tatsächlichen Importbestand prüfen. Die belegte Tool-Ausgabe fängt fehlende Modell-Quellenmarken im strukturierten Marktpfad ab. Die Testdaten belegen keinen vollständigen Kursverlauf der Betreiberinstallation.

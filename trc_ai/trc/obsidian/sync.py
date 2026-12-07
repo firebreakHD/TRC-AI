@@ -73,6 +73,8 @@ class Profile(BaseModel):
     automatic: bool = True
     on_start: bool = True
     interval: int = Field(default=60,ge=30,le=86400)
+    indexing: bool = True
+    allow_private: bool = False
     markdown: bool = True
     attachments: bool = False
     deletions: bool = True
@@ -264,10 +266,26 @@ def setup_uri(uri, passphrase):
 
 def selected(path, profile):
     return (not any(SKIP.search(part) for part in path.split("/"))
+            and (profile.allow_private or not any(part.casefold() == "privat" for part in path.split("/")[:-1]))
             and ((profile.markdown and path.lower().endswith(".md")) or
                  (profile.attachments and Path(path).suffix.lower() in ATTACHMENTS))
             and (not profile.include or any(fnmatchcase(path,p) for p in profile.include))
             and not any(fnmatchcase(path,p) for p in profile.exclude))
+
+
+def index_permitted(path, profiles=None):
+    if not path.startswith("obsidian-"):
+        return True
+    prefix, _, name = path.partition("/")
+    vault = prefix.removeprefix("obsidian-")
+    if not VAULT_ID.fullmatch(vault) or not name:
+        return False
+    if profiles is None:
+        profiles = {}
+    if vault not in profiles:
+        profiles[vault] = read_profile(vault)
+    profile = profiles[vault]
+    return bool(profile and profile.indexing and selected(name, profile))
 
 
 def copy_snapshot(export, target, profile):

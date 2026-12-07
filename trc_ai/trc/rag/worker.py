@@ -63,7 +63,10 @@ def run(store, config, stop):
                             detail = "source_root_unavailable"
                     for vault in obsidian.vaults():
                         local = obsidian.location(vault)
+                        prefix = "obsidian-" + vault
                         if not (local/"removed.json").exists():
+                            permissions = {}
+                            store.remove_obsidian(prefix, {}, permitted=lambda path: obsidian.index_permitted(path, permissions))
                             continue
                         with obsidian.locked():
                             worker = obsidian.load_json(obsidian.ROOT/"worker.json",{})

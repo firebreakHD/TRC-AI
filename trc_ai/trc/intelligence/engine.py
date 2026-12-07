@@ -368,5 +368,12 @@ def final_answer(request, answer, results):
     if request.mode == "knowledge" and not selected:
         return "intelligent", "done", routing.NO_EVIDENCE, {}
     if sources and not selected:
-        raise EngineError("invalid_sources")
+        # A structured market tool can render its own verified data if the model omitted citations.
+        # Discard the model response in this path.
+        if results and all(item["tool"] == "market" and not item["error"] and item["sources"] for item in results):
+            answer = "\n\n".join(item["text"] for item in results).strip()
+            answer += " " + " ".join(f"[{source['id']}]" for source in sources)
+            selected = sources
+        else:
+            raise EngineError("invalid_sources")
     return "intelligent", "done", answer.strip(), {"sources": selected, "components": components, "component_intro": answer.strip()}

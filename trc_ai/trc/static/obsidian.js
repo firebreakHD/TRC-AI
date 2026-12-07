@@ -30,7 +30,7 @@
     rebuild:"Lokalen Spiegel neu erstellen",remove:"Aus TRC entfernen",
   };
   const errorLabels = {
-    ready:"Geprüft",running:"Synchronisiert",idle:"Bereit",error:"Fehler",paused:"Pausiert",stopped:"Gestoppt",
+    ready:"Synchronisiert",running:"Synchronisiert gerade",idle:"Bereit",error:"Fehler",paused:"Pausiert",stopped:"Gestoppt",
     authentication:"Zugang abgelehnt",couchdb_response:"Datenbankantwort prüfen",
     couchdb_unavailable:"CouchDB nicht erreichbar",cli_fetch_failed:"LiveSync-Export fehlgeschlagen",
     proxy_rejected_request:"Unzulässige CouchDB-Anfrage blockiert",remote_changed_during_export:"Vault änderte sich während des Exports",
@@ -39,101 +39,172 @@
     livesync_decryption:"Verschlüsselungsprofil oder Passphrase prüfen",
   };
   const route = "admin/obsidian";
-  const values = {};
-  let vaults = [], editing = "";
-  const form = byId("obsidian-manual");
-  const setup = byId("obsidian-setup");
+  let vaults = [];
   const message = (value) => { byId("obsidian-message").textContent=value; };
   const post = (body) => ({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
   const stamp = (value) => value ? new Date(value).toLocaleString("de-AT") : "–";
-
-  function button(label, call) {
-    const element = document.createElement("button");
-    element.type = "button";
-    element.textContent = label;
-    element.addEventListener("click", async () => {
-      element.disabled = true;
-      try { await call(); } catch (error) { message(error.message); }
-      finally { element.disabled = false; }
+  const make = (tag, text) => { const node = document.createElement(tag); node.textContent = text; return node; };
+  const button = (label, action, variant) => {
+    const node = setupWizard.button(label, variant);
+    node.addEventListener("click", async () => {
+      node.disabled = true;
+      try { await action(); } catch (error) { message(error.message); }
+      finally { node.disabled = false; }
     });
-    return element;
-  }
+    return node;
+  };
 
-  for (const [key,label,type,example,min,max] of fields) {
-    const wrapper = document.createElement("label");
-    const control = document.createElement(type==="textarea" ? "textarea" : "input");
-    if (type!=="textarea") control.type=type;
-    if (type==="checkbox") {
-      wrapper.className="check";
-      wrapper.append(control,document.createTextNode(label));
-    } else {
-      wrapper.append(document.createTextNode(label),control);
-      if (type==="password") control.autocomplete="new-password";
-      if (type==="number") {
-        control.min=min; control.max=max; control.required=true;
+  function setupVault(row) {
+    const v = {};
+    function add(key, label, type, value, options = {}) {
+      const field = make("label", "");
+      const input = document.createElement(type === "textarea" ? "textarea" : "input");
+      if (type !== "textarea") input.type = type;
+      if (type === "checkbox") {
+        input.checked = !!value;
+        field.className = "check";
+        field.append(input, document.createTextNode(label));
+      } else {
+        input.value = Array.isArray(value) ? value.join("\n") : value ?? "";
+        field.append(document.createTextNode(label), input);
       }
-      if (typeof example === "string") control.placeholder=example;
+      Object.assign(input, options);
+      input.addEventListener("input", () => { input.setCustomValidity(""); check.disabled = false; });
+      v[key] = {field, input};
+      return field;
     }
-    if (["label","url","database"].includes(key)) control.required=true;
-    values[key]=control;
-    byId("obsidian-fields").append(wrapper);
-  }
-
-  function edit(row) {
-    editing = row?.id || "";
-    byId("obsidian-form-title").textContent = row ? "Vault bearbeiten · "+row.label : "Vault manuell hinzufügen";
-    for (const [key,,type,example] of fields) {
-      const field=values[key], value=row?.[key];
-      if (type==="checkbox") field.checked=value ?? example;
-      else if (type==="password") field.value="";
-      else if (type==="number") field.value=value ?? example;
-      else field.value=Array.isArray(value) ? value.join("\n") : value ?? "";
+    const check = setupWizard.button("Verbindung testen");
+    const result = make("p", "");
+    result.setAttribute("role", "status");
+    const method = document.createElement("select");
+    method.append(new Option("LiveSync-Setup-URI importieren", "uri"), new Option("Manuelle Einrichtung", "manual"));
+    const methodField = make("label", "Einrichtungsmethode");
+    methodField.append(method);
+    const imported = () => !row && method.value === "uri";
+    for (const [key,label,type,fallback,min,max] of fields) {
+      const options = {};
+      if (type === "password") options.autocomplete = "new-password";
+      if (min !== undefined) Object.assign(options, {min,max,required:true});
+      if (["label","url","database"].includes(key)) options.required = true;
+      if (key === "label") options.maxLength = 100;
+      if (key === "database") options.maxLength = 120;
+      if (key === "url") options.maxLength = 512;
+      if (type === "url") options.pattern = "https?://.+";
+      const initial = type === "password" || type === "text" || type === "url" || type === "textarea" ? "" : fallback;
+      add(key, label, type, (type === "password" ? "" : row?.[key]) ?? initial, options);
     }
-    form.open=true;
-  }
-  edit(null);
-  form.open=false;
-  byId("obsidian-new").addEventListener("click",() => edit(null));
-
-  function projection() {
-    return Object.fromEntries(fields.flatMap(([key,,type]) => {
-      const control=values[key];
-      if (type==="password" && !control.value && editing) return [];
-      const value=type==="checkbox" ? control.checked : type==="number" ? control.valueAsNumber :
-        type==="textarea" ? control.value.split("\n").map(v=>v.trim()).filter(Boolean) : control.value;
-      return [[key,value]];
-    }));
-  }
-  byId("obsidian-config").addEventListener("submit",async event=>{
-    event.preventDefault();
-    try {
-      const payload=projection();
-      const saved=editing ? await api(route+"/"+editing,{...post({profile:payload}),method:"PUT"})
-                           : await api(route,post(payload));
-      message("Vault gespeichert. Der Sync-Dienst übernimmt die Konfiguration.");
-      edit(saved);
+    if (!row) {
+      for (const key of ["automatic","on_start","deletions"]) v[key].input.checked = false;
+    }
+    add("indexing","Für die TRC-Wissenssuche indexieren","checkbox",row?.indexing ?? true);
+    add("allow_private","Ordner namens „Privat“ ausdrücklich freigeben","checkbox",row?.allow_private ?? false);
+    add("setup_uri","LiveSync-Setup-URI","password","",{autocomplete:"off",required:true,maxLength:32000});
+    add("setup_passphrase","Setup-URI-Passphrase","password","",{autocomplete:"new-password",required:true,maxLength:2048});
+    const names = (...keys) => keys.map(key => v[key].field);
+    const options = ["ca","timeout","enabled","automatic","on_start","interval","markdown","attachments","deletions","retry","include","exclude","indexing","allow_private"];
+    const encryption = ["encrypt","passphrase","usePathObfuscation","encryptInternalMetadata","useDynamicIterationCount","handleFilenameCaseSensitive"];
+    const read = key => {
+      const {input} = v[key];
+      if (input.type === "checkbox") return input.checked;
+      if (input.type === "number") return input.valueAsNumber;
+      if (input.tagName === "TEXTAREA") return input.value.split("\n").map(line => line.trim()).filter(Boolean);
+      return input.value.trim();
+    };
+    const payload = (keys, keepStored = false) => Object.fromEntries(keys
+      .filter(key => !(keepStored && row && v[key].input.type === "password" && !v[key].input.value))
+      .map(key => [key, read(key)]));
+    function setupBody(synchronize = false) {
+      return {...payload(["label","setup_uri","setup_passphrase","url"]), options:payload(options), synchronize};
+    }
+    const manualBody = () => payload(["label","url","database","username","password",...options,...encryption], true);
+    const callSetup = (query, synchronize) => api(route + "/setup?" + query, {...post(setupBody(synchronize)),timeout:40000});
+    const identity = make("p", "");
+    let decoded, decodedInput, tested;
+    const signature = () => JSON.stringify(imported() ? setupBody() : manualBody());
+    async function decode() {
+      const signature = JSON.stringify(payload(["setup_uri","setup_passphrase"]));
+      if (signature === decodedInput && decoded) return;
+      const body = setupBody();
+      body.url = "";
+      const data = await api(route + "/setup?preview=true&decode_only=true", {...post(body),timeout:40000});
+      decoded = data;
+      decodedInput = signature;
+      v.url.input.value = decoded.url;
+    }
+    function connectionSummary() {
+      const data = imported() ? decoded : manualBody();
+      identity.textContent = (data ? data.database + " · " + (data.encrypt ? "LiveSync-Verschlüsselung erkannt" : "Unverschlüsselt") : "");
+      return identity;
+    }
+    async function compare() {
+      if (!v.url.input.reportValidity()) return false;
+      const pending = signature();
+      if (imported()) await callSetup("preview=true");
+      else await api(route+"/test", {...post({profile:manualBody(),vault:row?.id || null}),timeout:40000});
+      tested = pending;
+      result.textContent = "CouchDB erreichbar. Anmeldung und Datenbank geprüft. Entschlüsselung, Synchronisation und Indexierung werden erst beim jeweiligen Vorgang geprüft.";
+      return true;
+    }
+    check.addEventListener("click", async () => {
+      check.disabled = true;
+      result.textContent = "Verbindung wird geprüft …";
+      try { await compare(); } catch (error) { result.textContent = error.message; }
+      finally { check.disabled = false; }
+    });
+    function advanced(title, keys) {
+      const detail = make("details", "");
+      detail.append(make("summary", title), ...names(...keys));
+      return detail;
+    }
+    const steps = [
+      {title:"Methode und Vault-Name",description:"Wähle die Herkunft der CouchDB-Daten für diesen Vault.",
+       when:()=>!row, fields:()=>[methodField,...names("label")]},
+      {title:"Setup-URI",description:"In Obsidian unter Self-hosted LiveSync eine Setup-URI kopieren.",
+       when:imported, fields:()=>names("setup_uri")},
+      {title:"Setup-URI-Passphrase",description:"Dieses Passwort öffnet die Setup-URI. Die Vault-Passphrase entschlüsselt später die Notizen.",
+       when:imported, fields:()=>names("setup_passphrase"), validate:decode},
+      {title:"CouchDB-Zugang",description:"Gib die Basisadresse und die Datenbank ein. Leere Passwortfelder behalten beim Bearbeiten das gespeicherte Passwort.",
+       when:()=>!imported(),fields:()=>[...(row ? names("label") : []),...names("url","database","username","password")],
+       validate:()=>{if (!/^[a-z][a-z0-9_$()+-]{0,119}$/.test(read("database")))
+         throw new Error("Gib den CouchDB-Datenbanknamen in Kleinbuchstaben an.");}},
+      {title:"Verschlüsselung",description:"Übernimm die Vault-Einstellungen aus LiveSync.",
+       when:()=>!imported(),fields:()=>[...names("encrypt","passphrase"),advanced("Erweiterte Verschlüsselung", encryption.slice(2))]},
+      {title:"Verbindung prüfen",description:"Bei Bedarf kannst du für TRC eine intern erreichbare Adresse verwenden.",
+       fields:()=>{if (tested !== signature()) result.textContent="";return [connectionSummary(), ...(imported() ? names("url") : []), advanced("TLS und Zeitlimit", ["ca","timeout"]),check,result];},
+       validate:()=>{if (tested !== signature()) throw new Error("Prüfe zuerst die aktuelle Verbindung.");}},
+      {title:"Inhalte und Berechtigungen",description:"Ein Pfadmuster pro Zeile, zum Beispiel Gemeinsam/** oder KI/**. Ausschlüsse haben Vorrang. Ordner namens Privat bleiben standardmäßig gesperrt.",
+       fields:()=>names("markdown","attachments","include","exclude","indexing","allow_private"),
+       validate:()=>{
+         if (!read("markdown") && !read("attachments")) throw new Error("Wähle mindestens eine Dokumentart.");
+         for (const key of ["include","exclude"]) {
+           const list = read(key);
+           if (list.length > 32 || list.some(x=>x.startsWith("/") || x.includes("\\") || x.split("/").includes("..") || x.length > 200))
+             throw new Error("Gib bis zu 32 relative Pfadmuster pro Feld an.");
+         }
+       }},
+      {title:"Synchronisationsverhalten",description:"Automatische Läufe und Startabgleich lassen sich getrennt einschalten.",
+       fields:()=>names("enabled","automatic","on_start","interval","deletions","retry")},
+      {title:"Zusammenfassung",description:"Prüfe Verbindung, Freigaben und den ersten Lauf.",
+       fields:()=>[make("p",read("label") + " · " + (imported()?decoded.database:read("database")) + " · " + read("url")),
+         make("p","Aufnehmen · " + (read("include").join(", ") || "Alle freigegebenen Ordner")),
+         make("p","Ausschließen · " + ([...new Set([...read("exclude"),...(read("allow_private")?[]:["Privat/**"])])].join(", ") || "Keine zusätzlichen Ausschlüsse")),
+         make("p",(read("indexing")?"Indexierung freigegeben":"Indexierung deaktiviert") + " · " +
+           (read("enabled")?"Vault aktiv":"Vault deaktiviert") + " · " + (read("automatic")?"Automatik aktiv":"Automatik aus") +
+           " · " + (read("on_start")?"Beim Start prüfen":"Beim Start aus"))]},
+    ];
+    async function save(synchronize) {
+      if (imported()) await callSetup("preview=false", synchronize);
+      else {
+        const path = row ? route+"/"+row.id : route+"/configure";
+        await api(path,{...post({profile:manualBody(),synchronize}),method:row?"PUT":"POST",timeout:40000});
+      }
+      message(synchronize ? "Gespeichert. Synchronisation angefordert." : "Vault gespeichert.");
       await load();
-    } catch (error) { message(error.message); }
-  });
-  byId("obsidian-draft-check").append(button("Verbindung testen",async()=>{
-    if (!byId("obsidian-config").reportValidity()) return;
-    await api(route+"/test",post({profile:projection(),vault:editing||null}));
-    message("CouchDB-Datenbank erreichbar. Die Entschlüsselung wird beim Export geprüft.");
-  }));
-
-  async function importProfile(preview) {
-    const body=Object.fromEntries(new FormData(setup));
-    const data=await api(route+"/setup?preview="+preview,{...post(body),timeout:40000});
-    message("LiveSync-Profil "+(preview?"erkannt":"gespeichert")+" · "+data.database+" · "+(data.encrypt?"verschlüsselt":"unverschlüsselt"));
-    if (!preview) { setup.reset(); await load(); }
+    }
+    setupWizard.open({title:row ? "Vault-Einstellungen" : "Obsidian einrichten",steps,
+      finish:()=>save(false),alternate:{label:"Speichern und synchronisieren",run:()=>save(true),when:()=>read("enabled")}});
   }
-  setup.addEventListener("submit",async event=>{
-    event.preventDefault();
-    try { await importProfile(false); } catch (error) { message(error.message); }
-  });
-  byId("obsidian-setup-check").append(button("Verbindung testen und Vorschau",async()=>{
-    if (setup.reportValidity()) await importProfile(true);
-  }));
+  byId("obsidian-new").addEventListener("click",()=>setupVault());
   function detail(row) {
     const li=document.createElement("li"), heading=document.createElement("strong"), info=document.createElement("p");
     heading.textContent=row.label;
@@ -143,32 +214,40 @@
       row.last_seconds==null?null:row.last_seconds.toLocaleString("de-AT")+" s",
       row.export_peak_kib==null?null:Math.round(row.export_peak_kib/1024)+" MiB Export-Spitzenwert",
       stamp(row.last_success)].filter(value=>value!==null).join(" · ");
-    const actions=document.createElement("div");
-    actions.className="document-actions";
-    actions.append(button("Bearbeiten",()=>edit(row)),button("Verbindung testen",async()=>{
-      await api(route+"/"+row.id+"/test",post({}));
-      message("CouchDB-Datenbank erreichbar.");
+    li.className = "admin-vault-row";
+    const actions = document.createElement("div");
+    actions.className = "document-actions";
+    const menu = document.createElement("details");
+    menu.className = "admin-vault-menu";
+    const summary = make("summary","⋯");
+    summary.setAttribute("aria-label","Weitere Vault-Aktionen");
+    const secondary = document.createElement("div");
+    secondary.className="document-actions";
+    const state = make("p", row.sync?.state === "ready" ? "Letzte Verbindung beim Abgleich bestätigt" : "Verbindung separat prüfbar");
+    state.className = "admin-status";
+    const syncButton = button(labels.sync, () => dispatch("sync"), "primary");
+    syncButton.disabled = !row.enabled || row.sync.paused;
+    actions.append(syncButton,button("Einstellungen",()=>setupVault(row)),menu);
+    secondary.append(button("Verbindung testen",async()=>{
+      await api(route+"/"+row.id+"/test",{...post({}),timeout:40000});
+      state.textContent="CouchDB erreichbar, Anmeldung und Datenbank bestätigt.";
     }));
-    for (const action of ["sync",row.sync.paused?"resume":"pause","reindex","rebuild","remove"]) {
-      actions.append(button(labels[action],async()=>{
-        const confirmed=["rebuild","remove"].includes(action);
-        if (confirmed && !confirm(action==="remove" ?
-            "Vault-Profil, Spiegel und Suchindex lokal aus TRC entfernen? CouchDB bleibt unverändert." :
-            "Einen neuen lokalen Spiegel aus CouchDB erstellen? Der bisherige Spiegel bleibt bis zum Erfolg verfügbar.")) return;
-        await api(route+"/"+row.id+"/action",post({action,confirmed}));
-        if (action==="remove" && editing===row.id) edit(null);
-        message("Auftrag übernommen."); await load();
-      }));
+    async function dispatch(action) {
+      const confirmed=["rebuild","remove"].includes(action);
+      if (confirmed && !confirm(action==="remove" ?
+          "Vault-Profil, Spiegel und Suchindex lokal aus TRC entfernen?" :
+          "Lokalen Spiegel aus CouchDB neu aufbauen?")) return;
+      await api(route+"/"+row.id+"/action",post({action,confirmed}));
+      message("Auftrag übernommen."); await load();
     }
-    const logs=document.createElement("details"), summary=document.createElement("summary"), entries=document.createElement("ul");
-    summary.textContent="Protokoll";
-    for (const event of row.sync.events||[]) {
-      const item=document.createElement("li");
-      item.textContent=stamp(event.at)+" · "+(errorLabels[event.event]||event.event);
-      entries.append(item);
+    for (const action of [row.sync.paused?"resume":"pause","reindex","rebuild"]) {
+      secondary.append(button(labels[action],()=>dispatch(action)));
     }
-    logs.append(summary,entries);
-    li.append(heading,info,actions,logs);
+    const logs=document.createElement("details"), logTitle=make("summary","Protokoll"), entries=document.createElement("ul");
+    for (const event of row.sync.events||[]) entries.append(make("li",stamp(event.at)+" · "+(errorLabels[event.event]||event.event)));
+    logs.append(logTitle,entries);
+    menu.append(summary,secondary,logs,button(labels.remove,()=>dispatch("remove"), "danger"));
+    li.append(heading,state,info,actions);
     return li;
   }
 
@@ -210,9 +289,6 @@
     } catch (error) { content.textContent=error.message; }
   }
   function reset() {
-    setup.reset();
-    edit(null);
-    form.open=false;
     vaults=[];
     byId("obsidian-vaults").replaceChildren();
     byId("obsidian-note-text").textContent="";

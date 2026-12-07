@@ -49,7 +49,7 @@ LABELS = {
     "nextcloud": "Nextcloud",
     "nextcloud-talk": "Nextcloud Talk",
     "couchdb": "CouchDB",
-    "obsidian": "Obsidian",
+    "obsidian": "Obsidian · allgemeines Dienstprofil",
     "smtp": "SMTP",
     "providers": "Externe Datenanbieter",
     "docling": "Docling Serve",
@@ -265,7 +265,7 @@ def dashboard(startup, context):
     }
 
 
-def update(key, command, startup):
+def update(key, command, startup, *, draft=False):
     validate_key(key)
     if key == "trc":
         if command.internal_url or command.public_url:
@@ -344,7 +344,7 @@ def update(key, command, startup):
             prior.get(field) == cfg[field]
             for field in ("internal_url", "auth_mode", "tls_verification")
         ) and credential == row.get("credential", {})
-        services[key] = {
+        next_row = {
             "settings": cfg,
             "credential": credential,
             "revision": revision,
@@ -352,6 +352,13 @@ def update(key, command, startup):
             "last_check": row.get("last_check") if endpoint_same else None,
             "last_success_at": row.get("last_success_at") if endpoint_same else None,
         }
+        if draft:
+            if command.secret is None and credential and not endpoint_same:
+                old_url, new_url = urlsplit(prior.get("internal_url", "")), urlsplit(command.internal_url)
+                if (old_url.scheme, old_url.hostname, old_url.port) != (new_url.scheme, new_url.hostname, new_url.port):
+                    raise ValueError("Für die neue Adresse Zugangsdaten erneut eingeben.")
+            return next_row
+        services[key] = next_row
         write_state(state)
         return public_record(key, services[key], startup)
 
@@ -385,8 +392,30 @@ def probe(key, startup):
     cfg = service_config(key, row, startup)
     if not cfg.enabled or not cfg.internal_url:
         raise ValueError("Dienst aktivieren und interne Adresse speichern")
+    result = check_connection(key, cfg, row.get("credential", {}), startup)
+    with state_lock():
+        state = load_state()
+        current = state["integrations"].get(key)
+        if current and current.get("revision") == row.get("revision"):
+            current["last_endpoint"] = cfg.internal_url
+            current["last_check"] = result
+            if result["status"] == "available":
+                current["last_success_at"] = result["checked_at"]
+            write_state(state)
+            return public_record(key, current, startup)
+    return public_record(key, row, startup)
+
+
+def probe_draft(key, command, startup):
+    row = update(key, command, startup, draft=True)
+    cfg = service_config(key, row, startup)
+    if not cfg.internal_url:
+        raise ValueError("Interne Adresse erforderlich")
+    return check_connection(key, cfg, row["credential"], startup)
+
+
+def check_connection(key, cfg, credential, startup):
     timeout = cfg.timeout_seconds or startup.network_timeout_seconds
-    credential = row.get("credential", {})
     now = datetime.now(UTC).isoformat()
     status = "available"
     message = "Dienst erreichbar."
@@ -404,11 +433,12 @@ def probe(key, startup):
             )
             request = Request(cfg.internal_url + suffix, headers=headers, method="GET")
             with client.open(request, timeout=timeout) as response:
-                if key in {"trc", "ollama", "nextcloud", "nextcloud-talk", "couchdb"}:
+                if key in {"trc", "ollama", "home-assistant", "nextcloud", "nextcloud-talk", "couchdb"}:
                     data = json.loads(response.read(65537))
                     expected = {
                         "trc": lambda d: d.get("status") == "ok",
                         "ollama": lambda d: isinstance(d.get("version"), str),
+                        "home-assistant": lambda d: d.get("message") == "API running.",
                         "nextcloud": lambda d: (
                             d.get("installed") is True and not d.get("maintenance")
                         ),
@@ -428,7 +458,8 @@ def probe(key, startup):
                         )
     except HTTPError as error:
         status = "unauthorized" if error.code in {401, 403} else "unavailable"
-        message = f"Dienst meldet HTTP {error.code}."
+        message = ("Die Anmeldung wurde abgelehnt. Prüfe die Zugangsdaten und Freigaben."
+                   if status == "unauthorized" else f"Dienst meldet HTTP {error.code}.")
         error.close()
     except smtplib.SMTPAuthenticationError:
         status, message = "unauthorized", "SMTP lehnt die Anmeldung ab."
@@ -453,18 +484,7 @@ def probe(key, startup):
             "unexpected",
             "Antwort oder Zugangskonfiguration konnte nicht geprüft werden.",
         )
-    result = {"status": status, "message": message, "checked_at": now}
-    with state_lock():
-        state = load_state()
-        current = state["integrations"].get(key)
-        if current and current.get("revision") == row.get("revision"):
-            current["last_endpoint"] = cfg.internal_url
-            current["last_check"] = result
-            if status == "available":
-                current["last_success_at"] = now
-            write_state(state)
-            return public_record(key, current, startup)
-    return public_record(key, row, startup)
+    return {"status": status, "message": message, "checked_at": now}
 
 
 def smtp_probe(value, timeout, credential, context):

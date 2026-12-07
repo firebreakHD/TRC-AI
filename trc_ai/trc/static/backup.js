@@ -9,8 +9,7 @@
   let catalog;
   let generation = 0;
   let active;
-  let timer;
-  let inspected;
+
 
   function element(tag, value = "", style = "") {
     const node = document.createElement(tag);
@@ -111,32 +110,24 @@
       }};
   }
 
-  async function follow(route, command, onDone) {
+  async function task(route, command, report = () => {}) {
     if (active) throw new Error("Ein Backup-Vorgang läuft bereits.");
-    const start = await request(route, "POST", command);
-    const sessionId = generation;
-    active = start.job;
-    async function tick() {
-      if (sessionId !== generation) return;
-      try {
+    active = true;
+    const run = generation;
+    try {
+      const start = await request(route, "POST", command);
+      while (run === generation) {
         const job = await api(`${base}/jobs/${start.job}`);
-        if (sessionId !== generation) return;
-        notice.textContent = job.message;
-        if (job.state === "queued" || job.state === "running") {
-          timer = setTimeout(tick, 1200);
-          return;
-        }
-        active = undefined;
-        if (job.state === "done") await onDone(job.result);
-      } catch (error) {
-        if (sessionId === generation) {
-          notice.textContent = error.message;
-          timer = setTimeout(tick, 2500);
-        }
+        if (run !== generation) break;
+        report(job.message);
+        if (job.state === "done") return job.result;
+        if (!["queued","running"].includes(job.state)) throw new Error(job.message);
+        await new Promise(resolve => setTimeout(resolve, 750));
       }
+      throw new Error("Die Sitzung wurde beendet.");
+    } finally {
+      if (run === generation) active = undefined;
     }
-    notice.textContent = "Vorgang gestartet …";
-    void tick();
   }
 
   function download(name, url) {
@@ -154,19 +145,32 @@
     template.addEventListener("change", () => selection.apply(catalog.presets[template.value]));
     const password = input("password");
     const secrets = input("checkbox");
-    const create = button("Backup erstellen", () => {
-      const browser = Object.fromEntries([["theme", "trc-theme"], ["sidebar", "trc-sidebar"]]
-        .map(([key, name]) => [key, localStorage.getItem(name)]).filter(([, value]) => value));
-      const key = password.value;
-      password.value = "";
-      return follow("/create", {areas:selection.values(), secrets:secrets.checked, password:key, browser},
-        async () => { await load(); notice.textContent = "Backup erstellt."; });
-    });
-    return card("Backup erstellen", field("Sicherungsvorlage", template), selection.fields,
-      field("Zugangsdaten ausdrücklich einschließen", secrets),
-      field("Backup-Passwort", password),
-      element("p", "Vertrauliche Bereiche benötigen ein Passwort mit mindestens 12 Zeichen.", "backup-meta"),
-      actions(create));
+    function create() {
+      const templateField = field("Sicherungsvorlage", template);
+      const extras = [field("Zugangsdaten ausdrücklich einschließen", secrets),field("Backup-Passwort", password)];
+      let report;
+      setupWizard.open({title:"Backup erstellen",finishLabel:"Backup erstellen",steps:[
+        {title:"Umfang",description:"Wähle die Vorlage oder passe die Datenbereiche einzeln an.",
+         fields:()=>[templateField,selection.fields],validate:()=>{
+           if (!selection.values().length) throw new Error("Wähle mindestens einen Bereich.");
+         }},
+        {title:"Schutz",description:"Für vertrauliche Datenbereiche und Zugangsdaten ist ein Passwort erforderlich.",
+         fields:()=>extras,validate:()=>{
+           if ((secrets.checked || selection.values().some(key=>catalog.private.includes(key))) && password.value.length < 12)
+             throw new Error("Ein Backup-Passwort mit mindestens 12 Zeichen ist erforderlich.");
+         }},
+        {title:"Zusammenfassung",description:"Prüfe die ausgewählten Bereiche vor dem Export.",
+         fields:({announce})=>{report=announce;return [element("p",selection.values().map(key=>catalog.areas[key]).join(" · ")),
+           element("p",password.value ? "Passwortverschlüsselt" : "Ohne Passwort")];}},
+      ],onClose:()=>{ password.value=""; },finish:async()=>{
+        const browser = Object.fromEntries([["theme","trc-theme"],["sidebar","trc-sidebar"]]
+          .map(([key,name])=>[key,localStorage.getItem(name)]).filter(([,value])=>value));
+        await task("/create",{areas:selection.values(),secrets:secrets.checked,password:password.value,browser},report);
+        await load();
+        notice.textContent = "Backup erstellt.";
+      }});
+    }
+    return card("Backup erstellen", actions(button("Backup erstellen",create)));
   }
 
   function archivesCard() {
@@ -178,10 +182,8 @@
       notice.textContent = "Datei wird hochgeladen …";
       const result = await api(base + "/upload", {method:"POST", headers:{"Content-Type":"application/octet-stream"},
         body:file, timeout:900000});
-      inspected = result.id;
       await load();
-      byId("backup-inspection").scrollIntoView({block:"start"});
-      notice.textContent = "Datei bereit zur Prüfung.";
+      inspectArchive(result.id);
     });
     const archiveRows = catalog.archives.map(item => {
       const row = element("div", "", "backup-row");
@@ -191,9 +193,7 @@
         [item.version, `${bytes.format(item.bytes / 1024 ** 2)} MiB`, item.encrypted ? "Verschlüsselt" : "Ohne Passwort"]
           .filter(Boolean).join(" · "), "backup-meta"), actions(
         button("Inhalt und Prüfung", () => {
-          inspected = item.id;
-          render();
-          byId("backup-inspection").scrollIntoView({block:"start"});
+          inspectArchive(item.id);
         }),
         button("Herunterladen", async () => {
           const result = await request(`/archives/${item.id}/ticket`, "POST");
@@ -203,7 +203,6 @@
         button("Löschen", async () => {
           if (window.confirm("Diese lokale Sicherung endgültig löschen?")) {
             await api(`${base}/archives/${item.id}`, {method:"DELETE"});
-            if (inspected === item.id) inspected = undefined;
             await load();
           }
         })
@@ -214,62 +213,62 @@
       ...(archiveRows.length ? archiveRows : [element("p", "Es sind noch keine lokalen Backups vorhanden.", "backup-meta")]));
   }
 
-  function inspectionCard(id) {
-    const node = card("Backup-Inhalt und Wiederherstellung");
-    node.id = "backup-inspection";
+  function inspectArchive(id) {
     const password = input("password");
-    const output = element("div");
+    const safety = input("password");
+    const passwordField = field("Passwort der Sicherung",password);
+    const safetyField = field("Passwort für das Sicherheitsbackup",safety);
     const route = `/archives/${id}`;
-    const inspect = button("Backup prüfen", () => follow(route + "/inspect", {password:password.value},
-      async (result) => showReport(result)));
-    node.append(field("Passwort der hochgeladenen oder gespeicherten Sicherung", password), actions(inspect), output);
-
-    function showReport(result) {
-      const safety = input("password");
-      const selection = setter(result.areas, result.areas, result.incompatible);
-      const review = element("div");
-      const counts = Object.entries(result.counts).map(([name, count]) => element("li", `${name} · ${count}`));
-      const list = element("ul");
-      list.append(...counts);
-      const prepare = button("Wiederherstellung vorbereiten", () => follow(route + "/prepare",
-        {password:password.value, safety_password:safety.value, areas:selection.values()}, async (plan) => {
-          const changes = element("ul");
-          changes.append(...plan.changes.map(change => element("li", change)));
-          const approve = button("Ausgewählte Daten wiederherstellen", async () => {
-            if (!window.confirm("Die ausgewählten lokalen Datenbereiche mit dieser geprüften Sicherung ersetzen?")) return;
-            const key = password.value;
-            const rescue = safety.value;
-            password.value = "";
-            safety.value = "";
-            await follow(route + "/restore", {password:key, safety_password:rescue, code:plan.code},
-              async (restored) => {
-                if (restored.browser?.theme) {
-                  localStorage.setItem("trc-theme", restored.browser.theme);
-                  document.documentElement.dataset.theme = restored.browser.theme;
-                  byId("ui-theme").value = restored.browser.theme;
-                }
-                if (restored.browser?.sidebar) localStorage.setItem("trc-sidebar", restored.browser.sidebar);
-                await load();
-                notice.textContent = restored.projection_pending ?
-                  "Daten wiederhergestellt. Der Suchindex wird im Hintergrund abgeglichen." : "Daten wiederhergestellt.";
-              });
-          });
-          review.replaceChildren(element("h3", "Vorschau"), changes,
-            element("p", `Sicherheitsbackup abgelegt · ${plan.safety}`, "backup-meta"), actions(approve));
-        }));
-      const yaml = button("Supervisor-YAML herunterladen", async () => {
-        const result = await request(route + "/supervisor", "POST", {password:password.value});
-        const url = URL.createObjectURL(new Blob([result.yaml], {type:"application/yaml"}));
-        download("trc-supervisor-optionen.yaml", url);
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
-      });
-      const heading = `${result.channel.toUpperCase()} ${result.version} · ${stamp.format(new Date(result.created_at))}`;
-      output.replaceChildren(element("h3", heading), element("p", `PostgreSQL ${result.schema.postgres_major} · SQLite-Schema ${result.schema.sqlite}`),
-        list, selection.fields, field("Passwort für das Sicherheitsbackup", safety),
-        actions(prepare, ...(result.areas.includes("supervisor") && !result.incompatible.supervisor ? [yaml] : [])), review);
-      selection.fields.addEventListener("change", () => review.replaceChildren());
-    }
-    return node;
+    let archive, selection, plan, report;
+    setupWizard.open({title:"Backup prüfen und wiederherstellen",finishLabel:"Wiederherstellung bestätigen",
+      onClose:()=>{password.value=safety.value="";},steps:[
+      {title:"Sicherung öffnen",description:"Gib bei einer verschlüsselten Datei das zugehörige Passwort ein.",
+       fields:({announce})=>{report=announce;return [passwordField];},nextLabel:"Backup prüfen",
+       validate:async()=>{
+         archive = await task(route+"/inspect",{password:password.value},report);
+         selection = setter(archive.areas,archive.areas,archive.incompatible);
+         plan = undefined;
+       }},
+      {title:"Inhalt und Kompatibilität",description:"Wähle, welche Datenbereiche übernommen werden sollen.",
+       fields:()=>{
+         const yaml = button("Supervisor-YAML herunterladen",async()=>{
+           const result = await request(route+"/supervisor","POST",{password:password.value});
+           const url = URL.createObjectURL(new Blob([result.yaml],{type:"application/yaml"}));
+           download("trc-supervisor-optionen.yaml",url);
+           setTimeout(()=>URL.revokeObjectURL(url),2000);
+         });
+         const list = element("ul");
+         list.append(...Object.entries(archive.counts).map(([name,count])=>element("li",`${name} · ${count}`)));
+         return [element("p",`${archive.channel.toUpperCase()} ${archive.version} → ${catalog.channel.toUpperCase()} ${catalog.version}`),
+           element("p",`PostgreSQL ${archive.schema.postgres_major} · SQLite-Schema ${archive.schema.sqlite}`),list,selection.fields,
+           ...(archive.areas.includes("supervisor")&&!archive.incompatible.supervisor?[yaml]:[])];
+       },validate:()=>{if (!selection.values().length) throw new Error("Wähle einen kompatiblen Bereich.");}},
+      {title:"Sicherheitsbackup und Migrationsprüfung",description:"TRC prüft die gewählten Daten und sichert den bisherigen Zielstand.",
+       fields:({announce})=>{report=announce;return [safetyField];},nextLabel:"Wiederherstellung vorbereiten",
+       validate:async()=>{
+         if (safety.value.length < 12) throw new Error("Das Sicherheitsbackup benötigt ein Passwort mit mindestens 12 Zeichen.");
+         plan = await task(route+"/prepare",{password:password.value,safety_password:safety.value,areas:selection.values()},report);
+       }},
+      {title:"Übernahme bestätigen",description:"Mit deiner Bestätigung werden die ausgewählten Datenbereiche ersetzt.",
+       fields:({announce})=>{
+         report=announce;
+         const changes = element("ul");
+         changes.append(...plan.changes.map(change=>element("li",change)));
+         return [element("p",plan.areas.map(key=>catalog.areas[key] || key).join(" · ")),changes,
+           element("p",`Sicherheitsbackup · ${plan.safety}`,"backup-meta")];
+       }},
+      ],finish:async()=>{
+        const restored=await task(route+"/restore",{password:password.value,safety_password:safety.value,code:plan.code},report);
+        if (restored.browser?.theme) {
+          localStorage.setItem("trc-theme",restored.browser.theme);
+          document.documentElement.dataset.theme=restored.browser.theme;
+          byId("ui-theme").value=restored.browser.theme;
+        }
+        if (restored.browser?.sidebar) localStorage.setItem("trc-sidebar",restored.browser.sidebar);
+        await load();
+        notice.textContent=restored.projection_pending ?
+           "Daten wiederhergestellt. Der Suchindex wird im Hintergrund abgeglichen." : "Daten wiederhergestellt.";
+      }});
   }
 
   function scheduledCard() {
@@ -288,16 +287,6 @@
     const target = select(catalog.shared ? {local:"Lokaler Speicher", shared:"Lokaler Speicher und App-Freigabe"} :
       {local:"Lokaler Speicher"}, cfg.target);
     const selection = setter(Object.keys(catalog.areas), cfg.areas);
-    const save = button("Zeitplan speichern", async () => {
-      const [h,m] = hour.value.split(":").map(Number);
-      await request("/schedule", "PUT", {password:password.value,
-        schedule:{enabled:enabled.checked, frequency:frequency.value, hour:h, minute:m, timezone:timezone.value,
-          weekday:Number(weekday.value), day:Number(day.value), interval_hours:Number(hours.value),
-          keep_days:Number(days.value), max_backups:Number(count.value), target:target.value, areas:selection.values()}});
-      password.value = "";
-      await load();
-      notice.textContent = "Zeitplan gespeichert.";
-    });
     const week = field("Wochentag", weekday);
     const month = field("Monatstag (1–28)", day);
     const interval = field("Stunden zwischen Sicherungen", hours);
@@ -310,9 +299,29 @@
     }
     frequency.addEventListener("change", setVisibility);
     setVisibility();
-    return card("Automatische Sicherungen", field("Zeitplan aktivieren", enabled), field("Häufigkeit", frequency),
-      timing, week, month, interval, selection.fields, actions(field("Aufbewahrung in Tagen", days), field("Maximale Anzahl", count)),
-      field("Speicherziel", target), field("Passwort für automatische Sicherungen", password), actions(save));
+    const enabledField = field("Zeitplan aktivieren",enabled);
+    const frequencyField = field("Häufigkeit",frequency);
+    const keep = field("Aufbewahrung in Tagen",days);
+    const limit = field("Maximale Anzahl",count);
+    const targetField = field("Speicherziel",target);
+    const keyField = field("Passwort für automatische Sicherungen",password);
+    const launch=button("Zeitplan einrichten",()=>setupWizard.open({
+      title:"Automatische Sicherungen",finishLabel:"Zeitplan speichern",onClose:()=>{password.value="";},steps:[
+      {title:"Zeitpunkt",description:"Wann soll TRC Sicherungen erstellen?",fields:()=>[frequencyField,timing,week,month,interval]},
+      {title:"Umfang und Ziel",description:"Wähle Datenbereiche, Aufbewahrung und Speicherort.",
+       fields:()=>[selection.fields,keep,limit,targetField,keyField]},
+      {title:"Zeitplan übernehmen",description:"Aktiviere den Zeitplan, wenn TRC automatisch sichern soll.",
+       fields:()=>[enabledField,element("p",frequency.options[frequency.selectedIndex].textContent+" · "+days.value+" Tage")]},
+      ],finish:async()=>{
+        const [h,m]=hour.value.split(":").map(Number);
+        await request("/schedule","PUT",{password:password.value,
+          schedule:{enabled:enabled.checked,frequency:frequency.value,hour:h,minute:m,timezone:timezone.value,
+            weekday:Number(weekday.value),day:Number(day.value),interval_hours:Number(hours.value),
+            keep_days:Number(days.value),max_backups:Number(count.value),target:target.value,areas:selection.values()}});
+        await load();
+        notice.textContent="Zeitplan gespeichert.";
+      }}));
+    return card("Automatische Sicherungen",element("p",cfg.enabled?"Zeitplan aktiv":"Zeitplan deaktiviert"),actions(launch));
   }
 
   function recent() {
@@ -323,7 +332,7 @@
   }
 
   function render() {
-    view.replaceChildren(archivesCard(), ...(inspected ? [inspectionCard(inspected)] : []),
+    view.replaceChildren(archivesCard(),
       createCard(), scheduledCard(), catalog.jobs.length ? recent() : "");
   }
 
@@ -341,8 +350,7 @@
 
   window.trcBackup = {load, reset() {
     generation++;
-    active = inspected = catalog = undefined;
-    clearTimeout(timer);
+    active = catalog = undefined;
     view.replaceChildren();
     notice.textContent = "";
   }};
