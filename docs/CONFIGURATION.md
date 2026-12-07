@@ -47,7 +47,7 @@ Ein Entwurf wird vor der Freigabe mit Empfänger, Betreff und Text angezeigt. TR
 - Im Obsidian-Dialog legst du Ein- und Ausschlussmuster, Dokumentarten, Indexierung und Sync-Verhalten vor der ersten Übernahme fest. Für Ordner namens `Privat` gilt eine eigene Freigabe. Ausschlussmuster haben auch nach dieser Freigabe Vorrang.
 - **Verwaltung → Backup & Wiederherstellung** verwendet denselben Dialog für Export, Zeitplan, Prüfung und Übernahme zwischen Kanälen. [Backup und Wiederherstellung](BACKUP_RESTORE.md)
 
-## Integrationskatalog in DEV 0.5.0
+## Integrationskatalog in DEV 0.5.1
 
 Öffne **Verwaltung → Netzwerk und Integrationen** und wähle den Dienst aus der Liste. Verbindungsstatus und Aktivierung werden getrennt angezeigt. Ein noch ungetestetes Profil erhält erst nach erfolgreicher Prüfung den Status „Verbunden“.
 

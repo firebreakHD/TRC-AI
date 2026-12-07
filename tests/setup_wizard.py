@@ -132,6 +132,13 @@ def manage_vault(page, label):
 
 
 def network(page):
+    page.locator("[data-integration=trc]").click()
+    page.get_by_label("Aktiviert").set_checked(True)
+    page.get_by_role("button", name="Speichern", exact=True).click()
+    expect(page.get_by_text("Gespeichert. Änderungen sind sofort aktiv.")).to_be_visible()
+    page.get_by_role("button", name="Gespeicherte Verbindung testen").click()
+    expect(page.locator("#network-check")).to_contain_text("Dienst erreichbar.")
+
     for service in ("home-assistant","ollama","llm","n8n","nextcloud"):
         page.locator("[data-integration="+service+"]").click()
         page.get_by_role("button", name="Einrichtung starten").click()

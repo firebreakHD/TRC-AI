@@ -41,6 +41,6 @@ Stable 0.8.0 und DEV 0.3.0 integrieren das portable Format 1. Die Migration Stab
 
 DEV 0.4.0 bündelt Einrichtung, Prüfung und Bestätigung in einem gemeinsamen Dialog. Vault-Profile verwenden ihre eigene Verbindung. In der Testumgebung sind Setup-URI, manueller Vault und Administration abnehmbar. Die tatsächliche Home-Assistant-Verbindung, der CouchDB-Abgleich und der Goldpreis-Datenbestand der Betreiberinstallation benötigen eine Vor-Ort-Prüfung. Das Modell und seine Ressourcenparameter sind Teil der bestehenden Konfiguration.
 
-## Integrationsverwaltung in DEV 0.5.0
+## Integrationsverwaltung in DEV 0.5.1
 
 Der gemeinsame Katalog ersetzt die bisherige Dropdown-Seite. Obsidian hat einen Einstieg für Vaults, Konfiguration und Diagnose. Bereits vorhandene allgemeine Serverprofile bleiben über die Diagnose erreichbar. Die nächste Vor-Ort-Abnahme verwendet vorhandene Vaults und die Home-Assistant-Verbindung der Betreiberinstallation.

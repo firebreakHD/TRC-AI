@@ -241,7 +241,7 @@
     byId("network-credential").textContent=row.has_credential ? "Zugangsdaten sind gespeichert." : "";
     byId("network-profile-title").textContent=legacyKeys.includes(profile)
       ? (profile==="couchdb" ? "CouchDB-Serverprofil" : "Allgemeines Serverprofil") : "Verbindung";
-    test.disabled=busy || !row.enabled;
+    test.disabled=!row.enabled;
     test.hidden=profile===newKey;
     byId("network-wizard").hidden=trc;
     byId("network-wizard").textContent=configured(row) ? "Geführt bearbeiten" : "Einrichtung starten";
