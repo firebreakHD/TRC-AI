@@ -32,6 +32,10 @@
   </svg>
   <div id="sidebar-backdrop" aria-hidden="true" hidden></div>
   <aside id="sidebar" aria-label="Verlauf und Navigation" tabindex="-1" hidden>
+    <div class="admin-brand">
+      <span class="admin-mark"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></span>
+      <div><strong>TRC-AI</strong><span>Verwaltung</span></div>
+    </div>
     <div class="history-toolbar">
       <label class="history-search" for="chat-search">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
@@ -55,12 +59,12 @@
     <details id="administration" data-admin>
       <summary><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Verwaltung<svg class="icon chevron" aria-hidden="true"><use href="#i-down"/></svg></summary>
       <nav aria-label="Administration">
-        <a href="#uebersicht">Übersicht</a>
-        <a href="#betrieb">Dienste, Datenbanken und Modelle</a>
-        <a href="#routing">Routing und Assistenten</a>
-        <a href="#netzwerk">Netzwerk und Integrationen</a>
-        <a href="#system">Systemeinstellungen</a>
-        <a href="#backup">Backup &amp; Wiederherstellung</a>
+        <a href="#uebersicht"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-panel"/></svg>Übersicht</a>
+        <a href="#betrieb"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-spark"/></svg>Dienste, Datenbanken und Modelle</a>
+        <a href="#routing"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-chat"/></svg>Routing und Assistenten</a>
+        <a href="#netzwerk"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-panel"/></svg>Netzwerk und Integrationen</a>
+        <a href="#system"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-settings"/></svg>Systemeinstellungen</a>
+        <a href="#backup"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-archive"/></svg>Backup &amp; Wiederherstellung</a>
       </nav>
     </details>
     <footer class="sidebar-footer">
@@ -94,10 +98,6 @@
       <p id="login-message" role="status">Anmeldung über Home Assistant wird geprüft …</p>
     </section>
     <div id="workspace" hidden>
-      <div class="top">
-        <span id="status" role="status"></span>
-
-      </div>
       <section id="chat" aria-labelledby="chat-title">
         <h1 class="visually-hidden" id="chat-title">Chat</h1>
         <div id="chat-scroll" tabindex="0" aria-label="Unterhaltung">
@@ -139,6 +139,17 @@
             </div>
           </form>
           <p id="chat-notice" role="status"></p>
+          <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Assistent und Wissensmodus">
+            <button type="button" data-chat-choice="friday" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>FRIDAY</span>
+            </button>
+            <button type="button" data-chat-choice="all" aria-pressed="true">
+              <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>Allgemeines Wissen</span>
+            </button>
+            <button type="button" data-chat-choice="internal" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg><span>Internes Wissen</span>
+            </button>
+          </div>
         </div>
         <div id="chat-drop" hidden>Dateien hier ablegen</div>
       </section>
@@ -163,11 +174,18 @@
         <div id="backup-view"></div>
       </section>
       <section id="routing" data-admin aria-labelledby="routing-title">
-        <h1 class="visually-hidden" id="routing-title">Routing und Assistenten</h1>
+        <h1 id="routing-title">Routing und Assistenten</h1>
         <p id="route-availability"></p>
         <form id="routing-form">
-          <label>Kontext-Nachrichtenpaare <input id="routing-turns" type="number" min="1" max="20" required></label>
-          <label>Maximale Anfragezeit (Sekunden) <input id="routing-timeout" type="number" min="3" max="45" required></label>
+          <fieldset>
+            <legend>Kontext und Zeitbudgets</legend>
+            <div class="network-fields">
+              <label>Kontext-Nachrichtenpaare <input id="routing-turns" type="number" min="1" max="20" required></label>
+              <label>Kurzbudget für Sprache und Aktionen (Sekunden) <input id="routing-timeout" type="number" min="3" max="45" required></label>
+              <label>Ollama · Zeit pro Generierung (Sekunden) <input id="routing-generation-timeout" type="number" min="5" max="300" required></label>
+              <label>Webchat · Gesamtbudget (Sekunden) <input id="routing-chat-timeout" type="number" min="10" max="600" required></label>
+            </div>
+          </fieldset>
           <fieldset>
             <legend>Antwort und Sprache</legend>
             <label><input id="routing-engine_enabled" type="checkbox"> Dynamische Intelligence Engine für Chat ohne Anhänge verwenden</label>
@@ -213,8 +231,11 @@
         <ul id="routing-recent"></ul>
       </section>
       <section id="uebersicht" data-admin aria-labelledby="overview-title">
-        <h1 class="visually-hidden" id="overview-title">Systemübersicht</h1>
-        <dl>
+        <header class="admin-page-heading">
+          <h1 id="overview-title">Systemübersicht</h1>
+          <span id="status" class="system-state" role="status"></span>
+        </header>
+        <dl class="system-metrics">
           <div><dt>TRC-AI</dt><dd id="version"></dd></div>
           <div><dt>PostgreSQL</dt><dd id="database"></dd></div>
           <div><dt>Qdrant</dt><dd id="qdrant"></dd></div>
@@ -225,7 +246,7 @@
         </dl>
       </section>
       <section id="system" data-admin aria-labelledby="system-title">
-        <h1 class="visually-hidden" id="system-title">Systemeinstellungen</h1>
+        <h1 id="system-title">Systemeinstellungen</h1>
         <form id="preferences">
           <label id="refresh-label" for="refresh">Aktualisierungsintervall</label>
           <input id="refresh" type="number" step="1" required aria-describedby="refresh-description">
@@ -248,7 +269,7 @@
         <button type="button" id="documents-next" hidden>Weitere Dokumente</button>
       </section>
       <section id="betrieb" data-admin aria-labelledby="services-title">
-        <h1 class="visually-hidden" id="services-title">Dienste, Datenbanken und Modelle</h1>
+        <h1 id="services-title">Dienste, Datenbanken und Modelle</h1>
         <dl>
           <div><dt>PostgreSQL</dt><dd id="backend-db"></dd></div>
           <div><dt>Qdrant</dt><dd id="backend-vector"></dd></div>
@@ -329,7 +350,7 @@
                         <label>Zertifikatsprüfung
                           <select id="network-tls"><option value="system">System-CA</option><option value="custom_ca">System-CA und eigene CA</option></select>
                         </label>
-                        <label>Zeitlimit (Sekunden)<input id="network-timeout" type="number" min="1" max="30"></label>
+                        <label>Dienstprüfung und kurze Dienstaufrufe (Sekunden)<input id="network-timeout" type="number" min="1" max="30"></label>
                         <label>Authentifizierung
                           <select id="network-auth"><option value="none">Keine</option><option value="basic">Benutzername und Passwort</option><option value="bearer">Bearer-Token</option></select>
                         </label>

@@ -1,5 +1,13 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.2
+
+- Verwaltung mit eigenem Layout, neuer Farbgebung und separatem Scrollbereich für Integrationsliste und Detail. Der Systemstatus steht in der Systemübersicht.
+- Mobiler Chat mit einer kompakteren Eingabe und Schnellwahl für FRIDAY, Allgemeines Wissen und Internes Wissen.
+- Webchat und Ollama-Generierung haben getrennte, konfigurierbare Zeitbudgets. HTTP 500, fehlende Modelle, Verbindungsfehler und Zeitlimits werden getrennt angezeigt.
+- Der Standardmodus prüft passende lokale Belege. Ausdrückliche Obsidian-Suchen bleiben auf Vaults beschränkt. Dateinamen und Pfade ergänzen Volltext und Vektorsuche.
+- Obsidian unterscheidet leere Indexzähler von einem nicht erreichbaren Index. Bei Exportfehlern zeigt die Diagnose eine Fehlerklasse und gegebenenfalls den Exit-Code.
+
 ## 0.5.1
 
 - Neuer Integrationskatalog mit Statusübersicht, gemeinsamer Detailansicht und eigener Navigation für Smartphones.

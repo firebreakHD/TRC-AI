@@ -44,3 +44,7 @@ DEV 0.4.0 bündelt Einrichtung, Prüfung und Bestätigung in einem gemeinsamen D
 ## Integrationsverwaltung in DEV 0.5.1
 
 Der gemeinsame Katalog ersetzt die bisherige Dropdown-Seite. Obsidian hat einen Einstieg für Vaults, Konfiguration und Diagnose. Bereits vorhandene allgemeine Serverprofile bleiben über die Diagnose erreichbar. Die nächste Vor-Ort-Abnahme verwendet vorhandene Vaults und die Home-Assistant-Verbindung der Betreiberinstallation.
+
+## DEV-Stabilisierung nach 0.5.1
+
+Die Bestandsaufnahme trennt Betreiberbefunde von reproduzierten Codepfaden. Der Kandidat 0.5.2 verbindet Providerdiagnose, Webchat-Zeitbudgets, automatische Quellenauswahl, lesende Obsidian-Diagnose und die Überarbeitung der Verwaltung. Nächste Abnahme sind die Update- und Suchkette mit synthetischen Testdaten in der Release-CI sowie die anschließende Prüfung auf dem Fujitsu. [Audit und Plan](docs/DEV_STABILISIERUNG.md) · [HAOS-Abnahme](docs/HAOS_DEV_ABNAHME.md)

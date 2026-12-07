@@ -2,6 +2,8 @@
 import asyncio
 import json
 import re
+import socket
+import ssl
 from time import perf_counter
 
 import httpx
@@ -51,6 +53,26 @@ class Unavailable(Exception):
     pass
 
 
+class ModelFailure(Unavailable):
+    messages = {
+        "model_unavailable": "Ollama ist über das Netzwerk nicht erreichbar.",
+        "model_dns": "Der konfigurierte Ollama-Hostname konnte nicht aufgelöst werden.",
+        "model_tls": "Die TLS-Verbindung zu Ollama konnte nicht geprüft werden.",
+        "model_auth": "Ollama hat die Anmeldung abgelehnt.",
+        "model_missing": "Das konfigurierte Ollama-Modell oder der Chat-Endpunkt wurde nicht gefunden.",
+        "model_timeout": "Ollama hat das Zeitlimit für diesen Modellaufruf erreicht.",
+        "model_http_error": "Ollama hat die Anfrage mit einem HTTP-Fehler abgelehnt.",
+        "model_http_500": "Ollama ist erreichbar, hat die Anfrage aber mit HTTP 500 abgebrochen.",
+        "model_generation_failed": "Ollama hat einen Fehler während der Generierung gemeldet.",
+        "model_response_invalid": "Ollama hat keine gültige Antwort geliefert.",
+    }
+
+    def __init__(self, code):
+        super().__init__(code)
+        self.code = code
+        self.message = self.messages[code]
+
+
 class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(min_length=1, max_length=40)
@@ -72,6 +94,8 @@ class Policy(BaseModel):
     automation_path: str = Field(default="", pattern=r"^(?:/webhook/[a-zA-Z0-9_/-]{1,120})?$")
     turns: int = Field(default=8, ge=1, le=20)
     timeout: int = Field(default=25, ge=3, le=45)
+    generation_timeout: int = Field(default=180, ge=5, le=300)
+    chat_timeout: int = Field(default=300, ge=10, le=600)
     streaming: bool = True
     speech_optimization: bool = True
     fast_path: bool = True
@@ -95,6 +119,8 @@ def policy():
 
 
 def check_policy(value):
+    if value.chat_timeout < value.generation_timeout:
+        return False
     if set(value.profiles) != LABELS.keys():
         return False
     if not all(set(profile.tools) <= set(TOOLS) and profile.preferred in MODES for profile in value.profiles.values()):
@@ -125,45 +151,80 @@ def enabled(name):
 
 
 async def upstream(name, method, route, limit, *, body=None, stream=False, progress=None):
+    if name == "ollama" and route == "/api/chat":
+        try:
+            async with asyncio.timeout(limit):
+                return await read_upstream(name, method, route, limit, body, stream, progress, model=True)
+        except httpx.TimeoutException:
+            raise ModelFailure("model_timeout") from None
+        except httpx.TransportError as error:
+            cause = error
+            while cause is not None:
+                if isinstance(cause, socket.gaierror):
+                    raise ModelFailure("model_dns") from None
+                if isinstance(cause, ssl.SSLError):
+                    raise ModelFailure("model_tls") from None
+                cause = cause.__cause__
+            raise ModelFailure("model_unavailable") from None
+        except TimeoutError:
+            raise ModelFailure("model_timeout") from None
+        except (UnicodeError, ValueError):
+            raise ModelFailure("model_response_invalid") from None
+    return await read_upstream(name, method, route, limit, body, stream, progress)
+
+
+async def read_upstream(name, method, route, limit, body, stream, progress, *, model=False):
     cfg, credential = integration(name)
     headers = network.credentials_header(cfg, credential)
     context = network.trust(cfg, network.load_startup())
-    async with httpx.AsyncClient(verify=context, trust_env=False, follow_redirects=False,
-                                 timeout=min(limit, cfg.timeout_seconds or limit)) as client:
+    timeout = (httpx.Timeout(limit, connect=min(5, limit)) if model
+               else min(limit, cfg.timeout_seconds or limit))
+    async with httpx.AsyncClient(verify=context, trust_env=False, follow_redirects=False, timeout=timeout) as client:
         async with client.stream(method, cfg.internal_url + route, headers=headers, json=body) as reply:
             if not 200 <= reply.status_code < 300:
+                if model:
+                    raise ModelFailure({401:"model_auth",403:"model_auth",404:"model_missing",
+                                        500:"model_http_500"}.get(reply.status_code,"model_http_error"))
                 raise Unavailable
-            size = 0
             if stream:
-                fragments = []
-                completed = False
-                async for line in reply.aiter_lines():
-                    size += len(line.encode())
-                    if size > 256 * 1024:
-                        raise Unavailable
-                    data = json.loads(line)
-                    if not isinstance(data, dict) or data.get("error"):
-                        raise Unavailable
-                    message = data.get("message", {})
-                    if not isinstance(message, dict) or not isinstance(fragment := message.get("content", ""), str):
-                        raise Unavailable
-                    if fragment:
-                        fragments.append(fragment)
-                        if progress:
-                            progress("".join(fragments)[:16000])
-                    if data.get("done"):
-                        completed = True
-                        break
-                answer = "".join(fragments).strip()
-                if not completed or not answer or len(answer) > 16000:
-                    raise Unavailable
-                return answer
+                return await read_model_stream(reply, progress)
             raw = bytearray()
             async for chunk in reply.aiter_bytes():
                 raw.extend(chunk)
                 if len(raw) > 512 * 1024:
+                    if model:
+                        raise ModelFailure("model_response_invalid")
                     raise Unavailable
             return json.loads(raw) if raw else None
+
+
+async def read_model_stream(reply, progress):
+    size = 0
+    fragments = []
+    completed = False
+    async for line in reply.aiter_lines():
+        size += len(line.encode())
+        if size > 256 * 1024:
+            raise ModelFailure("model_response_invalid")
+        data = json.loads(line)
+        if not isinstance(data, dict):
+            raise ModelFailure("model_response_invalid")
+        if data.get("error"):
+            raise ModelFailure("model_generation_failed")
+        message = data.get("message", {})
+        if not isinstance(message, dict) or not isinstance(fragment := message.get("content", ""), str):
+            raise ModelFailure("model_response_invalid")
+        if fragment:
+            fragments.append(fragment)
+            if progress:
+                progress("".join(fragments)[:16000])
+        if data.get("done"):
+            completed = True
+            break
+    answer = "".join(fragments).strip()
+    if not completed or not answer or len(answer) > 16000:
+        raise ModelFailure("model_response_invalid")
+    return answer
 
 
 def has(text, pattern):
@@ -213,13 +274,27 @@ def choose(question, mode, context, files, value):
     return "general"
 
 
+def obsidian_requested(question):
+    return has(question, (
+        r"\b(?:in|aus|durch|nur|ausschließlich)\s+(?:meinem?\s+)?obsidian\b|"
+        r"\bobsidian(?:[- ](?:vault|notiz)\w*|\s+(?:durchsuch\w*|prüf\w*|verwend\w*))\b|"
+        r"\b(?:durchsuch\w*|verwend\w*|prüf\w*)\s+obsidian\b"
+    ))
+
+
+def requested_knowledge(question):
+    return obsidian_requested(question) or has(
+        question, INTERNAL_REQUEST + r"|\b(?:in|aus)\s+(?:den |meinen )?(?:notiz\w*|unterlagen|dokumenten)\b"
+    )
+
+
 def plan(question, mode, context, files, value, prefix=""):
     if mode != "auto":
         return (choose(question, mode, context, files, value),)
     route = choose(question, mode, context, files, value)
     if route == "documents" and not prefix and not has(question, r"\b(wissensdatenbank|rag|vault)\b"):
         return (route,)
-    internal = has(question, INTERNAL_REQUEST) or bool(
+    internal = requested_knowledge(question) or bool(
         prefix and has(question, r"\b(diese\w*\s+(?:datei|dokument)|in\s+dieser\s+quelle)\b")
     )
     if route == "market" and symbols(question) and not has(question, MARKET_REQUEST):
@@ -238,7 +313,7 @@ def plan(question, mode, context, files, value, prefix=""):
     return (route,)
 
 
-def wiki(cfg, question, prefix="", *, optional=False, generation=None):
+def wiki(cfg, question, prefix="", *, optional=False, generation=None, obsidian=False):
     class MeasuredServices(Services):
         def embeddings(self, texts, heartbeat=None):
             started = perf_counter()
@@ -257,7 +332,8 @@ def wiki(cfg, question, prefix="", *, optional=False, generation=None):
                 if not conn.execute("SELECT 1 FROM rag_chunks LIMIT 1").fetchone():
                     return []
         hits, _ = repo.lookup(question, prefix, cfg.rag_rerank_candidates,
-                              threshold=0.57 if optional else 0.45, ignored_terms=PROBE_STOPWORDS)
+                              threshold=0.57 if optional else 0.45, ignored_terms=PROBE_STOPWORDS,
+                              obsidian=obsidian)
         ranked, _ = services.rerank(question, hits, allow_remote=False)
         return [
             {"title": ("Obsidian → " + row["meta"]["vault_name"] + " → " + row["meta"]["note_path"])
@@ -333,7 +409,7 @@ async def ollama_chat(profile, value, cfg, messages, progress=None, *, format=No
     }
     if format:
         body["format"] = format
-    return await upstream("ollama","POST","/api/chat",value.timeout,stream=True,progress=progress,body=body)
+    return await upstream("ollama","POST","/api/chat",value.generation_timeout,stream=True,progress=progress,body=body)
 
 
 async def grounded(question, sources, profile, value, cfg, generation):
@@ -388,7 +464,8 @@ async def answer_plan(routes, question, context, files, profile, value, cfg, pre
     search_started = perf_counter()
     try:
         async with asyncio.timeout(min(7, value.timeout / 3) if optional else None):
-            sources = await asyncio.to_thread(wiki, cfg, search, "" if optional else prefix, optional=optional, generation=generation)
+            sources = await asyncio.to_thread(wiki, cfg, search, "" if optional else prefix, optional=optional, generation=generation,
+                                               obsidian=obsidian_requested(question))
     except (Temporary, Rejected, psycopg.Error, OSError, TimeoutError):
         if not optional and len(routes) == 1:
             return "knowledge", "failed", "Die Wissensdatenbank ist zurzeit nicht erreichbar.", {"retryable":True}

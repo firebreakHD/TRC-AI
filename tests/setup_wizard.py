@@ -230,7 +230,7 @@ def start_fixture(name, static=None):
                    "-c","umask 077; cat > /data/options.json",input=json.dumps({"admin_token":fixture.ADMIN}))
     mount = ["--mount", f"type=bind,src={static},dst=/opt/trc/trc/static,readonly"] if static else []
     fixture.docker("run","-d","--name",name,"-v",name+":/data","-p","127.0.0.1::8099",
-                   "-e","TRC_RELEASE_CHANNEL=dev","-e","TRC_RELEASE_VERSION=0.5.0",*mount,fixture.IMAGE)
+                   "-e","TRC_RELEASE_CHANNEL=dev","-e","TRC_RELEASE_VERSION="+("0.5.1" if static else "0.5.2"),*mount,fixture.IMAGE)
     fixture.URL = "http://" + fixture.docker("port",name,"8099/tcp") + "/"
     fixture.wait(lambda:fixture.request("GET","healthz"))
 
@@ -251,12 +251,12 @@ def capture_previous(static, folder):
                 page.goto(fixture.URL+"#netzwerk")
                 page.get_by_label("Zugriffstoken").fill(fixture.ADMIN)
                 page.get_by_role("button",name="Anmelden").click()
-                picker=page.locator("#network-service")
-                expect(picker.locator("option[value=couchdb]")).to_have_count(1)
-                expect(picker.locator("option[value=obsidian]")).to_have_count(1)
-                picker.select_option("obsidian")
-                expect(page.get_by_role("heading",name="Obsidian LiveSync")).to_be_visible()
+                expect(page.locator("[data-integration=obsidian]")).to_be_visible()
                 page.screenshot(path=str(folder / ("vorher-"+color+".png")))
+                if color == "dark":
+                    page.goto(fixture.URL+"#chat")
+                    expect(page.get_by_role("heading",name="Wobei kann ich helfen?")).to_be_visible()
+                    page.screenshot(path=str(folder / "vorher-mobil-chat.png"))
                 page.close()
             browser.close()
     finally:
@@ -310,6 +310,7 @@ else: raise AssertionError("Ungültige Quellenmarke akzeptiert.")
                 expect(page.locator("[data-integration=obsidian]")).to_have_count(1)
                 expect(page.locator("[data-integration=couchdb]")).to_have_count(0)
                 expect(page.locator("#integration-detail")).to_be_hidden()
+                expect(page.locator("#status")).to_be_hidden()
                 if folder:
                     page.screenshot(path=str(folder / (color+"-overview.png")))
                 page.locator("[data-integration=obsidian]").click()
@@ -344,6 +345,11 @@ else: raise AssertionError("Ungültige Quellenmarke akzeptiert.")
                     expect(page.locator("#integration-index")).to_be_visible()
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
                 assert not errors,errors
+                if color == "dark" and folder:
+                    page.goto(fixture.URL+"#chat")
+                    expect(page.get_by_role("heading",name="Wobei kann ich helfen?")).to_be_visible()
+                    expect(page.get_by_role("button",name="Allgemeines Wissen")).to_have_attribute("aria-pressed","true")
+                    page.screenshot(path=str(folder / "nachher-mobil-chat.png"))
                 page.close()
             if folder:
                 page=browser.new_page(viewport={"width":1440,"height":900},color_scheme="light")

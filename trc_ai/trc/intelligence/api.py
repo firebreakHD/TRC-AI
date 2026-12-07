@@ -42,7 +42,7 @@ MemoryName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^\S(?:.
 ENGINE_ERRORS = {
     "model_unconfigured": "Ollama ist für die Intelligence Engine nicht konfiguriert.",
     "model_denied": "Dieses Assistentenprofil darf das Antwortmodell nicht verwenden.",
-    "model_unavailable": "Ollama ist zurzeit nicht erreichbar.",
+    **routing.ModelFailure.messages,
     "model_response_invalid": "Ollama hat keine gültige strukturierte Entscheidung geliefert.",
     "invalid_sources": "Das Modell hat keine überprüfbaren Quellenmarken geliefert.",
     "tool_budget": "Das Werkzeugbudget für diese Anfrage wurde erreicht.",
@@ -209,7 +209,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         await authorize(request,"admin")
         value = await read_model(request,routing.Policy)
         if not routing.check_policy(value):
-            raise ApiError(422,"chat_policy","Profile, Werkzeugfreigaben und Entitätslisten prüfen.")
+            raise ApiError(422,"chat_policy","Profile, Werkzeugfreigaben, Entitätslisten und Zeitlimits prüfen.")
         restricted(store.save_config,"policy",value.model_dump())
         return {"saved":True}
 
@@ -224,10 +224,12 @@ def install(app, authorize, read_model, require_database, ApiError):
             engine = app.state.intelligence
             if engine.fast(request_info, value, False):
                 return {"route": "fast", "routes": ["fast"]}
+            if payload.mode == "knowledge" or routing.requested_knowledge(payload.text):
+                return {"route": "intelligent", "routes": ["knowledge"]}
             registry = build_registry(request_info, app.state.knowledge_config)
             catalog = registry.catalog(permissions(value.profiles["jarvis"], request_info), payload.mode)
             try:
-                async with asyncio.timeout(value.timeout):
+                async with asyncio.timeout(value.chat_timeout):
                     decision = await engine.decide(request_info, value, catalog, [], 6, True)
             except (EngineError, TimeoutError) as exc:
                 raise ApiError(503, "routing_model", ENGINE_ERRORS.get(str(exc), "Zeitlimit erreicht.")) from exc
@@ -462,10 +464,10 @@ def install(app, authorize, read_model, require_database, ApiError):
                 state, body, extra = "done", direct, {}
             else:
                 native = None
-                async with asyncio.timeout(value.timeout):
+                async with asyncio.timeout(value.timeout if voice else value.chat_timeout):
                     if (value.fast_path and routing.enabled("home-assistant") and "home" in profile.tools
                             and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action","intelligent"}
-                            and not files and not session_data["document"]):
+                            and not files and not session_data["document"] and not routing.requested_knowledge(question)):
                         hinted = routes[0] in {"home","ha_action"} or routing.has(
                             question,r"^(?:schalt|dimm|entriegel|verriegel|öffn|schließ|aktivier)\w*\b"
                         )
@@ -502,6 +504,8 @@ def install(app, authorize, read_model, require_database, ApiError):
             code = "job_queue_full" if isinstance(exc, repository.QueueFull) else str(exc)
             reason = ENGINE_ERRORS.get(code, "Die Warteschlange für Hintergrundaufgaben ist ausgelastet.")
             finish(chat_id,message,active,"failed",reason,{"retryable":True,"failure":code})
+        except routing.ModelFailure as exc:
+            finish(chat_id,message,active,"failed",exc.message,{"retryable":True,"failure":exc.code})
         except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
                 KeyError,IndexError,ValueError,TypeError,ApiError) as exc:
             timed_out = isinstance(exc, TimeoutError)

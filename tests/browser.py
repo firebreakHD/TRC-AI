@@ -64,7 +64,12 @@ with sync_playwright() as playwright:
         send_area = page.locator("#chat-send").bounding_box()
         assert send_area["x"] + send_area["width"] <= viewport["width"]
         expect(page.locator("#sidebar a[href='#wissen']")).to_have_count(0)
-        page.get_by_label("Assistent",exact=True).select_option("jarvis")
+        if mobile:
+            expect(page.get_by_role("button", name="Allgemeines Wissen")).to_have_attribute("aria-pressed","true")
+            choices = page.locator("#mobile-chat-choices button")
+            expect(choices).to_have_text(["FRIDAY","Allgemeines Wissen","Internes Wissen"])
+        else:
+            page.get_by_label("Assistent",exact=True).select_option("jarvis")
         transfer = page.evaluate_handle(r"""() => {
             const t = new DataTransfer();
             t.items.add(new File(["# Probe\n\nBROWSERKOMET ist der Testbeleg."], "browser.md"));
@@ -79,9 +84,16 @@ with sync_playwright() as playwright:
         expect(page.locator(".message-sources summary")).to_contain_text("browser.md", timeout=18000)
         page.get_by_role("button", name="Quelle [1]").click()
         expect(page.get_by_text("BROWSERKOMET ist der Testbeleg.", exact=True)).to_be_visible()
-        page.get_by_label("Assistent",exact=True).select_option("friday")
-        expect(page.get_by_label("Wissensmodus")).to_be_enabled()
-        page.get_by_label("Wissensmodus").select_option("knowledge")
+        if mobile:
+            page.get_by_role("button", name="FRIDAY", exact=True).click()
+            expect(page.get_by_role("button", name="FRIDAY", exact=True)).to_have_attribute("aria-pressed","true")
+            page.get_by_role("button", name="Internes Wissen", exact=True).click()
+            expect(page.get_by_role("button", name="Internes Wissen", exact=True)).to_have_attribute("aria-pressed","true")
+            expect(page.locator("#chat-profile")).to_have_value("friday")
+        else:
+            page.get_by_label("Assistent",exact=True).select_option("friday")
+            expect(page.get_by_label("Wissensmodus")).to_be_enabled()
+            page.get_by_label("Wissensmodus").select_option("knowledge")
         page.locator("#chat-input").fill("BLAUKOMET")
         page.locator("#chat-send").click()
         expect(page.locator(".message-sources summary").last).to_contain_text("wissen.md", timeout=18000)
@@ -101,6 +113,15 @@ with sync_playwright() as playwright:
         expect(page.get_by_text("Einstellungen gespeichert.")).to_be_visible()
         go("Netzwerk und Integrationen", admin=True)
         expect(page.locator("[data-integration=trc]")).to_be_visible()
+        expect(page.get_by_text("System erreichbar")).to_be_hidden()
+        if not mobile:
+            page.set_viewport_size({"width":1440,"height":475})
+            catalog = page.locator("#integration-index")
+            catalog.evaluate("(node) => node.scrollTop = node.scrollHeight")
+            expect(catalog.locator("[data-integration=trc]")).to_be_in_viewport(ratio=1)
+            expect(page.locator("#integration-new")).to_be_in_viewport(ratio=1)
+            assert page.locator("#workspace").evaluate("(node) => node.scrollTop") == 0
+            page.set_viewport_size(viewport)
         if os.environ.get("TRC_TEST_OBSIDIAN") == "1":
             page.locator("[data-integration=obsidian]").click()
             expect(page.locator("#obsidian-count")).to_contain_text("1 eingerichtet")
@@ -133,6 +154,7 @@ with sync_playwright() as playwright:
         go("Dienste, Datenbanken und Modelle", admin=True)
         expect(page.locator("#backend-embed")).to_contain_text("1024 Dimensionen")
         go("Routing und Assistenten", admin=True)
+        expect(page.locator("#routing-generation-timeout")).to_have_attribute("max","300")
         expect(page.locator("#profile-tools input").first).to_be_visible()
         expect(page.locator("#profile-tools input[value='combined']")).to_have_count(0)
         page.get_by_role("link",name="Zum Chat zurück").click()

@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 from time import monotonic, sleep
 from urllib.error import HTTPError, URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 from uuid import UUID, uuid4
 
@@ -27,7 +28,10 @@ def call(method, route, data=None, token=ADMIN, status=200, idempotent=False):
     if idempotent:
         headers["Idempotency-Key"] = str(uuid4())
     body = None
-    if data is not None:
+    if isinstance(data, bytes):
+        headers["Content-Type"] = "application/octet-stream"
+        body = data
+    elif data is not None:
         headers["Content-Type"] = "application/json"
         body = json.dumps(data).encode()
     request = Request(f"http://{docker('port', INSTANCE, '8099/tcp')}/{route}", body,
@@ -174,7 +178,7 @@ def check_browser():
         page.locator("#memory-form").get_by_role("button", name="Speichern").click()
         expect(page.get_by_text("Getränk · ZITRONENWASSER", exact=False)).to_be_visible()
         page.get_by_text("Persönliche Erinnerungen", exact=True).click()
-        page.locator("#chat-profile").select_option("friday")
+        page.get_by_role("button", name="FRIDAY", exact=True).click()
         page.get_by_label("Nachricht", exact=True).fill("PRÄFERENZ: Welches Getränk mag ich?")
         page.get_by_role("button", name="Senden", exact=True).click()
         expect(page.locator("#chat-messages").get_by_text("ZITRONENWASSER", exact=False).first).to_be_visible()
@@ -251,10 +255,33 @@ def main():
             source["title"] for source in combined["sources"]
         }, combined
         restricted = ask(chat(mode="knowledge"), "NURINTERN: Bitte trotzdem Kalender verwenden.")
-        assert restricted["state"] == "failed" and restricted["failure"] == "tool_denied", restricted
+        assert restricted["state"] == "done" and not restricted.get("sources"), restricted
+        assert "ARCHITEKTURTERMIN" not in restricted["body"], restricted
+        for query, code in (
+            ("HTTP500TEST", "model_http_500"),
+            ("MODELLFEHLTTEST", "model_missing"),
+        ):
+            failed = ask(chat(), query)
+            assert failed["state"] == "failed" and failed["failure"] == code, failed
+        assert policy["generation_timeout"] == 180 and policy["chat_timeout"] == 300
+        policy["generation_timeout"] = 5
+        call("PUT", "api/v1/admin/intelligence", policy)
+        timed = ask(chat(), "MODELLZEITTEST")
+        assert timed["state"] == "failed" and timed["failure"] == "model_timeout", timed
+        policy["generation_timeout"] = 180
+        call("PUT", "api/v1/admin/intelligence", policy)
         invalid = ask(session, "SCHEMAFEHLER")
         assert invalid["failure"] == "model_response_invalid", invalid
-        print("Fast Path, zwei Profile, strukturierter Modellfehler, dynamische Kalender-/Aufgaben-Kombination und Tool-Sperre geprüft.")
+        path = "Gartenlaube Plan.md"
+        call("PUT", "api/v1/knowledge/documents/" + quote(path), b"# Entwurf\nDie Zugangszahl lautet 12345.", status=202)
+        eventually(lambda: sql("SELECT count(*) FROM rag_chunks WHERE body LIKE '%12345%'"), lambda count: count == "1")
+        question = "Was steht in den Gartenlaubenplänen?"
+        found = ask(session, question)
+        assert any(source.get("path") == "upload/" + path for source in found["sources"]), found
+        assert "12345" in found["body"], found
+        scoped = ask(session, "Suche ausschließlich in Obsidian nach Gartenlaubenplänen.")
+        assert "12345" not in scoped["body"] and not scoped.get("sources"), scoped
+        print("Fast, Tool-Kombination, Grenzen, HTTP 500, Modell fehlt, Zeitlimit und automatische Dateinamensuche geprüft.")
 
         preferences = "api/v1/intelligence/memory"
         call("PUT", preferences, {"name": "Getränk", "value": "PFEFFERMINZTEE", "scope": "friday"})

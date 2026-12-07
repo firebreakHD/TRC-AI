@@ -185,7 +185,7 @@ class Services:
                 json={"points": [str(point) for point in ids]},
             )
 
-    def search(self, vector, limit, prefix, *, threshold=0.45):
+    def search(self, vector, limit, prefix, *, threshold=0.45, scopes=None):
         body = {
             "query": vector,
             "limit": limit,
@@ -194,6 +194,8 @@ class Services:
         }
         if prefix:
             body["filter"] = {"must": [{"key": "scope", "match": {"value": prefix}}]}
+        elif scopes is not None:
+            body["filter"] = {"must": [{"key": "scope", "match": {"any": scopes}}]}
         data = self.request(
             "POST", self.qdrant + "/points/query", "qdrant_query", json=body
         )

@@ -86,7 +86,7 @@ def eventually(request, matches, timeout=100):
     raise AssertionError("Zeitlimit für lokale Synchronisation oder Indexierung")
 
 
-def app_test(plain, encrypted):
+def app_test(plain, encrypted, writer, settings):
     url = os.environ.get("TRC_TEST_APP")
     if not url:
         return
@@ -131,6 +131,43 @@ def app_test(plain, encrypted):
         answer = next(row for row in result["messages"] if row["id"]==ident)
         assert any(item["title"].startswith("Obsidian") and "common.md" in item["title"]
                    for item in answer.get("sources",[])), answer
+        policy = request("GET","/admin/intelligence")["policy"]
+        request("PUT","/admin/intelligence",json={**policy,"engine_enabled":True})
+        try:
+            def new_chat():
+                session = request("POST","/intelligence/chats",check=201,token=chat,
+                                  json={"mode":"auto","profile":"jarvis"})
+                return "/intelligence/chats/"+session["id"]
+
+            def ask(chat_path, question):
+                ident = request("POST",chat_path+"/messages",check=202,token=chat,
+                                json={"request_id":uuid4().hex,"text":question})["id"]
+                return eventually(lambda:request("GET",chat_path,token=chat)["messages"][-1],
+                                  lambda row:row["id"]==ident and row["state"]!="running")
+
+            def publish_code(code):
+                name = "Gartenlaube Plan.md"
+                run_cli(writer,settings,"put",name,content=f"# Lageplan\nDie Zugangsnummer lautet {code}.")
+                run_cli(writer,settings,"sync")
+                request("POST","/admin/obsidian/"+saved["id"]+"/action",json={"action":"sync"})
+                return eventually(lambda:request("POST","/knowledge/query",
+                                                 json={"question":"Zugangsnummer Gartenlaube "+code,
+                                                       "prefix":"obsidian-"+saved["id"]+"/"+name}),
+                                  lambda value:any(code in hit["excerpt"] for hit in value["sources"]),130)
+
+            publish_code("12345")
+            session = new_chat()
+            question = "Was steht in den Gartenlaubenplänen?"
+            first = ask(session, question)
+            assert "12345" in first["body"] and any("Gartenlaube Plan.md" in item["title"]
+                                                  for item in first.get("sources", [])), first
+            publish_code("98765")
+            for active in (session, new_chat()):
+                updated = ask(active, "Suche nur in Obsidian: " + question)
+                assert "98765" in updated["body"] and "12345" not in updated["body"], updated
+            before = authoritative(plain.database),authoritative(encrypted.database)
+        finally:
+            request("PUT","/admin/intelligence",json=policy)
         before_restart = sync.load_json(APP_ROOT/"worker.json")["pid"]
         request("POST","/admin/obsidian-service",json={"action":"restart"})
         eventually(lambda:sync.load_json(APP_ROOT/"worker.json",{}),
@@ -201,7 +238,7 @@ def main():
             assert len(denied)==6
         assert authoritative(plain.database)==before
         print("CouchDB 3.5 und LiveSync: Erstimport, E2EE, Setup, Änderungen, Umbenennen, Löschung, Ausfall und Schreibschutz geprüft.")
-        app_test(plain,encrypted)
+        app_test(plain,encrypted,writer,settings)
 
 
 if __name__ == "__main__":

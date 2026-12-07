@@ -77,11 +77,14 @@ def run(stop):
                         sync.save_json(root/"status.json",{**prior,"state":"running","error":None})
                     status(state="running",vault=vault)
                     error = None
+                    diagnostic = {}
                     published = None
                     try:
                         published = sync.run(vault,profile,force=bool(action.get("force")))
                     except (sync.SyncError,httpx.HTTPError,OSError,ValueError) as exc:
                         error = error_code(exc)
+                        if isinstance(exc, sync.ExportError):
+                            diagnostic = exc.diagnostic
                         logger.info("Vault-Auftrag fehlgeschlagen (%s)",error)
                     with sync.locked():
                         current = sync.read_profile(vault)
@@ -97,6 +100,7 @@ def run(stop):
                             events = [*prior.get("events",[]),{"at":sync.timestamp(),"event":error or "verified"}][-20:]
                             sync.save_json(root/"status.json",{
                                 "state":"error" if error else "ready","error":error,"failures":failures,
+                                "diagnostic":diagnostic,
                                 "paused":newest.get("paused",False),
                                 "next":time()+(min(3600,min(profile.interval,15)*2**(failures-1)) if error else profile.interval),
                                 "events":events,

@@ -582,7 +582,7 @@ class Store:
             "repair_requested": repair,
         }
 
-    def lookup(self, question, prefix, limit, *, threshold=0.45, ignored_terms=()):
+    def lookup(self, question, prefix, limit, *, threshold=0.45, ignored_terms=(), obsidian=False):
         if (gate.ROOT / gate.PROJECTION).exists():
             raise Temporary("projection_rebuild_pending")
         terms = list(
@@ -592,11 +592,23 @@ class Store:
                 if word.isalnum() and word not in STOPWORDS and word not in ignored_terms and len(word) >= 2
             )
         )[:32]
+        scope = {"prefix": prefix, "obsidian": obsidian, "terms": terms, "limit": limit * 4}
+        scopes = None
+        if obsidian and not prefix:
+            with self.connection() as conn:
+                scopes = [
+                    row["vault"] for row in conn.execute(
+                        "SELECT DISTINCT split_part(path, '/', 1) AS vault FROM rag_documents "
+                        "WHERE starts_with(path, 'obsidian-')"
+                    )
+                ]
         dense = []
         dense_available = True
         try:
-            (vector,) = self.services.embeddings([question])
-            dense = self.services.search(vector, min(100, limit * 4), prefix, threshold=threshold)
+            if scopes != []:
+                (vector,) = self.services.embeddings([question])
+                options = {"scopes": scopes} if scopes is not None else {}
+                dense = self.services.search(vector, min(100, limit * 4), prefix, threshold=threshold, **options)
         except Temporary:
             dense_available = False
         uuids = [uuid.UUID(point) for point in dense]
@@ -606,32 +618,60 @@ class Store:
                 """
                 WITH wanted AS (
                     SELECT to_tsquery('simple', string_agg(quote_literal(term), ' | ')) AS query
-                    FROM unnest(%s::text[]) AS words(term)
+                    FROM unnest(%(terms)s::text[]) AS words(term)
                 )
                 SELECT c.id,c.path,c.body,c.meta FROM rag_chunks c CROSS JOIN wanted w
-                WHERE c.terms @@ w.query AND (%s='' OR c.path=%s OR starts_with(c.path,%s||'/'))
-                ORDER BY ts_rank_cd(c.terms,w.query) DESC, c.id LIMIT %s
-            """,
-                (terms, prefix, prefix, prefix, limit * 4),
+                WHERE c.terms @@ w.query AND (NOT %(obsidian)s OR starts_with(c.path,'obsidian-'))
+                    AND (%(prefix)s='' OR c.path=%(prefix)s OR starts_with(c.path,%(prefix)s||'/'))
+                ORDER BY ts_rank_cd(c.terms,w.query) DESC, c.id LIMIT %(limit)s
+                """, scope,
             ).fetchall()
+            named = conn.execute(
+                """
+                WITH words AS (
+                    SELECT translate(term,'äöüß','aous') AS term FROM unnest(%(terms)s::text[]) AS t(term)
+                    WHERE length(term)>=4
+                ), candidates AS (
+                    SELECT path, (
+                        SELECT count(DISTINCT term)
+                        FROM words CROSS JOIN LATERAL regexp_split_to_table(
+                            translate(lower(regexp_replace(path, '^[^/]+/', '')),'äöüß','aous'),
+                            '[^[:alnum:]]+'
+                        ) AS tokens(token)
+                        WHERE length(token)>=4 AND (strpos(token,term)>0 OR strpos(term,token)>0)
+                    ) AS matches
+                    FROM rag_documents
+                    WHERE (NOT %(obsidian)s OR starts_with(path,'obsidian-'))
+                        AND (%(prefix)s='' OR path=%(prefix)s OR starts_with(path,%(prefix)s||'/'))
+                ), chosen AS (
+                    SELECT path,matches FROM candidates WHERE matches>0
+                    ORDER BY matches DESC,path LIMIT %(limit)s
+                )
+                SELECT chunk.id,chunk.path,chunk.body,chunk.meta FROM chosen
+                CROSS JOIN LATERAL (
+                    SELECT id,path,body,meta,ordinal FROM rag_chunks WHERE path=chosen.path ORDER BY ordinal LIMIT 2
+                ) AS chunk ORDER BY chosen.matches DESC,chunk.ordinal,chosen.path LIMIT %(limit)s
+                """, scope,
+            ).fetchall() if any(len(term) >= 4 for term in terms) else []
             fetched = conn.execute(
                 """
                 SELECT id,path,body,meta FROM rag_chunks
-                WHERE id=ANY(%s::uuid[]) AND (%s='' OR path=%s OR starts_with(path,%s||'/'))
-            """,
-                (uuids, prefix, prefix, prefix),
+                WHERE id=ANY(%(uuids)s::uuid[]) AND (NOT %(obsidian)s OR starts_with(path,'obsidian-'))
+                    AND (%(prefix)s='' OR path=%(prefix)s OR starts_with(path,%(prefix)s||'/'))
+                """, {**scope, "uuids": uuids},
             ).fetchall()
         profiles = {}
         indexed = {row["id"]: row for row in fetched if index_permitted(row["path"], profiles)}
         sparse = [row for row in sparse if index_permitted(row["path"], profiles)]
-        # Discard stale points before ranking; source visibility comes from SQL.
+        named = [row for row in named if index_permitted(row["path"], profiles)]
+        # SQL provides the current revision and visibility even for Qdrant candidates.
         ordered_dense = [indexed[uid] for uid in uuids if uid in indexed]
-        return fuse(ordered_dense, sparse, limit), dense_available
+        return fuse(ordered_dense, sparse, limit, named=named), dense_available
 
 
-def fuse(dense, sparse, limit):
+def fuse(dense, sparse, limit, *, named=()):
     scores, records = {}, {}
-    for route in (dense, sparse):
+    for route in (dense, sparse, named):
         for place, hit in enumerate(route, 1):
             uid = hit["id"]
             scores[uid] = scores.get(uid, 0.0) + 1 / (60 + place)

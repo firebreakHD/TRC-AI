@@ -40,6 +40,12 @@ class SyncError(Exception):
     pass
 
 
+class ExportError(SyncError):
+    def __init__(self, code, exit_code=None):
+        super().__init__(code)
+        self.diagnostic = {"phase": "export", "exit_code": exit_code}
+
+
 class Profile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     label: Annotated[str, Field(min_length=1,max_length=100)]
@@ -234,16 +240,22 @@ def cli(state, settings, target, adapter):
                 env={"PATH":os.environ.get("PATH","/usr/bin:/usr/local/bin"),"HOME":str(state),"LANG":"C.UTF-8"},
             )
         except subprocess.TimeoutExpired:
-            raise SyncError("cli_timeout") from None
+            raise ExportError("cli_timeout") from None
         if child.returncode != 0:
             end = diagnostics.seek(0,os.SEEK_END)
             diagnostics.seek(max(0,end-65536))
             text = diagnostics.read().lower()
             if b"some mismatches have been detected" in text:
-                raise SyncError("livesync_settings_mismatch")
+                raise ExportError("livesync_settings_mismatch", child.returncode)
             if any(marker in text for marker in (b"cannot decrypt",b"decryption failed",b"unsupported e2ee",b"decrypting error")):
-                raise SyncError("livesync_decryption")
-            raise SyncError("cli_fetch_failed")
+                raise ExportError("livesync_decryption", child.returncode)
+            if child.returncode == -9 or b"heap out of memory" in text:
+                raise ExportError("cli_resource_limit", child.returncode)
+            if b"eacces" in text or b"enospc" in text or b"erofs" in text:
+                raise ExportError("cli_local_storage", child.returncode)
+            if any(marker in text for marker in (b"econnreset", b"econnrefused", b"etimedout", b"enotfound")):
+                raise ExportError("cli_connection", child.returncode)
+            raise ExportError("cli_fetch_failed", child.returncode)
 
 
 def setup_uri(uri, passphrase):

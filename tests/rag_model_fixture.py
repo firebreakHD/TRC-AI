@@ -211,6 +211,12 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/show" and data.get("model") == "fixture":
             result = {"capabilities": ["completion"]}
         elif self.path == "/api/chat" and data.get("model") == "fixture" and isinstance(data.get("format"), dict):
+            model_input = data["messages"][-1]["content"]
+            if "HTTP500TEST" in model_input or "MODELLFEHLTTEST" in model_input:
+                self.send_error(500 if "HTTP500TEST" in model_input else 404)
+                return
+            if "MODELLZEITTEST" in model_input:
+                time.sleep(7)
             result = self.structured_chat(data)
         elif self.path == "/api/chat" and data.get("model") == "fixture":
             result = {

@@ -95,16 +95,18 @@ def install(app, authorize, read_model, require_database, ApiError):
             require_database()
             with storage.connect() as conn:
                 counts = {row[0]:row[1:] for row in conn.execute("""
-                    SELECT split_part(j.path,'/',1), count(d.path),
+                    SELECT split_part(j.path,'/',1), count(d.path) FILTER (WHERE d.digest=j.digest),
                            count(*) FILTER (WHERE j.state IN ('pending','running')),
                            count(*) FILTER (WHERE j.state='failed')
                     FROM rag_jobs j LEFT JOIN rag_documents d ON d.path=j.path
                     WHERE j.path LIKE 'obsidian-%' GROUP BY 1
                 """)}
+            unknown = (0,0,0)
         except (psycopg.Error,ApiError):
             counts = {}
+            unknown = (None,None,None)
         for profile in profiles:
-            profile["indexed"],profile["pending"],profile["index_errors"] = counts.get("obsidian-"+profile["id"], (None,None,None))
+            profile["indexed"],profile["pending"],profile["index_errors"] = counts.get("obsidian-"+profile["id"], unknown)
         worker = sync.load_json(sync.ROOT/"worker.json",{})
         worker.pop("pid",None)
         control = sync.load_json(sync.ROOT/"control.json",{})

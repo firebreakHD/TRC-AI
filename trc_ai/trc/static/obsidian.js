@@ -33,6 +33,9 @@
     ready:"Synchronisiert",running:"Synchronisiert gerade",idle:"Bereit",error:"Fehler",paused:"Pausiert",stopped:"Gestoppt",
     authentication:"Zugang abgelehnt",couchdb_response:"Datenbankantwort prüfen",
     couchdb_unavailable:"CouchDB nicht erreichbar",cli_fetch_failed:"LiveSync-Export fehlgeschlagen",
+    cli_connection:"Die Verbindung wurde während des LiveSync-Exports unterbrochen",
+    cli_resource_limit:"Der LiveSync-Export wurde wegen eines Ressourcenfehlers beendet",
+    cli_local_storage:"Der LiveSync-Export konnte nicht in den lokalen Speicher schreiben",
     proxy_rejected_request:"Unzulässige CouchDB-Anfrage blockiert",remote_changed_during_export:"Vault änderte sich während des Exports",
     mass_deletion_protected:"Massenlöschschutz aktiv",verified:"Abgleich bestätigt",
     livesync_settings_mismatch:"LiveSync-Parameter passen nicht zum Vault",
@@ -233,6 +236,7 @@
     }
     const error=make("p",[
       row.sync.error ? errorLabels[row.sync.error] || row.sync.error : "",
+      Number.isInteger(row.sync.diagnostic?.exit_code) ? "Export · Exit "+row.sync.diagnostic.exit_code : "",
       row.index_errors ? row.index_errors+" Indexfehler" : "",
     ].filter(Boolean).join(" · "));
     error.className="vault-error";

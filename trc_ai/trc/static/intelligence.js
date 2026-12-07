@@ -51,13 +51,17 @@
     const title = detail?.chat.title || "Chat";
     byId("chat-title").textContent = title;
     const sectionTitle = byId(currentPage).querySelector("h1").textContent;
-    byId("app-bar-label").textContent = mobile.matches && sidebarOpen ? "Verlauf" : sectionTitle;
+    const admin = document.body.classList.contains("admin-active");
+    byId("app-bar-label").textContent = admin
+      ? (mobile.matches && !sidebarOpen ? sectionTitle : "Verwaltung")
+      : (mobile.matches && sidebarOpen ? "Verlauf" : sectionTitle);
   }
 
   function setSidebar(open, moveFocus = false) {
     sidebarOpen = open;
     const overlayOpen = open && mobile.matches;
-    const label = open ? "Verlauf schließen" : "Verlauf öffnen";
+    const menu = document.body.classList.contains("admin-active") ? "Verwaltung" : "Verlauf";
+    const label = menu + (open ? " schließen" : " öffnen");
     document.body.classList.toggle("sidebar-collapsed", !open);
     sidebar.inert = !open;
     sidebarBackdrop.hidden = !overlayOpen;
@@ -249,17 +253,35 @@
     input.focus();
   });
   let savingSelection = false;
-  for (const [id, field] of [["chat-profile", "profile"], ["chat-mode", "mode"]]) {
-    byId(id).addEventListener("change", async event => {
-      if (!selected) return;
-      savingSelection = true;
+  async function saveSelection(fields) {
+    if (!selected) {
       render();
-      try {
-        await modify(selected, {[field]:event.target.value});
-      } finally {
-        savingSelection = false;
-        render();
-      }
+      return;
+    }
+    savingSelection = true;
+    render();
+    try {
+      await modify(selected, fields);
+    } finally {
+      savingSelection = false;
+      render();
+    }
+  }
+
+  for (const [id, field] of [["chat-profile", "profile"], ["chat-mode", "mode"]]) {
+    byId(id).addEventListener("change", event => void saveSelection({[field]:event.target.value}));
+  }
+
+  const mobileChoices = [...byId("mobile-chat-choices").querySelectorAll("[data-chat-choice]")];
+  for (const choice of mobileChoices) {
+    choice.addEventListener("click", () => {
+      if (choice.getAttribute("aria-pressed") === "true") return;
+      const selection = choice.dataset.chatChoice;
+      const assistant = byId("chat-profile");
+      const mode = byId("chat-mode");
+      assistant.value = selection === "friday" ? "friday" : selection === "all" ? "jarvis" : assistant.value;
+      mode.value = selection === "internal" ? "knowledge" : "auto";
+      void saveSelection({profile:assistant.value, mode:mode.value});
     });
   }
 
@@ -517,6 +539,12 @@
     byId("chat-send").disabled = blocked;
     byId("chat-mode").disabled = blocked;
     byId("chat-profile").disabled = blocked;
+    const chatChoice = byId("chat-mode").value === "knowledge" ? "internal"
+      : byId("chat-profile").value === "friday" ? "friday" : "all";
+    for (const choice of mobileChoices) {
+      choice.disabled = blocked;
+      choice.setAttribute("aria-pressed", String(chatChoice === choice.dataset.chatChoice));
+    }
     const signature = JSON.stringify([detail?.chat.mode, messages]);
     if (renderingSignature !== signature) {
       const following = scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 90;
@@ -610,7 +638,7 @@
       const active = detail.messages.at(-1);
       if (watch && active?.state === "running") {
         detailStream = new AbortController();
-        const signal = AbortSignal.any([detailStream.signal,session.signal,AbortSignal.timeout(55000)]);
+        const signal = AbortSignal.any([detailStream.signal,session.signal,AbortSignal.timeout(620000)]);
         void watchAnswer(id,active,detailStream,signal);
       }
     } catch (error) { reportError(error); }
@@ -815,6 +843,8 @@
       settingsDraft=data.policy;
       byId("routing-turns").value=data.policy.turns;
       byId("routing-timeout").value=data.policy.timeout;
+      byId("routing-generation-timeout").value=data.policy.generation_timeout;
+      byId("routing-chat-timeout").value=data.policy.chat_timeout;
       byId("routing-speech-length").value=data.policy.speech_length;
       byId("routing-keep-alive").value=data.policy.ollama_keep_alive;
       for (const key of toggles) byId("routing-"+key).checked=data.policy[key];
@@ -849,6 +879,8 @@
       applyProfileDraft();
       settingsDraft.turns=Number(byId("routing-turns").value);
       settingsDraft.timeout=Number(byId("routing-timeout").value);
+      settingsDraft.generation_timeout=Number(byId("routing-generation-timeout").value);
+      settingsDraft.chat_timeout=Number(byId("routing-chat-timeout").value);
       settingsDraft.speech_length=Number(byId("routing-speech-length").value);
       settingsDraft.ollama_keep_alive=Number(byId("routing-keep-alive").value);
       for (const key of toggles) settingsDraft[key]=byId("routing-"+key).checked;
@@ -891,6 +923,7 @@
       byId("memory-form").reset();
       byId("memory-list").replaceChildren();
       byId("memory-status").textContent="";
+      document.body.classList.remove("admin-active");
       setSidebar(false);
       byId("history-list").replaceChildren();
       byId("administration").open=false;
@@ -908,6 +941,10 @@
       const changed = currentPage !== page;
       currentPage=page;
       document.body.classList.toggle("chat-active",page==="chat");
+      const admin = ["uebersicht","betrieb","routing","netzwerk","system","backup"].includes(page);
+      document.body.classList.toggle("admin-active", admin);
+      if (admin) byId("administration").open=true;
+      if (changed) setSidebar(sidebarOpen && !mobile.matches);
       byId("new-chat").hidden = page !== "chat";
       byId("back-to-chat").hidden = page === "chat";
       if (changed) {

@@ -1,0 +1,36 @@
+# DEV-Stabilisierung und Architekturprüfung
+
+## Basis und praktische Evidenz
+
+Der veröffentlichte DEV-Stand ist `next-v0.5.1` (`8cfda89`). `dev` enthält zusätzlich die Abnahmedokumentation (`59896a7`). Der bestehende Store-Branch liefert DEV 0.5.1 und Stable 0.8.0. Offene Alt-PRs #3, #4 und #5 betreffen Netzwerk, n8n und Wissensbackend. Die Quellbasis enthält deren Entwicklungsarbeit bereits. Das Projekt verwendet weiterhin den gemeinsamen Build mit getrennten App-IDs und Daten.
+
+Der Betreiberbericht zu DEV 0.4.0 belegt einen erfolgreichen LiveSync-Export über die interne CouchDB-Adresse und SQL-Text für die nachträglich freigegebene Notiz. Ein Qdrant-Treffer mit korrekt zitierter Antwort ist darin nicht belegt. HTTP 200 bei CouchDB beweist keinen erfolgreichen LiveSync-Export. Der Ollama-Befund belegt eine erfolgreiche Embedding-Anfrage und HTTP 500 bei Chat. Er erlaubt keine Aussage, ob ein Clientabbruch, Modellstart, Ressourcenproblem oder ein anderer Providerfehler den ursprünglichen Fehler ausgelöst hat. Betreiberpfade und private Inhalte werden in der Entwicklung durch synthetische Fixtures ersetzt.
+
+## Bestandsaufnahme und Abhängigkeiten
+
+| Phase | Bestand und Nachweis | Priorität und Abnahme |
+| --- | --- | --- |
+| A · Audit | Fast, Intelligent und Agentic, JARVIS/FRIDAY, rollenbezogene Registry, SQLite-Chat, PostgreSQL-Fachdaten und Qdrant-Projektion vorhanden. DEV 0.5.1 bestand Browser-, native Assist-, LiveSync- und Backup-CI. | Die bestehende Struktur weiterführen. Produktive Befunde und reproduzierbare Softwarefehler getrennt dokumentieren. |
+| B · Provider und Wissen | Netzwerkprofil begrenzt HTTP auf max. 30 s und Policy den gesamten Chat auf max. 45 s. HTTP-Fehler, Netzwerkfehler und ungültige Antworten fallen zusammen. Im Standardpfad entscheidet das Modell selbst, ob es überhaupt sucht. SQL findet exakte Wörter, Vektoren liefern semantische Kandidaten. | Eigene Web-Chat-Generierungs- und Auftragsbudgets, strukturierte Providerfehler, verpflichtende Suche bei Quellenanweisungen, automatische Vorprüfung bei geeigneten Fragen. Suchqualität, Dokumentkontext und Revisionen mit repräsentativen Fixtures abnehmen. |
+| C · Obsidian | Vault-Profile, Read-only-Proxy, vollständiger Export, atomarer Spiegel, Index- und Freigabeprüfung vorhanden. Export-CLI klassifiziert nur einige Fehler. Aktuelle SQL-Projektion und Filter werden bei Treffern geprüft. | Exportdiagnose, Status und Entzug privater Freigaben über Spiegel, SQL, Qdrant, Chat und Sicherungen prüfen. Aktualisierung über beide Chat-Szenarien simulieren. Inkrementelle Replikation anhand der Upstream-Möglichkeiten bewerten. |
+| D · Ressourcen | Ein Modellslot für die Engine, konfigurierbares Chat- und festes Embedding-Keep-alive, Basistimings. Separate RAG-Worker können mit Chat konkurrieren. | Erst nach Korrektheit ausgewählte Phasen messen. Modellresidenz und Gleichzeitigkeit auf dem Fujitsu messen, bevor externe Ollama-Einstellungen geändert werden. |
+| E · Werkzeuge | Persistente Agentic-Checkpoints und Memory-CRUD mit Profilgrenzen, Marktdaten-Fallback, lesende HA- und n8n-Adapter, Briefing vorhanden. Phase-B-CI prüft unter anderem Rollen und Wiederanlauf. | Fast-Pfade für eindeutige Lesefälle, weitere Präferenz-, Quellen-, Import- und Zeitreihentests. Reale Gerätefreigaben, Sprachpipeline und produktive Daten bleiben eigene Abnahmen. |
+| F · Oberfläche | Katalog, gemeinsamer Wizard, Ingress und responsive Chatansicht in DEV 0.5.1. | Den Katalog weiterverwenden. Neue Zeitlimits, Quellen, Diagnose und Abbruch in Chromium prüfen. Vorher/Nachher nur bei tatsächlichen visuellen Änderungen. |
+| G · Auslieferung | Der vorhandene DEV-Tag-Workflow baut AMD64. Der Katalog übernimmt ausschließlich DEV-Metadaten. Backupformat 1 und getrennte App-Identität bestehen. | Regressions-CI, geschütztes Upgrade, SHA-/Image-Prüfung, DEV-Changelog und HAOS-Abnahme mit Rückweg. |
+
+Die anstehenden Änderungen erfolgen innerhalb der bestehenden Registry, Providerverbindung und RAG-Pipeline. PostgreSQL bleibt maßgeblich. Als größere Entscheidungen bleiben ein inkrementeller LiveSync-Adapter, ein alternativer Modell-Orchestrator und zusätzliche Inbox-Schreibrechte separat freigabepflichtig. Voice bleibt zunächst im vorhandenen kurzen Ausführungsfenster. Web-Chat erhält ein eigenes Budget, da er über einen asynchronen, abbrechbaren SSE-Antwortpfad läuft.
+
+## Umfang des Kandidaten 0.5.2
+
+- Webchat verwaltet 300 Sekunden Gesamtzeit pro Auftrag, Ollama 180 Sekunden pro Generierung und bis zu 5 Sekunden für den Verbindungsaufbau. Einstellungen aus älteren Sicherungen erhalten die neuen Felder über Modell-Defaults. Dienstprobe, Shortcuts, Assist und Agentic behalten ihren eigenen kurzen Pfad. Der Webchat beobachtet den Stream über das längste konfigurierbare Auftragsbudget hinweg und kann weiterhin abbrechen.
+- Statuscode, Transportfehler, Timeout und Strukturfehler von Ollama werden getrennt angezeigt. Ein generischer HTTP-500-Befund bleibt eine Fehlerklasse und wird keiner Ursache zugeschrieben.
+- Die Engine führt eine ausdrücklich verlangte Wissenssuche aus und verwendet im Standardmodus eine begrenzte Vorprüfung bei allgemeinen Fragen. Obsidian wird schon in der Vektorauswahl und erneut in PostgreSQL eingeschränkt. Metadaten und Dateinamen ergänzen die bereits vorhandenen Volltext- und Qdrant-Treffer. Die bestehende Freigabeprüfung gilt für alle drei Wege.
+- Integrationsseite und Verwaltung verwenden denselben Navigationszustand. Auf Desktop scrollen Liste und Detail unabhängig. Auf dem Handy führt die Liste in eine Detailansicht. Der allgemeine Status steht in der Systemübersicht. Der Handy-Chat benutzt die vorhandenen Profil- und Moduswerte mit drei Schnellaktionen. Mitte setzt JARVIS mit allen Quellen. Rechts beschränkt die Quellen und behält das aktuelle Profil.
+- Bei Obsidian werden aktuelle Revisionen gezählt. Leere Zähler bei erreichbarer Datenbank zeigen null an. Exportfehler liefern eine bereinigte Klasse sowie optional Phase und Exit-Code. Exporte und technische Remote-Schreibsperren bleiben im bestehenden Adapter.
+- Für diese Änderungen gibt es keine Datenbankmigration. n8n-Vertrag, App-Slug, SQLite-Schema und portables Sicherungsformat bleiben kompatibel.
+
+## Offene Entwicklungs- und Abnahmepunkte
+
+Die Metadatensuche deckt gemeinsames Auftreten und deutsche Wortbestandteile ab. Eine repräsentative Tippfehler- und Synonymbewertung, vollständige Dokumentzusammenfassung, Abschnittsfortsetzung und Vergleich mehrerer langer Dokumente stehen aus. Die Vorprüfung ist zeitlich begrenzt und bleibt von Relevanz, Filter und aktuellem Index abhängig.
+
+Die ursprüngliche Ursache des produktiven HTTP 500 und des ersten LiveSync-Fehlers ist weiter offen. Die Aussagen zur Modellresidenz, CPU-/RAM-Last und Antwortdauer erfordern kontrollierte Vorher-Nachher-Messungen am Fujitsu. Automatik, Freigabeentzug über alle Speicherorte, persistente Agentic-Aufträge unter Ressourcenlast, proaktive Regeln, Markt- und Briefing-Daten sowie native Assist- und Sprachabnahme gehören zu den weiteren Prüfpaketen. Der bestehende Intake entfernt keine externen Originale. Für erweiterte automatische Intake-Bereinigung ist der begrenzte Schreibpfad noch festzulegen.
