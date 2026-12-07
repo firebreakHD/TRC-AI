@@ -23,3 +23,7 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 0.6.0 ergänzt Ollama-Streaming im Chat, native Assist-Deltas und deutsche Sprachaufbereitung. Nächster Vor-Ort-Test ist der Zeitpunkt der ersten hörbaren Antwort mit den installierten Whisper- und Piper-Diensten auf dem Fujitsu.
 
 0.7.0 bindet mehrere CouchDB-LiveSync-Vaults an den vorhandenen RAG-Index an. Der nächste Vor-Ort-Test verwendet einen echten Obsidian-Vault auf dem Fujitsu und prüft dessen Verschlüsselungsprofil sowie den Speicherbedarf.
+
+## Portables TRC-Backup
+
+Format 1, Admin-Oberfläche und wiederaufnehmbare Wiederherstellung liegen auf den getrennten Kanälen. Die Stable-Auslieferung benötigt die PR-Freigabe.

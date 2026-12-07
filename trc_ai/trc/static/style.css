@@ -268,3 +268,14 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 }
 #obsidian-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 #obsidian-fields { display: grid; gap: .75rem; }
+
+#backup .backup-card { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--surface); }
+#backup .backup-card h2 { margin: 0 0 .7rem; }
+#backup .backup-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; margin-block: .65rem; }
+#backup .backup-area { display: flex; gap: .5rem; align-items: baseline; margin: .35rem 0; }
+#backup .backup-area input { flex: 0 0 auto; }
+#backup .backup-row { border-top: 1px solid var(--line); padding-block: .6rem; overflow-wrap: anywhere; }
+#backup .backup-row p { margin: .3rem 0; }
+#backup .backup-meta { color: var(--muted); font-size: .88rem; }
+#backup fieldset { border: 1px solid var(--line); border-radius: .7rem; margin: .7rem 0; }
+#backup input[type="password"], #backup input[type="file"] { display: block; width: min(100%, 28rem); margin-top: .25rem; }

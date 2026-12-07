@@ -9,6 +9,7 @@
   <script src="./ui/components.js?v=0.7.0" defer></script>
   <script src="./ui/obsidian.js?v=0.7.0" defer></script>
   <script src="./ui/intelligence.js?v=0.7.0" defer></script>
+  <script src="./ui/backup.js?v=1" defer></script>
 </head>
 <body>
   <svg class="visually-hidden" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -55,6 +56,7 @@
         <a href="#routing">Routing und Assistenten</a>
         <a href="#netzwerk">Netzwerk und Integrationen</a>
         <a href="#system">Systemeinstellungen</a>
+        <a href="#backup">Backup &amp; Wiederherstellung</a>
       </nav>
     </details>
     <footer class="sidebar-footer">
@@ -121,6 +123,11 @@
           <p id="chat-notice" role="status"></p>
         </div>
         <div id="chat-drop" hidden>Dateien hier ablegen</div>
+      </section>
+      <section id="backup" aria-labelledby="backup-title" hidden>
+        <h1 id="backup-title">Backup &amp; Wiederherstellung</h1>
+        <p id="backup-notice" role="status"></p>
+        <div id="backup-view"></div>
       </section>
       <section id="routing" data-admin aria-labelledby="routing-title">
         <h1 class="visually-hidden" id="routing-title">Routing und Assistenten</h1>
