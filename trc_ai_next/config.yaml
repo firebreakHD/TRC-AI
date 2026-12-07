@@ -1,6 +1,6 @@
 name: TRC-AI DEV
 description: Separat installierbare Entwicklungsversion von TRC-AI
-version: 0.4.0
+version: 0.5.1
 slug: trc_ai_next
 url: https://github.com/firebreakHD/TRC-AI
 arch:
