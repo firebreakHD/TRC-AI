@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-image=${1:-trc-ai:0.7.0}
+image=${1:-trc-ai:0.8.0}
 backup_tool=${TRC_TEST_BACKUP_TOOL_IMAGE:-busybox:1.37}
 instance="trc-test-$$-$RANDOM"
 data="$instance-data"
@@ -102,7 +102,7 @@ if [[ -n "${TRC_TEST_BASELINE_IMAGE:-}" ]]; then
         --data '{"refresh_seconds":29}' >/dev/null
     export TRC_TEST_UPGRADE_SEEDED=1
     stop
-    printf 'Release 0.6.0 mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n'
+    printf 'Release %s mit bestehendem Datensatz, Dokument und Chat für das Upgrade vorbereitet.\n' "${TRC_TEST_BASELINE_VERSION:-0.6.0}"
 fi
 
 start "$data"

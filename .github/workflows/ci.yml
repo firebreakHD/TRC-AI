@@ -32,11 +32,11 @@ jobs:
           bash -n trc_ai/run.sh
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
-        run: docker build --platform linux/amd64 -t trc-ai:0.7.0 trc_ai
-      - name: Build the 0.6.0 upgrade fixture
+        run: docker build --platform linux/amd64 -t trc-ai:0.8.0 trc_ai
+      - name: Build the previously published 0.7.0 app
         run: |
           baseline_dir=$(mktemp -d)
-          git archive v0.6.0 trc_ai | tar -x -C "$baseline_dir"
+          git archive v0.7.0 trc_ai | tar -x -C "$baseline_dir"
           docker build --platform linux/amd64 -t trc-ai:upgrade-fixture "$baseline_dir/trc_ai"
       - name: Pull the native Assist test runtime
         run: docker pull ghcr.io/home-assistant/home-assistant:2026.11.0
@@ -47,6 +47,7 @@ jobs:
           TRC_TEST_OBSIDIAN: "1"
           TRC_TEST_SCREENSHOTS: ci-preview
           TRC_TEST_BASELINE_IMAGE: trc-ai:upgrade-fixture
+          TRC_TEST_BASELINE_VERSION: "0.7.0"
         run: |
           python -m playwright install --with-deps chromium
           bash tests/smoke.sh
@@ -54,6 +55,7 @@ jobs:
         env:
           TRC_BACKUP_BROWSER: "1"
           TRC_BACKUP_EXTENDED: "1"
+          TRC_BACKUP_IMAGE: trc-ai:0.8.0
         run: python tests/backup.py
       - name: Upload desktop and mobile visual checks
         uses: actions/upload-artifact@v4
@@ -97,7 +99,11 @@ jobs:
           unzip -tq trc-ai-n8n-contract.zip
           sha256sum trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip > SHA256SUMS
           cat > release-notes.md <<NOTES
-          TRC-AI mit serverseitigem Obsidian LiveSync für mehrere Vaults. HAOS-Update für amd64.
+          TRC-AI 0.8.0 bringt **Backup & Wiederherstellung** in die normale Home-Assistant-App auf amd64. Der bestehende Store-Kanal liefert das Update.
+
+          Unter **Verwaltung → Backup & Wiederherstellung** kannst du portable Sicherungen erstellen, verschlüsselt herunterladen, prüfen und selektiv wiederherstellen. Das gemeinsame Backup-Format ermöglicht auch die Übernahme nach TRC-AI DEV. Die geprüfte Wiederherstellung erstellt einen Rückfallstand.
+
+          [Backup-Anleitung](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/BACKUP_RESTORE.md)
 
           - \`trc-ai-haos-amd64.zip\` enthält den vollständigen Quellordner für ein lokales HAOS-Add-on mit Dockerfile und gesperrten Abhängigkeiten. Das vorhandene Ollama wird über die interne Adresse eingebunden.
           - \`trc-ai-n8n-contract.zip\` enthält OpenAPI, Vertrag, Beispiel und n8n-Anleitung.
@@ -107,5 +113,5 @@ jobs:
 
           [Installation](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALLATION.md) · [Testbericht](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/TEST_REPORT.md) · [Obsidian](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/OBSIDIAN_INTEGRATION.md) · [Messungen](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/PERFORMANCE.md) · [Gerätesteuerung](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/HA_DEVICES.md) · [Voice-Referenz](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/VOICE_STREAMING.md)
           NOTES
-          gh release create "$TAG" --verify-tag --title "TRC-AI $version" --prerelease --notes-file release-notes.md \
+          gh release create "$TAG" --verify-tag --title "TRC-AI $version" --latest --notes-file release-notes.md \
             trc-ai-haos-amd64.zip trc-ai-ha-conversation.zip trc-ai-installation.md trc-ai-n8n-contract.zip SHA256SUMS

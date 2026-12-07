@@ -1,8 +1,8 @@
 # Migration
 
-Vorgesehene Verfahren aus Phase A mit Bestandsabgleich für den gemeinsamen Backup- und Migrationsassistenten. Für den veröffentlichten Bestand gelten die [Installations- und Upgrade-Anleitungen von v0.7.0](docs/UPGRADE.md).
+Vorgesehene Verfahren aus Phase A mit Bestandsabgleich für den gemeinsamen Backup- und Migrationsassistenten. Für das Update von bestehenden Installationen gelten die [Installations- und Upgrade-Anleitungen von v0.8.0](docs/UPGRADE.md).
 
-## Geprüfte Ausgangsbasis
+## Geprüfte Ausgangsbasis vor Einführung des portablen Backups
 
 | Bereich | Stable im bestehenden Store | DEV im bestehenden Store |
 | --- | --- | --- |
@@ -26,9 +26,9 @@ Der gemeinsame Assistent verwendet das portable Format 1. Die Bedienung und die 
 5. **Supervisor und GUI.** Die App liest die beim Start bereitgestellten Supervisor-Optionen und exportiert eine für die Ziel-App geprüfte YAML-Datei. Weitere Supervisor-Einstellungen und HA-Core-Einträge liegen außerhalb dieser Leseberechtigung. Sie werden als manuelle Schritte ausgewiesen. Theme und Seitenleistenstatus liegen gegenwärtig im Browser und werden für das Backup des angemeldeten Browsers ausdrücklich erfasst. Eine getrennte Freigabe für ein externes Speicherziel darf die bestehenden lesenden Quellen nicht beschreibbar machen.
 6. **Betrieb.** Private Arbeitsverzeichnisse enthalten die Nutzdaten nur für die Dauer des Vorgangs. Verschlüsselte Archive bleiben per Passwort zwischen Installationen portabel. Automatische Sicherungen sind zunächst deaktiviert. Der lokale Zeitplan hat einen gemeinsamen persistenten Vorgangsstatus und dieselbe Sperre wie manuelle Sicherungen und Restores. Lokale Archive liegen außerhalb aller RAG-Quellen und werden bei der Konzeption der Supervisor-Backup-Ausschlüsse berücksichtigt.
 
-Für eine Installation auf dem heutigen Stable 0.7.0 steht zunächst das Supervisor-Kaltbackup zur Verfügung. Der erste portable Export erfolgt nach dem separat freigegebenen Stable-Update. Ein vorhandenes vertrauenswürdiges Supervisor-Backup kann vorab in einer getrennten Testinstallation wiederhergestellt werden. Danach kann diese Kopie den portablen Export erzeugen. Dadurch kann die produktive Quelle während der Übernahme weiterlaufen.
+Für eine Installation auf Stable 0.7.0 steht zunächst das Supervisor-Kaltbackup zur Verfügung. Der erste portable Export erfolgt nach dem separat freigegebenen Stable-Update. Ein vorhandenes vertrauenswürdiges Supervisor-Backup kann vorab in einer getrennten Testinstallation wiederhergestellt werden. Danach kann diese Kopie den portablen Export erzeugen. Dadurch kann die produktive Quelle während der Übernahme weiterlaufen.
 
-Als nächste Versionen sind `0.8.0` für Stable und `0.3.0` für DEV vorgesehen. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Der Stable-PR gegen den bestehenden Store-Branch ist die Freigabe für die Backup-Erweiterung. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
+Portable Exporte und Wiederherstellungen sind ab Stable `0.8.0` und DEV `0.3.0` verfügbar. Der Stable-Feature-Branch beginnt bei `v0.7.0`. Der Stable-PR gegen den bestehenden Store-Branch ist die Freigabe für die Backup-Erweiterung. Ein PR gegen das heutige `main` würde zusätzlich 45 bereits veröffentlichte Commits aus dem Store-Kanal enthalten.
 
 | Legacy-Quelle | Ziel und Abgleich |
 | --- | --- |

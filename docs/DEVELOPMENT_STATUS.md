@@ -26,4 +26,4 @@ Danach Nextcloud-Dateiquellen und lokal synchronisierte Obsidian-Vaults mit eige
 
 ## Portables TRC-Backup
 
-Format 1, Admin-Oberfläche und wiederaufnehmbare Wiederherstellung liegen auf den getrennten Kanälen. Die Stable-Auslieferung benötigt die PR-Freigabe.
+Stable 0.8.0 und DEV 0.3.0 verwenden das gemeinsame Backup-Format 1. Nächster Vor-Ort-Test ist ein Export aus Stable mit anschließender Wiederherstellung in einer getrennten HAOS-Testinstanz.

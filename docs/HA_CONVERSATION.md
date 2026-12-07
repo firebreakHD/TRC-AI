@@ -29,6 +29,6 @@ Unter **Einstellungen → Sprachassistenten** die Sprache auf Deutsch setzen und
 
 `SHA256SUMS` und die Release-Dateien in dasselbe Verzeichnis legen und unter Linux `sha256sum -c SHA256SUMS` ausführen. Unter Windows kann die einzelne Datei mit `Get-FileHash -Algorithm SHA256 <Datei>` geprüft werden.
 
-[Release v0.7.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.7.0) · [HAOS-Upgrade](https://github.com/firebreakHD/TRC-AI/blob/v0.7.0/docs/UPGRADE.md)
+[Release v0.8.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.8.0) · [HAOS-Upgrade](https://github.com/firebreakHD/TRC-AI/blob/v0.8.0/docs/UPGRADE.md)
 
-[Geräte, Assist-Freigaben und geschützte Aktionen](https://github.com/firebreakHD/TRC-AI/blob/v0.7.0/docs/HA_DEVICES.md)
+[Geräte, Assist-Freigaben und geschützte Aktionen](https://github.com/firebreakHD/TRC-AI/blob/v0.8.0/docs/HA_DEVICES.md)
