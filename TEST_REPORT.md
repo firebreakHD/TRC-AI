@@ -95,3 +95,17 @@ Der Goldpreis-Fallback wurde mit einem strukturierten Markt-Tool-Ergebnis getest
 Die tatsächlichen CouchDB- und Home-Assistant-Zugangsdaten, das Vault-Inventar, die produktive Assist-Pipeline sowie der Kursimport der Betreiberinstallation wurden nicht verwendet.
 
 Der Release-Workflow prüft außerdem bestehende Chat-, Backup-, Obsidian- und Ingress-Pfade. Die Desktop- und Smartphone-Aufnahmen liegen im Artefakt der CI. [CI und Screenshots](https://github.com/firebreakHD/TRC-AI/actions/runs/47778188702)
+
+## DEV 0.5.1 · Integrationskatalog
+
+| Prüfung | Ergebnis |
+| --- | --- |
+| Aufbau und Navigation | Chromium öffnete genau einen Obsidian-Einstieg. CouchDB erscheint bei erhaltenem Profil unter Diagnose. Die Smartphoneansicht wechselt zwischen Liste und Detail. Keine JavaScript-Fehler oder horizontalen Überläufe in den geprüften Ansichten. |
+| Vaults und bestehende Profile | Manuelle Anlage und Setup-URI-Import ergaben zwei persistente Vaults. Mit gespeicherten Zugangsdaten ließen sich die Vault- und CouchDB-Verbindungen prüfen. Filter, deaktivierte Automatik, ausgeschlossene Privatpfade und fehlende Privatfreigabe wurden geprüft. |
+| Verbindungsassistenten | Home Assistant, Ollama, die LLM-Fassade, n8n und Nextcloud ließen sich gegen Testdienste einrichten und speichern. Falsche Zugangsdaten, Zurück und Abbrechen wurden geprüft. |
+| Weitere Regressionen | Browserprüfungen für den portablen Restore und Sicherungszeitplan sowie vier Netzwerktests bestanden. |
+| Visuelle Abnahme | Die alte Oberfläche wurde aus den Originaldateien des Tags `next-v0.4.0` gerendert. Übersichten, Details für Obsidian, Home Assistant und Ollama, zwei Vaults und der Dialog wurden auf Desktop (1440 × 900, hell) oder Smartphone (390 × 844, dunkel) visuell verglichen. |
+
+Die erste Release-CI für 0.5.0 fand eine deaktivierte Prüfschaltfläche nach dem direkten Speichern. Der korrigierte Stand 0.5.1 prüft die Aktion im Katalogtest und in der bestehenden Browser-Regression. 0.5.0 erschien weder in der Registry noch im Store. [Erster CI-Lauf](https://github.com/firebreakHD/TRC-AI/actions/runs/47783886576)
+
+Die lokalen Browserprüfungen liefen in Chromium gegen die isolierte App mit Testdaten. Die AMD64-Release-CI bestand auch die bestehenden Prüfungen für Chat, Home Assistant Core, nachgebildeten Supervisor-Ingress, CouchDB/LiveSync, Migration, Backup und Wiederherstellung. Ein lokaler Wiederholungslauf des vollständigen Assistententests brach beim Backup wegen des verfügbaren Docker-Speichers ab. Der direkte Profiltest bestand lokal, der vollständige Assistententest im GitHub-Runner. Ein Update auf dem privaten HAOS wurde nicht ausgeführt. [Release-CI](https://github.com/firebreakHD/TRC-AI/actions/runs/47784928145) · [Vorher-Nachher-Screenshots](https://github.com/firebreakHD/TRC-AI/actions/runs/47784928145/artifacts/16044623444)

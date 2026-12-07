@@ -6,7 +6,7 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.4.0. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.4.0)
+Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.5.1. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.1)
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
@@ -21,7 +21,7 @@ Vor dem Update ein kaltes Backup erstellen. **Einstellungen → Apps → TRC-AI*
 
 ### DEV aktualisieren
 
-Backup der DEV-App erstellen. Nach Veröffentlichung eines neuen DEV-Images und Aktualisierung desselben Store-Katalogs **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** öffnen. DEV behält eigene Daten und Konfiguration. Stable wird dabei separat verwaltet. Bei einem Fehler nur die DEV-App auf ihren gesicherten Stand zurücksetzen. Öffne anschließend **TRC AI DEV → Daily Briefing**. Die Ansichten verwenden die Datenimporte und Ollama-Einstellungen dieser DEV-Instanz. [Daily Briefing einrichten](CONFIGURATION.md#daily-briefing-in-trc-ai-dev-021)
+Backup der DEV-App erstellen. Nach Veröffentlichung eines neuen DEV-Images und Aktualisierung desselben Store-Katalogs **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** öffnen. DEV behält eigene Daten und Konfiguration. Stable wird dabei separat verwaltet. Bei einem Fehler nur die DEV-App auf ihren gesicherten Stand zurücksetzen. Öffne anschließend **TRC AI DEV → Verwaltung → Netzwerk und Integrationen**. Obsidian enthält die vorhandenen Vaults, Sync-Einstellungen und Diagnose. Falls Home Assistant das Update noch nicht anzeigt, lade den App-Store neu und prüfe erneut den Eintrag **TRC-AI DEV**. [Integrationskatalog](CONFIGURATION.md)
 
 ### Bereits installierte Varianten mit anderer Store-Adresse
 
@@ -55,4 +55,4 @@ Bei verwalteter TLS-Inspektion kann der lokale CA-Verbund über das BuildKit-Sec
 
 Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](BACKUP_RESTORE.md)
 
-In DEV findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.4.0)
+In DEV findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.1)
