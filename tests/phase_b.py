@@ -170,7 +170,7 @@ def check_browser():
         page.get_by_label("Zugriffstoken").fill(ADMIN)
         page.get_by_role("button", name="Anmelden").click()
         expect(page.get_by_text("Wobei kann ich helfen?")).to_be_visible()
-        assert page.locator("#chat-profile option").all_text_contents() == ["JARVIS", "FRIDAY"]
+        assert page.locator("#chat-profile option").all_text_contents() == ["JARVIS", "FRIDAY", "TAU"]
         page.get_by_text("Persönliche Erinnerungen", exact=True).click()
         page.locator("#memory-scope").select_option("friday")
         page.locator("#memory-name").fill("Getränk")
