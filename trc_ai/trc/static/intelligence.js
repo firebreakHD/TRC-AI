@@ -1,5 +1,24 @@
 /* Browser shell for the local chat. Content is rendered as text nodes. */
 (() => {
+  // Keep the app viewport fixed. Individual visual assets can implement their own zoom gestures.
+  const isZoomSurface = event => event.target instanceof Element && event.target.closest("[data-zoom-surface]");
+  document.addEventListener("wheel", event => {
+    if ((event.ctrlKey || event.metaKey) && !isZoomSurface(event)) event.preventDefault();
+  }, {passive:false});
+  document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && ["+", "=", "-", "_", "0"].includes(event.key) && !isZoomSurface(event)) {
+      event.preventDefault();
+    }
+  });
+  document.addEventListener("touchmove", event => {
+    if (event.touches.length > 1 && !isZoomSurface(event)) event.preventDefault();
+  }, {passive:false});
+  for (const eventName of ["gesturestart", "gesturechange"]) {
+    window.addEventListener(eventName, event => {
+      if (!isZoomSurface(event)) event.preventDefault();
+    }, {passive:false});
+  }
+
   const modes = { auto: "Automatisch", general: "Direkter Modellzugriff", knowledge: "Wissensdatenbank",
     documents: "Dokumente", market: "Marktdaten", home: "Home Assistant" };
   const tools = { ...modes, news: "Nachrichten", research: "Forschung", reports: "Berichte", system: "Systemstatus", memory:"Erinnerungen", context:"Aktueller Kontext",

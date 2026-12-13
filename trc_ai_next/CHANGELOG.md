@@ -1,5 +1,10 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.14
+
+- Browser-Zoom ist in der TRC-Oberfläche deaktiviert. Künftige KI-Zeichnungen und andere Visualisierungen können mit `data-zoom-surface` eigene Zoomgesten bereitstellen.
+- Kopfzeile, Seitenmenü, Chat-Eingabe und Dialoge berücksichtigen iPhone-Safe-Areas; Schaltflächen haben einheitliche Mindesthöhe und dürfen ihre Beschriftung umbrechen.
+
 ## 0.5.13
 
 - TAU Remote wird als eigenständiges Home-Assistant-Add-on mit eigenem GHCR-Image veröffentlicht. Das bisherige gemeinsame Image mit TRC-AI DEV entfällt.
