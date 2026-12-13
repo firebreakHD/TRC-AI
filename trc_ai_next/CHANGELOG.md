@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.10
+
+- Eine dauerhaft sichtbare TAU-Schaltfläche in der Kopfzeile öffnet eine eigene TAU-Ansicht unabhängig vom Chat.
+- Die mobile Schnellnavigation ist direkt nach dem Öffnen verfügbar und wird bei geöffnetem Seitenmenü ausgeblendet, damit Menüaktionen nicht verdeckt oder abgefangen werden.
+- Browserprüfungen decken den Einstieg und die Navigation auf Desktop und Mobilgeräten ab.
+
 ## 0.5.9
 
 - TAUs Visual bleibt im Chatverlauf in einer eigenen Zeile oberhalb der Nachrichten. Die Sticky-Positionierung mit negativem Abstand, die Nachrichten auf Mobilgeräten überdecken konnte, wurde entfernt.
