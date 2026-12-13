@@ -59,7 +59,7 @@ def search_reward_memory(actor, query="", category=None, limit=20):
         return conn.execute("""SELECT id,category,title,content,source,provenance,created_at
             FROM tau_reward_memory WHERE actor=%s AND deleted_at IS NULL
             AND (%s='' OR strpos(lower(title||' '||content),lower(%s))>0)
-            AND (%s IS NULL OR category=%s) ORDER BY created_at DESC LIMIT %s""",
+            AND (%s::text IS NULL OR category=%s) ORDER BY created_at DESC LIMIT %s""",
             (actor, query, query, category, category, min(max(limit, 1), 100))).fetchall()
 
 
