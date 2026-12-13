@@ -1,5 +1,50 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.8
+
+- Das separate Add-on **TAU Remote** steht als mobile Steuerungsoberfläche mit eigenem Ingress, eigener Konfiguration und unabhängigem, namensraumgeschütztem Image-Tag bereit.
+- Die Fernbedienung verbindet sich serverseitig authentifiziert mit TRC-AI. Der administrative Backend-Token wird nicht an den Browser ausgeliefert.
+- Veraltete Add-on-Startadresse und Formularzugriff werden konfigurierbar gehalten; TAU-Zustand, Reward-Wissen, Betriebsmodi, Aufgaben, Ereignisse und echte TRC-Systemwerte stammen aus der bestehenden API.
+
+## 0.5.7
+
+- Neue responsive Admin-Seite „TAU Steuerung“ für Reward-Wissen, simulierten Zustand, Autonomie-/Dream-Schalter, Aufgaben, Ereignisse und reale Systemressourcen.
+- Belohnungswissen wird im Admin-Bereich hinzugefügt, gesucht und mit Bestätigung gelöscht. Der Inhalt wird physisch aus PostgreSQL entfernt; ein content-freier Tombstone bleibt für Restore-Schutz und Audit erhalten.
+- Backup-Wiederherstellung entfernt Inhalte, deren Tombstones seit dem Backup bestehen. Alte soft-gelöschte Reward-Einträge werden bei Migration 008 bereinigt.
+- Die Oberfläche kennzeichnet ausdrücklich, dass Reward-Wissen noch nicht automatisch in TAUs Antwortkontext einfließt und dass ein separates TAU Remote Add-on noch fehlt.
+
+## 0.5.6
+
+- Während TAU denkt oder ein Werkzeug ausführt, wird kein zusätzlicher Platzhaltertext im Antwortverlauf angezeigt. Der Status erscheint nur an der visuellen Anzeige.
+- JARVIS- und FRIDAY-Oberflächen behalten ihr bisheriges Chat-Emblem; die TAU-Geometrie erscheint nur bei aktivem TAU-Profil.
+
+## 0.5.5
+
+- TAU erhält beim Öffnen des Chats eine animierte, geometrische Dreiecksvisualisierung mit Innenlinien, wanderndem Licht und Statusreaktionen für Bereitschaft, Denken, Werkzeuge und Fehler.
+- Die Visualisierung bleibt während eines Chats als kompakte Anzeige sichtbar. Der feste TAU-Profilname und der TAU-Auswahlknopf am unteren Rand entfallen; dort bleiben nur die Wissensmodi.
+- Die Animation respektiert reduzierte Bewegung und wird auf Mobilgeräten verkleinert.
+
+## 0.5.4
+
+- DEV verwendet ausschließlich TAU als festes Assistenzprofil; JARVIS und FRIDAY sind dort nicht auswählbar und werden von neuen API-Aufrufen abgelehnt.
+- JARVIS- und FRIDAY-Verläufe bleiben erhalten und lesbar. Historische Chats dieser Profile sind in DEV schreibgeschützt.
+- Profilverwaltung, Erinnerungsbereiche, Routing-Test und neue Chats richten sich nach den tatsächlich aktiven Profilen.
+
+## 0.5.3
+
+- TAU ist als optionales drittes Profil verfügbar. Bestehende JARVIS- und FRIDAY-Profile bleiben erhalten.
+- Persistente TAU-Grundlage für Motivation, simulierten Zustand, Reward-Wissen, Lösch-Tombstones, adaptive Strategiestatistik, Skills und Ressourcenproben.
+- Admin-API für TAU-Zustand, Reward-Wissen sowie Autonomie- und Dream-Mode-Schalter.
+- Decoder-Build nutzt einen aktuellen Node-Builder; optionale Build-CA wird ausschließlich als BuildKit-Secret eingebunden.
+
+## 0.5.2
+
+- Verwaltung mit eigenem Layout, neuer Farbgebung und separatem Scrollbereich für Integrationsliste und Detail. Der Systemstatus steht in der Systemübersicht.
+- Mobiler Chat mit einer kompakteren Eingabe und Schnellwahl für FRIDAY, Allgemeines Wissen und Internes Wissen.
+- Webchat und Ollama-Generierung haben getrennte, konfigurierbare Zeitbudgets. HTTP 500, fehlende Modelle, Verbindungsfehler und Zeitlimits werden getrennt angezeigt.
+- Der Standardmodus prüft passende lokale Belege. Ausdrückliche Obsidian-Suchen bleiben auf Vaults beschränkt. Dateinamen und Pfade ergänzen Volltext und Vektorsuche.
+- Obsidian unterscheidet leere Indexzähler von einem nicht erreichbaren Index. Bei Exportfehlern zeigt die Diagnose eine Fehlerklasse und gegebenenfalls den Exit-Code.
+
 ## 0.5.1
 
 - Neuer Integrationskatalog mit Statusübersicht, gemeinsamer Detailansicht und eigener Navigation für Smartphones.
