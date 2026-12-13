@@ -1,14 +1,34 @@
 name: CI
 on:
   push:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  quick-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate add-on metadata and API contract
+        run: |
+          python -m pip install pyyaml jsonschema openapi-spec-validator
+          python tests/validate.py
+
   linux-amd64:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -142,8 +162,11 @@ jobs:
 
 
   dev-image:
-    if: github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/next-v')
-    needs: linux-amd64
+    if: >-
+      always() && needs.quick-check.result == 'success' &&
+      (github.ref == 'refs/heads/dev' ||
+      (startsWith(github.ref, 'refs/tags/next-v') && needs.linux-amd64.result == 'success'))
+    needs: [quick-check, linux-amd64]
     runs-on: ubuntu-latest
     permissions:
       contents: write
