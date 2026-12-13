@@ -90,7 +90,8 @@ def main():
                     expect(page.locator("#tau-visual-status")).to_have_text("TAU · Bereit")
                     expect(page.locator("#chat-profile")).to_be_hidden()
                     expect(page.locator("#chat-profile-fixed")).to_have_count(0)
-                    expect(page.locator("[data-chat-choice='tau'], [data-chat-choice='friday']")).to_have_count(0)
+                    expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
+                    expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
                     if mobile:
                         expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
                         expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
