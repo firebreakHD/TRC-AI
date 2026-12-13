@@ -1,5 +1,9 @@
 # JARVIS und FRIDAY
 
+## DEV-Profil
+
+Im DEV-Kanal ist ausschließlich TAU aktiv. Es gibt keine Profilauswahl für JARVIS oder FRIDAY; neue Chats und persönliche Erinnerungen verwenden TAU. JARVIS-/FRIDAY-Chats aus früheren DEV-Versionen bleiben als Verlauf lesbar, sind aber schreibgeschützt. Diese Kanalregel ändert die Profile der Stable-Installation nicht.
+
 | Assistent | Voreinstellung |
 | --- | --- |
 | JARVIS | Deutsch, sachlich und präzise |

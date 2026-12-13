@@ -150,6 +150,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #chat-input:focus { outline: none; }
 .composer-actions { display: flex; align-items: center; gap: .38rem; }
 .composer-select { min-width: 0; min-height: 2.5rem; max-width: 16rem; padding: .24rem .32rem; background: var(--canvas); color: var(--text); font-size: .86rem; }
+.composer-profile { padding: .55rem .65rem; color: var(--muted); font-size: .86rem; font-weight: 650; }
 #chat-profile { width: min(9.5rem,25%); }
 #chat-mode { width: min(12rem,48%); }
 #chat-send, #chat-stop { margin-left: auto; border-radius: 50%; color: var(--on-button); background: var(--button); }
@@ -589,6 +590,7 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
   #chat-files:empty { display: none; }
   body.chat-active .composer-actions { display: contents; }
   body.chat-active .composer-select { display: none; }
+  body.chat-active .composer-profile { display: none; }
   #composer #chat-input {
     grid-column: 2; grid-row: span 1; align-self: center; padding: .56rem .2rem; min-height: 2.7rem;
     height: auto; field-sizing: content; min-width: 0; background: transparent; border: 0;
@@ -607,5 +609,8 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
     font-size: .73rem; font-weight: 600; line-height: 1.1; text-align: center;
   }
   .mobile-chat-choices button[aria-pressed="true"] { color: var(--accent); background: var(--tint); }
+  .mobile-chat-choices button[hidden] { display: none; }
   .mobile-chat-choices .icon { width: 1.15rem; height: 1.15rem; }
+  .mobile-chat-choices .mobile-profile-label { display: grid; place-items: center; min-height: 2.9rem; color: var(--text); font-size: .73rem; font-weight: 700; }
+  .mobile-chat-choices .mobile-profile-label[hidden] { display: none; }
 }

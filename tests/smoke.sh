@@ -40,7 +40,7 @@ printf '{"admin_token":"%s","workflow_token":"%s","chat_token":"%s","rag_chat_mo
     docker run --rm -i -v "$data:/data" --entrypoint sh "$backup_tool" -c 'umask 077; cat > /data/options.json'
 
 start() {
-    docker run -d --name "$instance" --add-host host.docker.internal:host-gateway -v "$fixture/shared:/share:ro" -p 127.0.0.1::8099 -v "$1:/data" "$image" >/dev/null
+    docker run -d --name "$instance" --env TRC_RELEASE_CHANNEL=stable --add-host host.docker.internal:host-gateway -v "$fixture/shared:/share:ro" -p 127.0.0.1::8099 -v "$1:/data" "$image" >/dev/null
     docker cp tests/rag_model_fixture.py "$instance:/tmp/trc_model_fixture.py"
     docker exec -d "$instance" python /tmp/trc_model_fixture.py
     export TRC_TEST_URL="http://$(docker port "$instance" 8099/tcp)"
@@ -112,7 +112,7 @@ if [[ -n "${TRC_TEST_UPGRADE_SEEDED:-}" ]]; then
 fi
 docker exec -i "$instance" python - fresh < tests/vector_store.py
 python3 tests/smoke.py fresh
-test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 6
+test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 7
 test "$(check_database 'SELECT count(*) FROM workflow_records')" = 3
 docker exec -i "$instance" python - /tmp/trc-fake-documents < tests/rag_fixtures.py
 docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"

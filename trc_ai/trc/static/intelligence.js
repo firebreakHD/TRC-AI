@@ -225,7 +225,7 @@
   }
 
   async function create(documentPath = '') {
-    const row = await api(base, jsonBody("POST", {profile: byId("chat-profile").value || "jarvis",
+    const row = await api(base, jsonBody("POST", {profile: byId("chat-profile").value || Object.keys(identity.profiles)[0],
       mode: documentPath ? "knowledge" : byId("chat-mode").value || "auto", document: documentPath}));
     selected = row.id;
     location.hash = "#chat";
@@ -246,7 +246,7 @@
   byId("new-chat").addEventListener("click", () => {
     if (sending || savingSelection) return;
     resetChat();
-    selections(identity.profiles, {profile:"jarvis", mode:"auto"});
+    selections(identity.profiles, {profile:Object.keys(identity.profiles)[0], mode:"auto"});
     refreshHistory();
     if (location.hash !== "#chat") location.hash = "#chat";
     if (mobile.matches && sidebarOpen) setSidebar(false);
@@ -279,7 +279,8 @@
       const selection = choice.dataset.chatChoice;
       const assistant = byId("chat-profile");
       const mode = byId("chat-mode");
-      assistant.value = ["friday", "tau"].includes(selection) ? selection : selection === "all" ? "jarvis" : assistant.value;
+      assistant.value = Object.hasOwn(identity.profiles, selection) ? selection
+        : selection === "all" ? (identity.profiles.jarvis ? "jarvis" : Object.keys(identity.profiles)[0]) : assistant.value;
       mode.value = selection === "internal" ? "knowledge" : "auto";
       void saveSelection({profile:assistant.value, mode:mode.value});
     });
@@ -289,13 +290,27 @@
   function selections(profiles, row) {
     const profile = byId("chat-profile");
     const mode = byId("chat-mode");
-    const chosen = row?.profile || profile.value || "jarvis";
+    const ids = Object.keys(profiles);
+    const chosen = (row?.profile && profiles[row.profile] ? row.profile : null)
+      || (profile.value && profiles[profile.value] ? profile.value : null) || ids[0];
     const signature = JSON.stringify(profiles);
     if (signature !== profileSignature) {
       profile.replaceChildren(...Object.entries(profiles).map(([key,value]) => choice(value.name,key)));
       profileSignature = signature;
     }
     profile.value = chosen;
+    const fixed = byId("chat-profile-fixed");
+    fixed.textContent = profiles[chosen]?.name || "";
+    fixed.hidden = ids.length !== 1;
+    profile.hidden = ids.length === 1;
+    const mobileLabel = byId("mobile-profile-label");
+    mobileLabel.textContent = ids.length === 1 ? profiles[chosen]?.name || "" : "";
+    mobileLabel.hidden = ids.length !== 1;
+    for (const button of mobileChoices) {
+      const profileChoice = button.dataset.chatChoice;
+      button.hidden = ["jarvis", "friday", "tau"].includes(profileChoice)
+        && (ids.length === 1 || !profiles[profileChoice]);
+    }
     if (row) mode.value = row.mode === "knowledge" ? "knowledge" : "auto";
   }
 
@@ -488,8 +503,11 @@
     const status = byId("memory-status");
     const scope = byId("memory-scope").value;
     const session = identity;
+    for (const option of byId("memory-scope").options) {
+      if (["jarvis", "friday", "tau"].includes(option.value)) option.hidden = !session?.profiles?.[option.value];
+    }
     try {
-      const {memories} = await api("intelligence/memory?profile=" + (scope === "friday" ? "friday" : "jarvis"));
+      const {memories} = await api("intelligence/memory?profile=" + (session?.profiles?.[scope] ? scope : Object.keys(session?.profiles || {})[0]));
       if (identity !== session || byId("memory-scope").value !== scope) return;
       list.replaceChildren(...memories.filter(item => item.scope === scope).map(item => {
         const row = document.createElement("li");
@@ -535,10 +553,12 @@
     byId("chat-empty").hidden = messages.length > 0;
     byId("chat-stop").hidden = !live;
     byId("chat-older").hidden = !(detail?.more || older.length);
-    const blocked = live || sending || acting || savingSelection || !!detail?.chat.archived || !identity?.chat_available;
+    const legacyProfile = !!detail?.chat && !identity?.profiles?.[detail.chat.profile];
+    const blocked = live || sending || acting || savingSelection || !!detail?.chat.archived || !identity?.chat_available || legacyProfile;
     byId("chat-send").disabled = blocked;
     byId("chat-mode").disabled = blocked;
     byId("chat-profile").disabled = blocked;
+    notice.textContent = legacyProfile ? "Dieser historische Chat gehört zu einem in DEV deaktivierten Profil und ist schreibgeschützt. Starte einen neuen TAU-Chat; der Verlauf bleibt erhalten." : "";
     const chatChoice = byId("chat-mode").value === "knowledge" ? "internal"
       : byId("chat-profile").value === "friday" ? "friday" : "all";
     for (const choice of mobileChoices) {
@@ -859,8 +879,9 @@
         : "Die native Geräteanbindung ist nicht erreichbar. Prüfe die Custom Integration, URL und das HA-Token.";
       byId("routing-webhook").value=data.policy.automation_path;
       byId("routing-profile").replaceChildren(...Object.entries(data.policy.profiles).map(([id,p])=>choice(p.name,id)));
-      loadProfile("jarvis");
-      byId("routing-profile").dataset.active="jarvis";
+      const activeProfile = Object.keys(data.policy.profiles)[0];
+      loadProfile(activeProfile);
+      byId("routing-profile").dataset.active=activeProfile;
       byId("route-availability").textContent=Object.entries(data.modes).map(([id,on])=>modes[id]+(on?" ✓":" · aus")).join(" · ");
       byId("routing-recent").replaceChildren(...data.recent.map(row=>{
         const li=document.createElement("li");
@@ -912,7 +933,7 @@
       identity=value;
       restoreSidebar();
       fitViewport();
-      selections(value.profiles, {profile:"jarvis",mode:"auto"});
+      selections(value.profiles, {profile:Object.keys(value.profiles)[0],mode:"auto"});
       refreshHistory();
       render();
     },

@@ -112,9 +112,10 @@
               <label>Name <input id="memory-name" maxlength="80" required></label>
               <label>Erinnerung <input id="memory-value" maxlength="500" required></label>
               <label>Gilt für <select id="memory-scope">
-                <option value="shared">JARVIS und FRIDAY</option>
+                <option value="shared">Gemeinsam</option>
                 <option value="jarvis">JARVIS</option>
                 <option value="friday">FRIDAY</option>
+                <option value="tau">TAU</option>
               </select></label>
               <button type="submit">Speichern</button>
             </form>
@@ -129,6 +130,7 @@
               <input type="file" id="chat-picker" hidden multiple accept=".pdf,.md,.txt,.docx,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.tif,.tiff">
               <label class="visually-hidden" for="chat-profile">Assistent</label>
               <select id="chat-profile" class="composer-select"></select>
+              <span id="chat-profile-fixed" class="composer-profile" hidden></span>
               <label class="visually-hidden" for="chat-mode">Wissensmodus</label>
               <select id="chat-mode" class="composer-select">
                 <option value="auto">Alle</option>
@@ -139,7 +141,8 @@
             </div>
           </form>
           <p id="chat-notice" role="status"></p>
-          <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Mobile Assistentenauswahl">
+          <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Wissensmodus und Assistent">
+            <span id="mobile-profile-label" class="mobile-profile-label" hidden></span>
             <button type="button" data-chat-choice="tau" aria-pressed="false">
               <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>TAU</span>
             </button>

@@ -31,13 +31,19 @@ from .components import COMPONENTS, History, Market, Period
 
 Mode = Literal["auto","general","knowledge","documents","market","home"]
 def active_profile(value):
-    if value == "general":
-        raise PydanticCustomError("retired_profile", "Wähle JARVIS oder FRIDAY.")
+    if value not in routing.profile_ids():
+        raise PydanticCustomError("inactive_profile", "Dieses Profil ist in diesem TRC-AI-Kanal nicht aktiv.")
     return value
 
 
-ProfileId = Annotated[Literal["jarvis", "friday", "tau"], BeforeValidator(active_profile)]
-MemoryScope = Literal["shared", "jarvis", "friday", "tau"]
+ProfileId = Annotated[str, BeforeValidator(active_profile)]
+def active_memory_scope(value):
+    if value != "shared" and value not in routing.profile_ids():
+        raise PydanticCustomError("inactive_memory_scope", "Dieser Erinnerungsbereich ist in diesem TRC-AI-Kanal nicht aktiv.")
+    return value
+
+
+MemoryScope = Annotated[str, BeforeValidator(active_memory_scope)]
 MemoryName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^\S(?:.*\S)?$")]
 ENGINE_ERRORS = {
     "model_unconfigured": "Ollama ist für die Intelligence Engine nicht konfiguriert.",
@@ -55,7 +61,7 @@ class Command(BaseModel):
 
 
 class Chat(Command):
-    profile: ProfileId = "jarvis"
+    profile: ProfileId | None = None
     mode: Mode = "auto"
     document: str = Field(default="",max_length=1500)
 
@@ -284,7 +290,8 @@ def install(app, authorize, read_model, require_database, ApiError):
         payload=await read_model(request,RouteTest)
         value = config()
         if value.engine_enabled and payload.mode in {"auto", "knowledge"}:
-            request_info = EngineRequest(store.ACTOR.get(), "jarvis", payload.mode, "Europe/Vienna",
+            profile_id = routing.profile_ids()[0]
+            request_info = EngineRequest(store.ACTOR.get(), profile_id, payload.mode, "Europe/Vienna",
                                          ({"role": "user", "body": payload.text},), True)
             engine = app.state.intelligence
             if engine.fast(request_info, value, False):
@@ -292,7 +299,7 @@ def install(app, authorize, read_model, require_database, ApiError):
             if payload.mode == "knowledge" or routing.requested_knowledge(payload.text):
                 return {"route": "intelligent", "routes": ["knowledge"]}
             registry = build_registry(request_info, app.state.knowledge_config)
-            catalog = registry.catalog(permissions(value.profiles["jarvis"], request_info), payload.mode)
+            catalog = registry.catalog(permissions(value.profiles[profile_id], request_info), payload.mode)
             try:
                 async with asyncio.timeout(value.chat_timeout):
                     decision = await engine.decide(request_info, value, catalog, [], 6, True)
@@ -319,7 +326,7 @@ def install(app, authorize, read_model, require_database, ApiError):
             target = relative(command.document) if command.document else ""
         except Rejected:
             raise ApiError(422,"chat_document","Der Dokumentpfad ist ungültig.") from None
-        return restricted(store.new_chat,command.profile,command.mode,target)
+        return restricted(store.new_chat,command.profile or routing.profile_ids()[0],command.mode,target)
 
     @app.get("/api/v1/intelligence/chats/{chat_id}")
     async def show(request: Request,chat_id: UUID, offset: Annotated[int,Query(ge=0,le=2000)]=0):
@@ -602,6 +609,9 @@ def install(app, authorize, read_model, require_database, ApiError):
     async def send(request: Request,chat_id: UUID):
         await operator(request)
         command=await read_model(request,Message)
+        existing = restricted(store.show,chat_id.hex,0)["chat"]
+        if existing["profile"] not in routing.profile_ids():
+            raise ApiError(409,"inactive_chat_profile","Dieser historische Chat ist in DEV schreibgeschützt. Der Verlauf bleibt erhalten; starte einen neuen TAU-Chat.")
         text=command.text.strip()
         files=[value.hex for value in command.attachments]
         if len(set(files))!=len(files) or not text and not files:

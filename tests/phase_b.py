@@ -170,7 +170,7 @@ def check_browser():
         page.get_by_label("Zugriffstoken").fill(ADMIN)
         page.get_by_role("button", name="Anmelden").click()
         expect(page.get_by_text("Wobei kann ich helfen?")).to_be_visible()
-        assert page.locator("#chat-profile option").all_text_contents() == ["JARVIS", "FRIDAY", "TAU"]
+        assert page.locator("#chat-profile option").all_text_contents() == ["JARVIS", "FRIDAY"]
         page.get_by_text("Persönliche Erinnerungen", exact=True).click()
         page.locator("#memory-scope").select_option("friday")
         page.locator("#memory-name").fill("Getränk")
@@ -232,13 +232,13 @@ def main():
                               "rag_chat_model": "fixture"})
         docker("run", "--rm", "-i", "-v", INSTANCE + ":/data", "--entrypoint", "sh", "busybox:1.37",
                "-c", "umask 077; cat > /data/options.json", input=options)
-        docker("run", "-d", "--name", INSTANCE, "-v", INSTANCE + ":/data", "-p", "127.0.0.1::8099", IMAGE)
+        docker("run", "-d", "--name", INSTANCE, "-e", "TRC_RELEASE_CHANNEL=stable", "-v", INSTANCE + ":/data", "-p", "127.0.0.1::8099", IMAGE)
         model()
         eventually(lambda: call("GET", "healthz"), bool, 35)
         profiles = call("GET", "api/v1/intelligence/session")["profiles"]
-        assert set(profiles) == {"jarvis", "friday", "tau"}
+        assert set(profiles) == {"jarvis", "friday"}
         retired = call("POST", "api/v1/intelligence/chats", {"profile": "general"}, status=422)
-        assert retired["error"]["code"] == "retired_profile", retired
+        assert retired["error"]["code"] == "inactive_profile", retired
         session = chat()
         fast = ask(session, "Wie spät ist es?")
         assert fast["route"] == "fast" and "tool_selection" not in fast["timings"], fast

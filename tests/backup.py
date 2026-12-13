@@ -268,7 +268,7 @@ def main():
                "-c", "umask 077; cat > /data/options.json", input=json.dumps({
                    "admin_token": ADMIN, "workflow_token": WORKFLOW, "rag_chat_model": "local-model",
                }))
-        docker("run", "-d", "--name", NAME, "-v", NAME + ":/data", "-p", "127.0.0.1::8099", *[arg for key in ("TRC_RELEASE_CHANNEL","TRC_RELEASE_VERSION") if os.environ.get(key) for arg in ("-e", key)], IMAGE)
+        docker("run", "-d", "--name", NAME, "-e", "TRC_RELEASE_CHANNEL=stable", "-v", NAME + ":/data", "-p", "127.0.0.1::8099", *[arg for key in ("TRC_RELEASE_VERSION",) if os.environ.get(key) for arg in ("-e", key)], IMAGE)
         URL = "http://" + docker("port", NAME, "8099/tcp") + "/"
         wait(lambda: request("GET", "healthz"))
         request("GET", BASE, status=401, token=WORKFLOW)

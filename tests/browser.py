@@ -66,10 +66,10 @@ with sync_playwright() as playwright:
         expect(page.locator("#sidebar a[href='#wissen']")).to_have_count(0)
         if mobile:
             expect(page.get_by_role("button", name="Allgemeines Wissen")).to_have_attribute("aria-pressed","true")
-            choices = page.locator("#mobile-chat-choices button")
-            expect(choices).to_have_text(["TAU","FRIDAY","Allgemeines Wissen","Internes Wissen"])
+            choices = page.locator("#mobile-chat-choices button:not([hidden])")
+            expect(choices).to_have_text(["FRIDAY","Allgemeines Wissen","Internes Wissen"])
         else:
-            page.get_by_label("Assistent",exact=True).select_option("jarvis")
+            expect(page.locator("#chat-profile")).to_have_value("jarvis")
         transfer = page.evaluate_handle(r"""() => {
             const t = new DataTransfer();
             t.items.add(new File(["# Probe\n\nBROWSERKOMET ist der Testbeleg."], "browser.md"));

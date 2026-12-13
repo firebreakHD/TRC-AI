@@ -1,6 +1,7 @@
 """Bounded routing. Only operator-defined tools can generate side effects."""
 import asyncio
 import json
+import os
 import re
 import socket
 import ssl
@@ -29,6 +30,8 @@ PROMPTS = {
     "friday": "Du bist FRIDAY. Antworte professionell, freundlich und gut organisiert.",
     "tau": "Du bist TAU, ein konfigurierbares Assistenzprofil. Antworte ruhig, aufmerksam und präzise. Emotionale Zustände sind simulierte Darstellungszustände.",
 }
+def profile_ids():
+    return ("tau",) if os.environ.get("TRC_RELEASE_CHANNEL", "stable") == "dev" else ("jarvis", "friday")
 ENTITY = r"(?:light|switch|sensor|binary_sensor|person|device_tracker|climate|cover|lock|alarm_control_panel)\.[a-z0-9_]+"
 READ_ROUTES = {"market", "news", "research", "reports", "home", "system", "calendar", "tasks"}
 HA_REQUEST = r"\b(ha[xs]?os|home assistant|haustür|zimmerlicht|zu hause|anwesend\w*|temperatur\w*|luftfeuchtigkeit|energieverbrauch|stromverbrauch|batterie\w*|akkustand)\b"
@@ -108,27 +111,27 @@ class Policy(BaseModel):
 
 def policy():
     config = store.load_config("policy")
+    active = profile_ids()
     if config is not None:
         value = Policy.model_validate(config)
-        if "tau" not in value.profiles:
-            value.profiles["tau"] = Profile(name="TAU", instruction=PROMPTS["tau"],
-                tools=[tool for tool in TOOLS if tool not in {"calendar", "tasks"}],
-                description="Ruhig und aufmerksam")
+        value.profiles = {ident: value.profiles.get(ident, default_profile(ident)) for ident in active}
         return value
-    profiles = {
-        ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"calendar","tasks"}],
-                       description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert",
-                                    "tau":"Ruhig und aufmerksam"}[ident],
-                       voice={"jarvis":"männlich", "friday":"weiblich", "tau":""}[ident])
-        for ident,label in LABELS.items()
-    }
+    profiles = {ident: default_profile(ident) for ident in active}
     return Policy(profiles=profiles)
+
+
+def default_profile(ident):
+    return Profile(name=LABELS[ident], instruction=PROMPTS[ident],
+                   tools=[tool for tool in TOOLS if tool not in {"calendar", "tasks"}],
+                   description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert",
+                                "tau":"Ruhig und aufmerksam"}[ident],
+                   voice={"jarvis":"männlich", "friday":"weiblich", "tau":""}[ident])
 
 
 def check_policy(value):
     if value.chat_timeout < value.generation_timeout:
         return False
-    if not {"jarvis", "friday"}.issubset(value.profiles) or not set(value.profiles).issubset(LABELS):
+    if set(value.profiles) != set(profile_ids()):
         return False
     if not all(set(profile.tools) <= set(TOOLS) and profile.preferred in MODES for profile in value.profiles.values()):
         return False

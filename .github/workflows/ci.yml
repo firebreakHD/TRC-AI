@@ -59,6 +59,10 @@ jobs:
         env:
           TRC_PHASE_B_BROWSER: "1"
         run: python tests/phase_b.py
+      - name: Verify the TAU-only DEV profile contract on desktop and mobile
+        env:
+          TRC_DEV_TAU_BROWSER: "1"
+        run: python tests/dev_tau.py
       - name: Test portable backup, restore and recovery
         env:
           TRC_BACKUP_BROWSER: "1"

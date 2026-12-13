@@ -1,5 +1,12 @@
 # Entwicklungsstand und aktualisierter Plan
 
+## DEV 0.5.4 – TAU als einziges DEV-Profil (13. Dezember 2026)
+
+Der aktuell geprüfte `dev`-Branch ist `46927aa` (Release `next-v0.5.3`). In DEV wird künftig nur `tau` als Profil angeboten und von der API akzeptiert. Neue Chats starten mit TAU; JARVIS-/FRIDAY-Verläufe bleiben gespeichert und lesbar, sind in DEV schreibgeschützt. Stable-Profile bleiben von dieser DEV-Regel getrennt. Die Migration 007 erweitert nur die zulässigen Job-IDs und ändert keine Chat- oder Memory-Datensätze.
+
+Lokale statische Prüfungen für den Arbeitsstand bestanden: `tests/validate.py`, `tests/network.py`, JavaScript-Syntax, Python-Kompilierung, Shell-Syntax und `git diff --check`. Der lokale Add-on-Neubau konnte wegen erschöpften Docker-Speichers in der Arbeitsumgebung nicht abgeschlossen werden; deshalb wurde kein lokaler Laufzeit-Smoke behauptet. Als Nächstes folgen DEV-API-/Browserprüfung sowie CI auf dem sauberen GitHub-Runner. Erst nach bestandener CI wird `next-v0.5.4` mit zugehörigem Image veröffentlicht. Vor-Ort-HAOS-Update und Fujitsu-Abnahme bleiben beim Benutzer.
+
+
 ## TAU-Auftrag – Bestandsaufnahme (13. Dezember 2026)
 
 Der neueste Checkout von `dev` ist `a414437` (nach `next-v0.5.1`); Stable-Tags reichen bis `v0.7.0`. Die im älteren Status beschriebene 0.5.2-Fassung ist Kandidat, kein getaggtes Release. Die vollständige Zielarchitektur, Wiederverwendungsmatrix, Konflikte, Reihenfolge und Abnahmegrenzen stehen in [TAU_ARCHITECTURE.md](docs/TAU_ARCHITECTURE.md). Der Auftrag ist mehrphasig; Motivation/Reward-Wissen, sichere Löschung, Resource Manager, Dream Mode, Self-Development, TAU Remote und Visual/Display sind im aktuellen Stand nicht implementiert und dürfen nicht als fertig gelten.

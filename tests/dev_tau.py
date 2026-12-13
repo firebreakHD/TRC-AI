@@ -1,0 +1,109 @@
+"""DEV-release profile contract: TAU is the only selectable assistant."""
+import json
+import os
+import subprocess
+from time import monotonic, sleep
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+from uuid import uuid4
+
+ADMIN = "tau_dev_test_0000000000000000000000"
+INSTANCE = "trc-tau-contract-" + uuid4().hex[:12]
+IMAGE = os.environ.get("TRC_PHASE_B_IMAGE", "trc-ai:0.7.0")
+
+
+def docker(*args, input=None, check=True):
+    return subprocess.run(("docker", *args), input=input, text=True, capture_output=True,
+                          check=check).stdout.strip()
+
+
+def call(method, route, data=None, status=200):
+    headers = {"Authorization": f"Bearer {ADMIN}"}
+    body = None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+        body = json.dumps(data).encode()
+    request = Request(f"http://{docker('port', INSTANCE, '8099/tcp')}/{route}", body,
+                      headers=headers, method=method)
+    try:
+        response = urlopen(request, timeout=5)
+    except HTTPError as exc:
+        response = exc
+    with response:
+        result = json.load(response)
+        assert response.status == status, (route, response.status, result)
+        return result
+
+
+def main():
+    docker("volume", "create", INSTANCE)
+    try:
+        options = json.dumps({"admin_token": ADMIN, "chat_token": "tau_chat_test_000000000000000000000",
+                              "workflow_token": "tau_workflow_test_000000000000000000"})
+        docker("run", "--rm", "-i", "-v", INSTANCE + ":/data", "--entrypoint", "sh", "busybox:1.37",
+               "-c", "umask 077; cat > /data/options.json", input=options)
+        docker("run", "-d", "--name", INSTANCE, "-e", "TRC_RELEASE_CHANNEL=dev", "-v", INSTANCE + ":/data",
+               "-p", "127.0.0.1::8099", IMAGE)
+        deadline = monotonic() + 40
+        while monotonic() < deadline:
+            try:
+                if call("GET", "healthz"):
+                    break
+            except (URLError, ConnectionError):
+                sleep(.25)
+        else:
+            raise AssertionError("DEV add-on did not become ready")
+
+        profiles = call("GET", "api/v1/intelligence/session")["profiles"]
+        assert set(profiles) == {"tau"}, profiles
+        assert profiles["tau"]["name"] == "TAU"
+        for inactive in ("jarvis", "friday"):
+            result = call("POST", "api/v1/intelligence/chats", {"profile": inactive}, status=422)
+            assert result["error"]["code"] == "inactive_profile", result
+        created = call("POST", "api/v1/intelligence/chats", {})
+        assert created["profile"] == "tau", created
+        explicit = call("POST", "api/v1/intelligence/chats", {"profile": "tau"})
+        assert explicit["profile"] == "tau", explicit
+        assert set(call("GET", "api/v1/admin/intelligence")["policy"]["profiles"]) == {"tau"}
+        memory = "api/v1/intelligence/memory"
+        call("PUT", memory, {"name": "TAU-Test", "value": "bleibt gespeichert", "scope": "tau"})
+        rejected_memory = call("PUT", memory, {"name": "Altprofil-Test", "value": "nicht schreiben",
+                                                "scope": "friday"}, status=422)
+        assert rejected_memory["error"]["code"] == "inactive_memory_scope", rejected_memory
+        print("DEV API: einziges Profil TAU, keine JARVIS/FRIDAY-Erstellung, neuer Chat standardmäßig TAU.")
+
+        if os.environ.get("TRC_DEV_TAU_BROWSER") == "1":
+            from playwright.sync_api import expect, sync_playwright
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=os.environ.get("TRC_TEST_CHROMIUM"))
+                for viewport, mobile in (({"width": 1440, "height": 900}, False),
+                                         ({"width": 390, "height": 844}, True)):
+                    page = browser.new_page(viewport=viewport, is_mobile=mobile, has_touch=mobile)
+                    errors = []
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.goto(f"http://{docker('port', INSTANCE, '8099/tcp')}")
+                    page.get_by_label("Zugriffstoken").fill(ADMIN)
+                    page.get_by_role("button", name="Anmelden").click()
+                    expect(page.get_by_text("Wobei kann ich helfen?", exact=True)).to_be_visible()
+                    expect(page.locator("#chat-profile")).to_be_hidden()
+                    expect(page.locator("#chat-profile-fixed")).to_have_text("TAU")
+                    expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
+                    expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
+                    expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
+                    expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
+                    if mobile:
+                        expect(page.locator("#mobile-profile-label")).to_have_text("TAU")
+                    assert not errors, errors
+                    page.close()
+                browser.close()
+            print("DEV UI: TAU fest angezeigt, kein Profilwechsel auf Desktop und Mobilgerät.")
+    except BaseException:
+        print(docker("logs", "--tail", "45", INSTANCE, check=False))
+        raise
+    finally:
+        docker("rm", "-f", INSTANCE, check=False)
+        docker("volume", "rm", INSTANCE, check=False)
+
+
+if __name__ == "__main__":
+    main()

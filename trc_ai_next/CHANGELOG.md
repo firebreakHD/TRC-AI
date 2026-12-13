@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.4
+
+- DEV verwendet ausschließlich TAU als festes Assistenzprofil; JARVIS und FRIDAY sind dort nicht auswählbar und werden von neuen API-Aufrufen abgelehnt.
+- JARVIS- und FRIDAY-Verläufe bleiben erhalten und lesbar. Historische Chats dieser Profile sind in DEV schreibgeschützt.
+- Profilverwaltung, Erinnerungsbereiche, Routing-Test und neue Chats richten sich nach den tatsächlich aktiven Profilen.
+
 ## 0.5.3
 
 - TAU ist als optionales drittes Profil verfügbar. Bestehende JARVIS- und FRIDAY-Profile bleiben erhalten.
