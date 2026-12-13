@@ -120,6 +120,13 @@ def main():
                     expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
                     expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
                     if mobile:
+                        expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
+                        expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
+                        expect(page.locator("#mobile-profile-label")).to_have_count(0)
+                    else:
+                        expect(page.locator("#chat-mode")).to_be_visible()
+                        expect(page.locator("#chat-mode option")).to_have_text(["Alle", "Nur internes Wissen"])
+                    if mobile:
                         page.locator("#sidebar-toggle").click()
                     page.locator("#administration > summary").click()
                     page.get_by_role("link", name="TAU Steuerung").click()
@@ -134,13 +141,6 @@ def main():
                     page.get_by_role("button", name="Eintrag speichern").click()
                     expect(page.get_by_text("Belohnungswissen gespeichert", exact=False)).to_be_visible()
                     expect(page.locator("#tau-knowledge-list").get_by_text("Browser-Steuerungstest", exact=False)).to_be_visible()
-                    if mobile:
-                        expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
-                        expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
-                        expect(page.locator("#mobile-profile-label")).to_have_count(0)
-                    else:
-                        expect(page.locator("#chat-mode")).to_be_visible()
-                        expect(page.locator("#chat-mode option")).to_have_text(["Alle", "Nur internes Wissen"])
                     assert not errors, errors
                     page.close()
                 browser.close()
