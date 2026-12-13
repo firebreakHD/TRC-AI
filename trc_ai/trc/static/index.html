@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 7018)
+Total output lines: 423
+
 <!doctype html>
 <html lang="de">
 <head>
@@ -141,130 +144,8 @@
             </div>
           </form>
           <p id="chat-notice" role="status"></p>
-          <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Wissensmodus und Assistent">
-            <span id="mobile-profile-label" class="mobile-profile-label" hidden></span>
-            <button type="button" data-chat-choice="tau" aria-pressed="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>TAU</span>
-            </button>
-            <button type="button" data-chat-choice="friday" aria-pressed="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>FRIDAY</span>
-            </button>
-            <button type="button" data-chat-choice="all" aria-pressed="true">
-              <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>Allgemeines Wissen</span>
-            </button>
-            <button type="button" data-chat-choice="internal" aria-pressed="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg><span>Internes Wissen</span>
-            </button>
-          </div>
-        </div>
-        <div id="chat-drop" hidden>Dateien hier ablegen</div>
-      </section>
-      <section id="briefing" aria-labelledby="briefing-title" hidden>
-        <div class="briefing-top">
-          <h1 id="briefing-title">Daily Briefing</h1>
-          <button type="button" class="briefing-secondary" id="briefing-refresh">Aktualisieren</button>
-        </div>
-        <nav class="briefing-tabs" aria-label="Daily Briefing">
-          <button type="button" data-briefing-tab="today" aria-pressed="true">Heute</button>
-          <button type="button" data-briefing-tab="inbox" aria-pressed="false">Inbox</button>
-          <button type="button" data-briefing-tab="waiting" aria-pressed="false">Wartet auf dich</button>
-          <button type="button" data-briefing-tab="plan" aria-pressed="false">Planung</button>
-          <button type="button" data-briefing-tab="overview" aria-pressed="false">Übersicht</button>
-        </nav>
-        <p id="briefing-status" role="status"></p>
-        <div id="briefing-view"></div>
-      </section>
-      <section id="backup" aria-labelledby="backup-title" hidden>
-        <h1 id="backup-title">Backup &amp; Wiederherstellung</h1>
-        <p id="backup-notice" role="status"></p>
-        <div id="backup-view"></div>
-      </section>
-      <section id="routing" data-admin aria-labelledby="routing-title">
-        <h1 id="routing-title">Routing und Assistenten</h1>
-        <p id="route-availability"></p>
-        <form id="routing-form">
-          <fieldset>
-            <legend>Kontext und Zeitbudgets</legend>
-            <div class="network-fields">
-              <label>Kontext-Nachrichtenpaare <input id="routing-turns" type="number" min="1" max="20" required></label>
-              <label>Kurzbudget für Sprache und Aktionen (Sekunden) <input id="routing-timeout" type="number" min="3" max="45" required></label>
-              <label>Ollama · Zeit pro Generierung (Sekunden) <input id="routing-generation-timeout" type="number" min="5" max="300" required></label>
-              <label>Webchat · Gesamtbudget (Sekunden) <input id="routing-chat-timeout" type="number" min="10" max="600" required></label>
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Antwort und Sprache</legend>
-            <label><input id="routing-engine_enabled" type="checkbox"> Dynamische Intelligence Engine für Chat ohne Anhänge verwenden</label>
-            <label><input id="routing-streaming" type="checkbox"> Antwortteile während der Generierung anzeigen und an Assist weitergeben</label>
-            <label><input id="routing-speech_optimization" type="checkbox"> Ollama für kurze, natürliche deutsche Sprachantworten anweisen</label>
-            <label><input id="routing-fast_path" type="checkbox"> Eindeutige Zeit-, Datums-, Rechen- und Geräteanfragen direkt beantworten</label>
-            <label>Sprachantwort, maximal so viele Zeichen <input id="routing-speech-length" type="number" min="100" max="1600" required></label>
-            <label>Ollama-Modell nach der Antwort so viele Sekunden im RAM halten, 0 entlädt sofort <input id="routing-keep-alive" type="number" min="0" max="300" required></label>
-            <label><input id="routing-diagnostics" type="checkbox"> Antwortzeiten für neue Chat- und Assist-Anfragen erfassen</label>
-          </fieldset>
-          <fieldset>
-            <legend>Home Assistant</legend>
-            <p id="routing-home-status" role="status"></p>
-            <p>Geräte, Räume und Assist-Freigaben werden in Home Assistant verwaltet. Geschützte Aktionen benötigen zusätzlich eine Bestätigung.</p>
-            <label>Geschützte Ziele zusätzlich freigeben, eine Entität je Zeile
-              <textarea id="routing-protected-home" rows="3" placeholder="scene.filmabend"></textarea>
-            </label>
-            <details>
-              <summary>Frühere TRC-Einstellungen</summary>
-              <label>Bisherige Anzeigenamen, je Zeile Alias = Entität<textarea id="routing-entities" rows="4"></textarea></label>
-              <label>Bisherige Lichtfreigaben, zur Referenz<textarea id="routing-actions" rows="3" readonly></textarea></label>
-            </details>
-          </fieldset>
-          <label>Freigegebener n8n-Bericht-Webhook <input id="routing-webhook" placeholder="/webhook/…"></label>
-          <h2>Assistentenprofile</h2>
-          <label>Profil <select id="routing-profile"></select></label>
-          <label>Name <input id="profile-name" maxlength="40" required></label>
-          <label>Beschreibung <input id="profile-description" maxlength="180"></label>
-          <label>Anweisung <textarea id="profile-instruction" rows="4" maxlength="2000" required></textarea></label>
-          <label>Modell <input id="profile-model" maxlength="120"></label>
-          <label>Sprache <input id="profile-language" maxlength="30" required></label>
-          <fieldset><legend>Werkzeugfreigaben</legend><div id="profile-tools"></div></fieldset>
-          <button type="submit">Speichern</button>
-          <p id="routing-message" role="status"></p>
-        </form>
-        <form id="route-test">
-          <label>Routing prüfen<input id="route-test-text" minlength="3" maxlength="1200" required></label>
-          <button>Testen</button>
-          <p id="route-test-result" role="status"></p>
-        </form>
-        <h2>Letzte Routingergebnisse</h2>
-        <p>Spracherkennung und tatsächlicher Wiedergabebeginn sind in TRC nicht verfügbar. CPU-Last und RAM stehen in der Systemübersicht.</p>
-        <ul id="routing-recent"></ul>
-      </section>
-      <section id="uebersicht" data-admin aria-labelledby="overview-title">
-        <header class="admin-page-heading">
-          <h1 id="overview-title">Systemübersicht</h1>
-          <span id="status" class="system-state" role="status"></span>
-        </header>
-        <dl class="system-metrics">
-          <div><dt>TRC-AI</dt><dd id="version"></dd></div>
-          <div><dt>PostgreSQL</dt><dd id="database"></dd></div>
-          <div><dt>Qdrant</dt><dd id="qdrant"></dd></div>
-          <div><dt>Sichtbare logische CPUs</dt><dd id="cpu"></dd></div>
-          <div><dt>Systemlast (1 Minute)</dt><dd id="load"></dd></div>
-          <div><dt>Verfügbarer Systemspeicher</dt><dd id="memory"></dd></div>
-          <div><dt>Freier Datenspeicher</dt><dd id="disk"></dd></div>
-        </dl>
-      </section>
-      <section id="system" data-admin aria-labelledby="system-title">
-        <h1 id="system-title">Systemeinstellungen</h1>
-        <form id="preferences">
-          <label id="refresh-label" for="refresh">Aktualisierungsintervall</label>
-          <input id="refresh" type="number" step="1" required aria-describedby="refresh-description">
-          <button>Speichern</button>
-          <p id="refresh-description" class="hint"></p>
-          <p id="preferences-message" role="status"></p>
-        </form>
-      </section>
-      <section id="dokumente" data-admin aria-labelledby="documents-title">
-        <h1 class="visually-hidden" id="documents-title">Dokumente</h1>
-        <form id="document-upload">
-          <label>Datei <input type="file" id="document-file" required accept=".md,.txt,.pdf,.docx,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.tif,.tiff"></label>
+          <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Mobile Chat-Steuerung">
+            <span id="mobile-profile-label…2018 tokens truncated…".md,.txt,.pdf,.docx,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.tif,.tiff"></label>
           <button>Hochladen und vormerken</button>
         </form>
         <label>Dokumentquelle<select id="document-source"><option value="">Alle Dokumente</option></select></label>
