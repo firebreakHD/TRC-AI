@@ -114,13 +114,15 @@ def main():
                     expect(page.locator("#app-bar")).to_be_visible()
                     expect(page.locator("#sidebar-toggle")).to_be_visible()
                     expect(page.locator("#chat")).to_be_visible()
-                    expect(page.locator("#tau-open")).to_have_count(0)
+                    if mobile:
+                        expect(page.locator("#tau-open")).to_be_hidden()
+                    else:
+                        expect(page.locator("#tau-open")).to_be_visible()
                     expect(page.locator("#mobile-page-nav")).to_have_count(0)
                     if mobile:
                         page.locator("#sidebar-toggle").click()
-                    tau_link = page.locator("#sidebar a[href='#tau-view']")
-                    expect(tau_link).to_be_visible()
-                    tau_link.click()
+                    expect(page.locator("#tau-open")).to_be_visible()
+                    page.locator("#tau-open").click()
                     expect(page.locator("#tau-view")).to_be_visible()
                     expect(page.locator("#chat")).to_be_hidden()
                     expect(page.locator("#tau-stage-visual .tau-trace")).to_be_visible()

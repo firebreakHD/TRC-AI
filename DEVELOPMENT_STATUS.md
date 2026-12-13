@@ -1,11 +1,11 @@
 # Entwicklungsstand und aktualisierter Plan
 
-# DEV 0.5.11 – Chatlayout und TAU-Menüzugriff
+# DEV 0.5.12 – TAU-Knopf im Menü-Kopf
 
-- Wiederhergestellt: Nach der Anmeldung öffnet sich direkt der Chat im bisherigen Layout. Die zusätzliche Seiten-Schnellleiste und der TAU-Knopf im Kopfbereich sind entfernt.
-- TAU-Ansicht: als separater Eintrag im Seitenmenü erreichbar, ohne Vermischung mit Chatverläufen.
-- TAU im Gespräch: kleine Dreiecksmarke neben den Assistentennachrichten; die große animierte Geometrie erscheint nur auf der separaten TAU-Seite.
-- Regression: Browserprüfung folgt dem Menüpfad und prüft Chat-Rückkehr sowie Darstellung auf Desktop und Mobilgerät. HAOS-Vor-Ort-Ansicht bleibt durch den Benutzer zu bestätigen.
+- Der Chat öffnet sich nach der Anmeldung direkt im bisherigen Layout. Eine zusätzliche Seitenleiste im normalen Chat wird nicht angezeigt.
+- Der TAU-Knopf erscheint in der Kopfzeile des geöffneten Seitenmenüs direkt oberhalb der Chatsuche und führt zur eigenständigen TAU-Ansicht.
+- Im normalen Chat bleibt TAU als kleine Dreiecksmarke seitlich an Assistentenantworten erkennbar.
+- Regression: Browserprüfung kontrolliert die Position und Sichtbarkeit des Menüknopfs auf Desktop und Mobilgerät. HAOS-Vor-Ort-Ansicht bleibt durch den Benutzer zu bestätigen.
 
 ## DEV 0.5.4 – TAU als einziges DEV-Profil (13. Dezember 2026)
 
@@ -91,9 +91,9 @@ Die Bestandsaufnahme trennt Betreiberbefunde von reproduzierten Codepfaden. Der 
 - Regression: Browserprüfung misst die Begrenzungsrahmen von TAU und der ersten Nachricht auf 1440×900 und 390×844 und speichert Screenshots im CI-Artefakt.
 - Nächster Schritt: CI-Abschluss prüfen, danach DEV-Prerelease 0.5.9 bereitstellen. Auf dem Fujitsu bleibt die HAOS-Ansicht durch den Benutzer zu bestätigen.
 
-# DEV 0.5.11 – Chatlayout und TAU-Menüzugriff
+# DEV 0.5.12 – TAU-Knopf im Menü-Kopf
 
-- Wiederhergestellt: Nach der Anmeldung öffnet sich direkt der Chat im bisherigen Layout. Die zusätzliche Seiten-Schnellleiste und der TAU-Knopf im Kopfbereich sind entfernt.
-- TAU-Ansicht: als separater Eintrag im Seitenmenü erreichbar, ohne Vermischung mit Chatverläufen.
-- TAU im Gespräch: kleine Dreiecksmarke neben den Assistentennachrichten; die große animierte Geometrie erscheint nur auf der separaten TAU-Seite.
-- Regression: Browserprüfung folgt dem Menüpfad und prüft Chat-Rückkehr sowie Darstellung auf Desktop und Mobilgerät. HAOS-Vor-Ort-Ansicht bleibt durch den Benutzer zu bestätigen.
+- Der Chat öffnet sich nach der Anmeldung direkt im bisherigen Layout. Eine zusätzliche Seitenleiste im normalen Chat wird nicht angezeigt.
+- Der TAU-Knopf erscheint in der Kopfzeile des geöffneten Seitenmenüs direkt oberhalb der Chatsuche und führt zur eigenständigen TAU-Ansicht.
+- Im normalen Chat bleibt TAU als kleine Dreiecksmarke seitlich an Assistentenantworten erkennbar.
+- Regression: Browserprüfung kontrolliert die Position und Sichtbarkeit des Menüknopfs auf Desktop und Mobilgerät. HAOS-Vor-Ort-Ansicht bleibt durch den Benutzer zu bestätigen.

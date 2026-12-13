@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=0.5.11">
+  <link rel="stylesheet" href="./ui/style.css?v=0.5.12">
   <script src="./ui/wizard.js?v=1" defer></script>
-  <script src="./ui/app.js?v=0.5.11" defer></script>
+  <script src="./ui/app.js?v=0.5.12" defer></script>
   <script src="./ui/integrations.js?v=1" defer></script>
   <script src="./ui/components.js?v=0.7.0" defer></script>
   <script src="./ui/obsidian.js?v=integrations-1" defer></script>
-  <script src="./ui/intelligence.js?v=0.5.11" defer></script>
+  <script src="./ui/intelligence.js?v=0.5.12" defer></script>
   <script src="./ui/briefing.js?v=1" defer></script>
   <script src="./ui/backup.js?v=wizard-1" defer></script>
 </head>
@@ -53,9 +53,6 @@
       <div id="history-list"></div>
       <button id="history-more" type="button" hidden>Weitere Chats</button>
     </div>
-    <nav class="tau-nav" aria-label="TAU">
-      <a href="#tau-view"><svg class="icon" aria-hidden="true"><use href="#i-tau"/></svg>TAU</a>
-    </nav>
     <nav class="library-nav" aria-label="Arbeitsbereiche" data-admin>
       <a href="#briefing"><svg class="icon" aria-hidden="true"><use href="#i-archive"/></svg>Daily Briefing</a>
       <a href="#dokumente"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>Dokumente</a>
@@ -84,6 +81,9 @@
         <svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg>
       </button>
       <span id="app-bar-label" aria-hidden="true">Chat</span>
+      <a id="tau-open" class="tau-launch" href="#tau-view" aria-label="TAU öffnen" title="TAU öffnen">
+        <svg class="icon" aria-hidden="true"><use href="#i-tau"/></svg><span>TAU</span>
+      </a>
       <button type="button" id="new-chat" class="icon-button" aria-label="Neuer Chat" title="Neuer Chat">
         <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>
       </button>

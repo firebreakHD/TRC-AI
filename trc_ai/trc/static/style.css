@@ -55,6 +55,10 @@ button:disabled { opacity: .46; cursor: default; }
   background: var(--canvas); border-bottom: 1px solid var(--line);
 }
 #app-bar-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 680; letter-spacing: -.02em; }
+#tau-open { display: none; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; padding: 0 .65rem; border: 1px solid var(--line); border-radius: .84rem; background: var(--tint); color: var(--accent); text-decoration: none; font-size: .82rem; font-weight: 720; }
+body:not(.sidebar-collapsed) #app-bar { grid-template-columns: auto minmax(0,1fr) auto auto; }
+body:not(.sidebar-collapsed) #tau-open { display: inline-flex; }
+#tau-open:hover, #tau-open[aria-current="page"] { background: var(--raised); border-color: var(--accent); }
 #new-chat, #back-to-chat, #attach-button { color: var(--accent); background: var(--tint); }
 #new-chat:hover, #back-to-chat:hover, #attach-button:hover { background: var(--raised); }
 #sidebar-backdrop { display: none; }
@@ -88,7 +92,6 @@ body.sidebar-collapsed #sidebar { display: none; }
 details summary { list-style: none; cursor: pointer; }
 details summary::-webkit-details-marker { display: none; }
 .library-nav { border-top: 1px solid var(--line); padding-top: .55rem; }
-.tau-nav { border-top: 1px solid var(--line); padding-top: .55rem; margin-bottom: .55rem; }
 #sidebar nav { display: grid; gap: .1rem; }
 #sidebar nav a, #administration > summary {
   display: flex; gap: .66rem; align-items: center; min-height: 2.55rem; padding: .38rem .55rem;
@@ -229,6 +232,8 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 @media (max-width:48rem) {
   body, body.sidebar-collapsed { grid-template-columns: minmax(0,1fr); }
   #app-bar { z-index: 5; grid-template-columns: 2.75rem minmax(0,1fr) 2.75rem; text-align: center; gap: .35rem; padding-inline: .55rem; }
+  body:not(.sidebar-collapsed) #app-bar { grid-template-columns: 2.75rem minmax(0,1fr) auto 2.75rem; }
+  #tau-open { padding-inline: .55rem; }
   #workspace > section#tau-view { min-height: 100%; padding: 1rem .85rem; }
   .tau-stage { min-height: min(66vh,38rem); }
   .tau-stage-visual { width: min(78vw, 30rem); }
