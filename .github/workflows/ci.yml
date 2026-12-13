@@ -183,18 +183,13 @@ jobs:
           docker push "$DEV_IMAGE"
           docker push "${{ steps.image.outputs.remote_ref }}"
           docker push "${{ steps.image.outputs.remote_latest }}"
-      - name: Make the standalone TAU Remote image public for Home Assistant
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify Home Assistant can pull the standalone image anonymously
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5; do
-            if gh api --method PATCH /user/packages/container/tau-remote-amd64/visibility --field visibility=public; then
-              exit 0
-            fi
-            sleep 3
-          done
-          exit 1
+          docker logout ghcr.io || true
+          remote_version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
+          docker manifest inspect "ghcr.io/firebreakhd/tau-remote-amd64:$remote_version" >/dev/null
+          docker manifest inspect ghcr.io/firebreakhd/tau-remote-amd64:latest >/dev/null
       - name: Publish the tested DEV prerelease
         env:
           GH_TOKEN: ${{ github.token }}
