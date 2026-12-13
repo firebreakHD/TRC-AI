@@ -1,5 +1,12 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.11
+
+- Der Chat öffnet sich nach der Anmeldung wieder direkt im bisherigen Layout. Die zusätzliche Seiten-Schnellleiste und der TAU-Kopfknopf sind entfernt.
+- Die separate, animierte TAU-Ansicht ist als eigener Eintrag im Seitenmenü erreichbar und bleibt von den Chats getrennt.
+- TAU erscheint in normalen Chatantworten nur noch als kleines Dreiecks-Symbol seitlich neben der Nachricht; die große Geometrie liegt ausschließlich auf der separaten TAU-Seite.
+- Browserregressionen prüfen Anmeldung, Menüpfad, Rückkehr zum Chat und das kompakte TAU-Nachrichtensymbol auf Desktop und Mobilgeräten.
+
 ## 0.5.10
 
 - Eine dauerhaft sichtbare TAU-Schaltfläche in der Kopfzeile öffnet eine eigene TAU-Ansicht unabhängig vom Chat.
