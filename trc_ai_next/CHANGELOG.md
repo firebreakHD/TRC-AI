@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.12
+
+- Der TAU-Knopf befindet sich in der Kopfzeile des geöffneten Seitenmenüs, direkt über der Chatsuche. Im geschlossenen Chat erscheint er nicht.
+- Die TAU-Ansicht bleibt von Chatverläufen getrennt; die große Geometrie erscheint ausschließlich dort.
+- Browserregressionen prüfen die Sichtbarkeit im geöffneten Menü auf Desktop und Mobilgeräten.
+
 ## 0.5.11
 
 - Der Chat öffnet sich nach der Anmeldung wieder direkt im bisherigen Layout. Die zusätzliche Seiten-Schnellleiste und der TAU-Kopfknopf sind entfernt.
