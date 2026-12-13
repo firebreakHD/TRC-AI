@@ -118,6 +118,10 @@ def main():
                     if mobile:
                         expect(page.locator("#mobile-page-nav")).to_be_visible()
                         expect(page.locator("#mobile-page-nav a[href='#briefing']")).to_be_visible()
+                        page.locator("#sidebar-toggle").click()
+                        expect(page.locator("#mobile-page-nav")).to_have_css("visibility", "hidden")
+                        page.locator("#sidebar-toggle").click()
+                        expect(page.locator("#mobile-page-nav")).to_be_visible()
                     page.locator("#tau-open").click()
                     expect(page.locator("#tau-view")).to_be_visible()
                     expect(page.locator("#chat")).to_be_hidden()
