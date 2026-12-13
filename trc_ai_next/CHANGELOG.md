@@ -2,7 +2,7 @@
 
 ## 0.5.8
 
-- Das separate Add-on **TAU Remote** steht als mobile Steuerungsoberfläche mit eigenem Ingress, eigener Konfiguration und unabhängigem Image bereit.
+- Das separate Add-on **TAU Remote** steht als mobile Steuerungsoberfläche mit eigenem Ingress, eigener Konfiguration und unabhängigem, namensraumgeschütztem Image-Tag bereit.
 - Die Fernbedienung verbindet sich serverseitig authentifiziert mit TRC-AI. Der administrative Backend-Token wird nicht an den Browser ausgeliefert.
 - Veraltete Add-on-Startadresse und Formularzugriff werden konfigurierbar gehalten; TAU-Zustand, Reward-Wissen, Betriebsmodi, Aufgaben, Ereignisse und echte TRC-Systemwerte stammen aus der bestehenden API.
 

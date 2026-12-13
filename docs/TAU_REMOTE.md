@@ -33,6 +33,6 @@ The current DEV backend does not implement a knowledge-budget grant, a punishmen
 
 ## Updating and rollback
 
-Update TRC-AI DEV and TAU Remote from the same repository catalog when each has a new version. Remote has its own add-on version and image; its current initial version is `0.1.0`. If a Remote update fails, use Home Assistant's add-on backup/restore or reinstall the previous Remote image release while keeping the existing TRC-AI DEV configuration and database. Remote stores no independent user memory.
+Update TRC-AI DEV and TAU Remote from the same repository catalog when each has a new version. Remote has its own add-on version and an isolated image tag (`0.1.0-tau.0.1.0` initially) in the already authorized TRC-AI DEV registry package. If a Remote update fails, use Home Assistant's add-on backup/restore or reinstall the previous Remote image release while keeping the existing TRC-AI DEV configuration and database. Remote stores no independent user memory.
 
 Automated proxy tests cover Ingress base paths, server-side token use, route allowlisting, same-origin write markers, and grant forwarding. A real HAOS installation and iPhone Add to Home Screen flow still require operator verification.

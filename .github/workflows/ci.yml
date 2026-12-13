@@ -167,8 +167,8 @@ jobs:
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           remote_version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
-          remote_ref="ghcr.io/firebreakhd/tau-remote-amd64:$remote_version"
-          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$remote_version" -f tau_remote/Dockerfile -t "$remote_ref" -t ghcr.io/firebreakhd/tau-remote-amd64:latest .
+          remote_ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$remote_version"
+          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$remote_version" -f tau_remote/Dockerfile -t "$remote_ref" .
           echo "remote_ref=$remote_ref" >> "$GITHUB_OUTPUT"
       - name: Publish the development and TAU Remote images
         env:
@@ -179,7 +179,6 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$DEV_IMAGE"
           docker push "${{ steps.image.outputs.remote_ref }}"
-          docker push ghcr.io/firebreakhd/tau-remote-amd64:latest
       - name: Publish the tested DEV prerelease
         env:
           GH_TOKEN: ${{ github.token }}

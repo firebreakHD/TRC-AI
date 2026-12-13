@@ -1,6 +1,6 @@
 name: TAU Remote
 description: Mobile TAU-Steuerung für die vorhandene TRC-AI-Instanz
-version: 0.1.0
+version: 0.1.0-tau.0.1.0
 slug: tau_remote
 url: https://github.com/firebreakHD/TRC-AI
 arch:
@@ -22,4 +22,4 @@ schema:
   trc_ai_url: str
   trc_ai_admin_token: password
 stage: experimental
-image: ghcr.io/firebreakhd/tau-remote-{arch}
+image: ghcr.io/firebreakhd/trc-ai-next-{arch}

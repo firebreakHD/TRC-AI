@@ -43,7 +43,8 @@ assert not any(dev["ports"].values())
 assert not any(dev["options"][role+"_token"] for role in ("admin", "chat", "workflow"))
 assert remote["arch"] == ["amd64"] and remote["ingress"] and remote["panel_admin"]
 assert remote["boot"] == "manual" and remote["stage"] == "experimental"
-assert remote["image"] == "ghcr.io/firebreakhd/tau-remote-{arch}"
+assert remote["image"] == "ghcr.io/firebreakhd/trc-ai-next-{arch}"
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-tau\.[0-9]+\.[0-9]+\.[0-9]+", remote["version"])
 assert "ports" not in remote and "map" not in remote
 assert remote["options"]["trc_ai_admin_token"] == ""
 assert "trc_ai_admin_token" in remote["schema"]
