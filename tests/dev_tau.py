@@ -179,7 +179,7 @@ def main():
                     expect(page.get_by_role("heading", name="Belohnungswissen")).to_be_visible()
                     expect(page.get_by_role("heading", name="Betriebsmodi")).to_be_visible()
                     expect(page.get_by_text("keinen Strafpunkte-Modus", exact=False)).to_be_visible()
-                    expect(page.get_by_text("separates TAU Remote Add-on", exact=False)).to_be_visible()
+                    expect(page.get_by_text("TAU Remote Fernbedienung", exact=False)).to_be_visible()
                     test_title = f"Browser-Steuerungstest-{viewport['width']}"
                     page.locator("#tau-entry-title").fill(test_title)
                     page.locator("#tau-content").fill("Eintrag aus der TAU-Verwaltung.")
