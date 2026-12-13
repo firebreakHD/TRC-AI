@@ -119,6 +119,8 @@ def main():
                     expect(page.locator("#chat-profile-fixed")).to_have_count(0)
                     expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
                     expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
+                    if mobile:
+                        page.locator("#sidebar-toggle").click()
                     page.get_by_role("link", name="TAU Steuerung").click()
                     expect(page.locator("#tau-title")).to_be_visible()
                     expect(page.get_by_role("heading", name="Wissen gewähren")).to_be_visible()
