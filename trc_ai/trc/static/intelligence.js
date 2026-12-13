@@ -1081,9 +1081,9 @@
     button.disabled = true;
     try {
       await api("admin/tau/knowledge",jsonBody("POST",{
-        category:byId("tau-category").value.trim(),title:byId("tau-title").value.trim(),content:byId("tau-content").value.trim(),
+        category:byId("tau-category").value.trim(),title:byId("tau-entry-title").value.trim(),content:byId("tau-content").value.trim(),
       }));
-      byId("tau-title").value = "";
+      byId("tau-entry-title").value = "";
       byId("tau-content").value = "";
       byId("tau-admin-status").textContent = "Belohnungswissen gespeichert und durchsuchbar. Die automatische Nutzung im Antwortkontext ist noch nicht integriert.";
       await loadTauAdmin();
