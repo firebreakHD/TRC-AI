@@ -127,7 +127,7 @@ def main():
                     expect(page.get_by_role("heading", name="Wissen gewähren")).to_be_visible()
                     expect(page.get_by_role("heading", name="Belohnungswissen")).to_be_visible()
                     expect(page.get_by_role("heading", name="Betriebsmodi")).to_be_visible()
-                    expect(page.get_by_text("kein Strafpunkte-Modus", exact=False)).to_be_visible()
+                    expect(page.get_by_text("keinen Strafpunkte-Modus", exact=False)).to_be_visible()
                     expect(page.get_by_text("separates TAU Remote Add-on", exact=False)).to_be_visible()
                     if mobile:
                         expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
