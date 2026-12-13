@@ -37,7 +37,7 @@ with sync_playwright() as playwright:
         page.get_by_label("Zugriffstoken").fill(token)
         page.get_by_label("Zugriffstoken").press("Enter")
         expect(page.locator("#workspace")).to_be_visible()
-        expect(page.locator("#tau-presence")).to_be_hidden()
+        expect(page.locator("#tau-presence")).to_have_count(0)
         expect(page.locator("#assistant-emblem")).to_be_visible()
         expect(page.locator("#chat-input")).to_be_visible()
         assert page.locator("#administration").evaluate("(node) => !node.open")

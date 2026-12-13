@@ -301,9 +301,7 @@
     profile.value = chosen;
     profile.hidden = ids.length === 1;
     const tauActive = (row?.profile || chosen) === "tau";
-    byId("tau-presence").hidden = !tauActive;
     byId("assistant-emblem").hidden = tauActive;
-    document.body.classList.toggle("tau-profile-active", tauActive);
     for (const button of mobileChoices) {
       const profileChoice = button.dataset.chatChoice;
       button.hidden = ["jarvis", "friday", "tau"].includes(profileChoice)
@@ -410,6 +408,19 @@
     const chat = selected;
     const item = document.createElement("article");
     item.className = "bubble " + row.role;
+    const content = document.createElement("div");
+    content.className = "bubble-content";
+    if (row.role === "assistant" && detail?.chat.profile === "tau") {
+      item.classList.add("tau-message");
+      const avatar = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      avatar.setAttribute("class", "tau-message-avatar");
+      avatar.setAttribute("viewBox", "0 0 24 24");
+      avatar.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      use.setAttribute("href", "#i-tau");
+      avatar.append(use);
+      item.append(avatar);
+    }
     item.hidden = row.role === "assistant" && row.state === "running" && !row.body && !row.components?.length;
     const footer = document.createElement("div");
     footer.className = "bubble-controls";
@@ -417,22 +428,22 @@
     if (row.role === "user") {
       const text = document.createElement("p");
       text.textContent = row.body;
-      item.append(text);
+      content.append(text);
     } else if (row.components?.length) {
-      if (row.component_intro) item.append(markdown(row.component_intro,sources));
+      if (row.component_intro) content.append(markdown(row.component_intro,sources));
       const blocks = document.createElement("div");
       blocks.className = "rich-response";
       row.components.forEach((block,index) => blocks.append(chatComponents.render(block,{
         chat, message:row.id, index, internal:detail?.chat.mode === "knowledge",
         markdown:text => markdown(text,sources),
       })));
-      item.append(blocks);
-    } else if (row.body) item.append(markdown(row.body,sources));
+      content.append(blocks);
+    } else if (row.body) content.append(markdown(row.body,sources));
     for (const file of row.attachments) {
       const label = document.createElement("p");
       label.className = "sent-file";
       label.textContent = file.name + " · " + (file.kind === "private" ? "Nur für diesen Chat" : "Wissensdatenbank");
-      item.append(label);
+      content.append(label);
     }
     if (row.route) {
       const route = document.createElement("span");
@@ -455,8 +466,9 @@
         footer.append(document.createTextNode("In Home Assistant öffnen, um zu bestätigen."));
       } else footer.append(button("Bestätigen", () => void messageAction(chat,row.id,"confirm")));
     }
-    if (row.job) item.append(jobDetails(row.job));
-    if (sources.size) item.append(sourceGroup);
+    if (row.job) content.append(jobDetails(row.job));
+    if (sources.size) content.append(sourceGroup);
+    item.append(content);
     item.append(footer);
     return item;
   }
@@ -549,14 +561,9 @@
     const active = messages.at(-1);
     const live = active?.state === "running";
     const acting = messages.some(message => message.state === "acting");
-    const visual = byId("tau-presence");
-    const visualStatus = byId("tau-visual-status");
     const visualState = live ? "thinking" : active?.state === "acting" ? "tool"
       : active?.state === "failed" ? "error" : active?.state === "done" ? "ready" : "standby";
     const visualLabel = {standby:"Bereit",thinking:"Denkt nach",tool:"Werkzeug wird ausgeführt",ready:"Antwort bereit",error:"Fehler"}[visualState];
-    visual.dataset.state = visualState;
-    byId("tau-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);
-    visualStatus.textContent = "TAU · " + visualLabel;
     const stage = byId("tau-stage-visual");
     stage.dataset.state = visualState;
     byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);

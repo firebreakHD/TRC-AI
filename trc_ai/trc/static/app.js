@@ -89,11 +89,9 @@ async function signIn(accessToken = "") {
     }
     accessRole = identity.role;
     for (const element of document.querySelectorAll("aside [data-admin]")) element.hidden = accessRole !== "admin";
-    for (const element of document.querySelectorAll("[data-mobile-admin]")) element.hidden = accessRole !== "admin";
     byId("logout").hidden = identity.auth_method === "home_assistant";
     byId("sidebar").hidden = false;
     byId("app-bar").hidden = false;
-    byId("mobile-page-nav").hidden = false;
     byId("login").hidden = true;
     byId("workspace").hidden = false;
     window.intelligence?.login(identity);
@@ -134,7 +132,6 @@ byId("logout").addEventListener("click", () => {
   window.briefing?.reset();
   byId("sidebar").hidden = true;
   byId("app-bar").hidden = true;
-  byId("mobile-page-nav").hidden = true;
   byId("document-upload").reset();
   for (const id of ["document-list", "documents-message", "backend-errors", "backend-message", "backend-jobs"]) byId(id).replaceChildren();
   byId("backend-pause").disabled = true;

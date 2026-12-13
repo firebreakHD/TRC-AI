@@ -113,16 +113,14 @@ def main():
                     expect(page.get_by_text("Wobei kann ich helfen?", exact=True)).to_be_visible()
                     expect(page.locator("#app-bar")).to_be_visible()
                     expect(page.locator("#sidebar-toggle")).to_be_visible()
-                    expect(page.locator("#tau-open")).to_be_visible()
-                    expect(page.locator("#tau-open")).to_have_text("TAU")
+                    expect(page.locator("#chat")).to_be_visible()
+                    expect(page.locator("#tau-open")).to_have_count(0)
+                    expect(page.locator("#mobile-page-nav")).to_have_count(0)
                     if mobile:
-                        expect(page.locator("#mobile-page-nav")).to_be_visible()
-                        expect(page.locator("#mobile-page-nav a[href='#briefing']")).to_be_visible()
                         page.locator("#sidebar-toggle").click()
-                        expect(page.locator("#mobile-page-nav")).to_have_css("visibility", "hidden")
-                        page.locator("#sidebar-toggle").click()
-                        expect(page.locator("#mobile-page-nav")).to_be_visible()
-                    page.locator("#tau-open").click()
+                    tau_link = page.locator("#sidebar a[href='#tau-view']")
+                    expect(tau_link).to_be_visible()
+                    tau_link.click()
                     expect(page.locator("#tau-view")).to_be_visible()
                     expect(page.locator("#chat")).to_be_hidden()
                     expect(page.locator("#tau-stage-visual .tau-trace")).to_be_visible()
@@ -133,30 +131,33 @@ def main():
                         page.screenshot(path=os.path.join(screenshot_dir, f"tau-standalone-{viewport['width']}.png"))
                     page.locator("#back-to-chat").click()
                     expect(page.locator("#chat")).to_be_visible()
-                    expect(page.locator("#tau-presence")).to_be_visible()
+                    expect(page.locator("#tau-presence")).to_have_count(0)
                     expect(page.locator("#assistant-emblem")).to_be_hidden()
-                    expect(page.locator("#tau-presence .tau-trace")).to_be_visible()
-                    expect(page.locator("#tau-visual-status")).to_have_text("TAU · Bereit")
-                    # In a conversation TAU must occupy its own row above the
-                    # first message; sticky positioning overlaps that bubble on
-                    # narrow viewports while the response is being prepared.
+                    # The normal chat keeps TAU's identity as a compact
+                    # assistant avatar aligned beside the reply.
                     page.evaluate("""() => {
-                      const empty = document.querySelector('#chat-empty');
-                      empty.hidden = true;
                       const bubble = document.createElement('article');
-                      bubble.className = 'bubble user';
+                      bubble.className = 'bubble assistant tau-message';
                       bubble.id = 'tau-layout-test-bubble';
-                      bubble.textContent = 'Kannst was zeichnen?';
+                      const avatar = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                      avatar.classList.add('tau-message-avatar');
+                      avatar.setAttribute('viewBox', '0 0 24 24');
+                      const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+                      use.setAttribute('href', '#i-tau'); avatar.append(use);
+                      const content = document.createElement('div'); content.className = 'bubble-content';
+                      content.textContent = 'Hier ist meine Antwort.';
+                      bubble.append(avatar, content);
                       document.querySelector('#chat-messages').append(bubble);
                     }""")
-                    assert page.locator("#tau-presence").evaluate("el => getComputedStyle(el).position") == "relative"
-                    tau_box = page.locator("#tau-presence").bounding_box()
+                    assert page.locator("#tau-layout-test-bubble").evaluate("el => getComputedStyle(el).display") == "grid"
+                    avatar_box = page.locator("#tau-layout-test-bubble .tau-message-avatar").bounding_box()
                     bubble_box = page.locator("#tau-layout-test-bubble").bounding_box()
-                    assert tau_box["y"] + tau_box["height"] <= bubble_box["y"], (tau_box, bubble_box)
+                    content_box = page.locator("#tau-layout-test-bubble .bubble-content").bounding_box()
+                    assert avatar_box["x"] < content_box["x"] and avatar_box["width"] < 25, (avatar_box, content_box)
                     screenshot_dir = os.environ.get("TRC_TEST_SCREENSHOTS")
                     if screenshot_dir:
                         os.makedirs(screenshot_dir, exist_ok=True)
-                        page.screenshot(path=os.path.join(screenshot_dir, f"tau-chat-layout-{viewport['width']}.png"))
+                        page.screenshot(path=os.path.join(screenshot_dir, f"tau-chat-avatar-{viewport['width']}.png"))
                     page.locator("#tau-layout-test-bubble").evaluate("el => el.remove()")
                     page.locator("#chat-empty").evaluate("el => el.hidden = false")
                     expect(page.locator("#chat-profile")).to_be_hidden()
