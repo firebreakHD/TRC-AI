@@ -195,7 +195,12 @@ async def read_model(request, model):
     try:
         return model.model_validate_json(bytes(body))
     except ValidationError as exc:
-        if any(error["type"] == "retired_profile" for error in exc.errors(include_input=False)):
+        error_types = {error["type"] for error in exc.errors(include_input=False)}
+        if "inactive_profile" in error_types:
+            raise ApiError(422, "inactive_profile", "Dieses Profil ist in diesem TRC-AI-Kanal nicht aktiv.") from exc
+        if "inactive_memory_scope" in error_types:
+            raise ApiError(422, "inactive_memory_scope", "Dieser Erinnerungsbereich ist in diesem TRC-AI-Kanal nicht aktiv.") from exc
+        if "retired_profile" in error_types:
             raise ApiError(422, "retired_profile", "Das frühere Profil general wurde abgelöst. Wähle JARVIS oder FRIDAY.") from exc
         raise ApiError(422, "invalid_request", "Der Anfrageinhalt ist ungültig.") from exc
     except (RecursionError, OverflowError, ValueError) as exc:
