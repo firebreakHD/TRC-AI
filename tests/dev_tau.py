@@ -136,11 +136,12 @@ def main():
                     expect(page.get_by_role("heading", name="Betriebsmodi")).to_be_visible()
                     expect(page.get_by_text("keinen Strafpunkte-Modus", exact=False)).to_be_visible()
                     expect(page.get_by_text("separates TAU Remote Add-on", exact=False)).to_be_visible()
-                    page.locator("#tau-entry-title").fill("Browser-Steuerungstest")
+                    test_title = f"Browser-Steuerungstest-{viewport['width']}"
+                    page.locator("#tau-entry-title").fill(test_title)
                     page.locator("#tau-content").fill("Eintrag aus der TAU-Verwaltung.")
                     page.get_by_role("button", name="Eintrag speichern").click()
                     expect(page.get_by_text("Belohnungswissen gespeichert", exact=False)).to_be_visible()
-                    expect(page.locator("#tau-knowledge-list").get_by_text("Browser-Steuerungstest", exact=False)).to_be_visible()
+                    expect(page.locator("#tau-knowledge-list").get_by_text(test_title, exact=False)).to_be_visible()
                     assert not errors, errors
                     page.close()
                 browser.close()
