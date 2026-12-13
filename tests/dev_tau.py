@@ -133,7 +133,7 @@ def main():
                     page.locator("#tau-content").fill("Eintrag aus der TAU-Verwaltung.")
                     page.get_by_role("button", name="Eintrag speichern").click()
                     expect(page.get_by_text("Belohnungswissen gespeichert", exact=False)).to_be_visible()
-                    expect(page.get_by_text("Browser-Steuerungstest", exact=True)).to_be_visible()
+                    expect(page.locator("#tau-knowledge-list").get_by_text("Browser-Steuerungstest", exact=False)).to_be_visible()
                     if mobile:
                         expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
                         expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
