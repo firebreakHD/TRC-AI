@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.10
+
+- Ein dauerhaft sichtbarer TAU-Kopfknopf öffnet eine eigene TAU-Ansicht mit animiertem Dreieck und aktuellem Chatstatus. Die Darstellung ist von Chat und Verwaltung getrennt.
+- Auf Mobilgeräten bleibt eine Schnellnavigation für Chat, Briefing, Dokumente und TAU-Steuerung direkt unter der Kopfzeile sichtbar; sie erfordert kein vorheriges Öffnen oder Wischen des Verlaufsmenüs.
+- Der Browsercheck prüft Kopfzeile und Schnellnavigation direkt nach der Anmeldung sowie den Wechsel zwischen Chat und der eigenständigen TAU-Ansicht.
+
 ## 0.5.9
 
 - TAUs Visual bleibt im Chatverlauf in einer eigenen Zeile oberhalb der Nachrichten. Die bisherige Sticky-Positionierung mit negativem Abstand, die Nachrichten auf Mobilgeräten überdecken konnte, wurde entfernt.

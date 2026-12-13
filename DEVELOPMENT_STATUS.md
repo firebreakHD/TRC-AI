@@ -1,5 +1,12 @@
 # Entwicklungsstand und aktualisierter Plan
 
+# DEV 0.5.10 – TAU-Einstieg und mobile Navigation
+
+- Ergänzt: eigener TAU-Knopf in der Kopfzeile und eine separate, animierte TAU-Ansicht außerhalb des Chats. Statusanimation wird mit dem letzten TAU-Chatstatus synchronisiert.
+- Behoben: mobile Seitenzugriffe stehen nach Anmeldung direkt in einer Schnellleiste bereit; Menü und TAU sind zusätzlich dauerhaft im Kopfbereich erreichbar.
+- Regression: Browserprüfung öffnet die Ansicht auf Desktop und Mobilgerät ohne vorherige Menüinteraktion und kehrt zurück in den Chat.
+- Nächster Schritt: CI-Abschluss abwarten, DEV-Prerelease 0.5.10 sowie Katalogmanifest aktualisieren. HAOS-Vor-Ort-Ansicht durch den Benutzer bestätigen.
+
 ## DEV 0.5.4 – TAU als einziges DEV-Profil (13. Dezember 2026)
 
 Der aktuell geprüfte `dev`-Branch ist `46927aa` (Release `next-v0.5.3`). In DEV wird künftig nur `tau` als Profil angeboten und von der API akzeptiert. Neue Chats starten mit TAU; JARVIS-/FRIDAY-Verläufe bleiben gespeichert und lesbar, sind in DEV schreibgeschützt. Stable-Profile bleiben von dieser DEV-Regel getrennt. Die Migration 007 erweitert nur die zulässigen Job-IDs und ändert keine Chat- oder Memory-Datensätze.
@@ -83,3 +90,10 @@ Die Bestandsaufnahme trennt Betreiberbefunde von reproduzierten Codepfaden. Der 
 - Änderung: Im Gespräch belegt TAU einen eigenen kompakten Platz vor der Nachrichtenliste; im leeren Chat bleibt die große zentrierte Darstellung erhalten.
 - Regression: Browserprüfung misst die Begrenzungsrahmen von TAU und der ersten Nachricht auf 1440×900 und 390×844 und speichert Screenshots im CI-Artefakt.
 - Nächster Schritt: CI-Abschluss prüfen, danach DEV-Prerelease 0.5.9 bereitstellen. Auf dem Fujitsu bleibt die HAOS-Ansicht durch den Benutzer zu bestätigen.
+
+# DEV 0.5.10 – TAU-Einstieg und mobile Navigation
+
+- Ergänzt: eigener TAU-Knopf in der Kopfzeile und eine separate, animierte TAU-Ansicht außerhalb des Chats. Statusanimation wird mit dem letzten TAU-Chatstatus synchronisiert.
+- Behoben: mobile Seitenzugriffe stehen nach Anmeldung direkt in einer Schnellleiste bereit; Menü und TAU sind zusätzlich dauerhaft im Kopfbereich erreichbar.
+- Regression: Browserprüfung öffnet die Ansicht auf Desktop und Mobilgerät ohne vorherige Menüinteraktion und kehrt zurück in den Chat.
+- Nächster Schritt: CI-Abschluss abwarten, DEV-Prerelease 0.5.10 sowie Katalogmanifest aktualisieren. HAOS-Vor-Ort-Ansicht durch den Benutzer bestätigen.

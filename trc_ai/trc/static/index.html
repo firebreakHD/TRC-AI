@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=integrations-1">
+  <link rel="stylesheet" href="./ui/style.css?v=0.5.10">
   <script src="./ui/wizard.js?v=1" defer></script>
-  <script src="./ui/app.js?v=integrations-1" defer></script>
+  <script src="./ui/app.js?v=0.5.10" defer></script>
   <script src="./ui/integrations.js?v=1" defer></script>
   <script src="./ui/components.js?v=0.7.0" defer></script>
   <script src="./ui/obsidian.js?v=integrations-1" defer></script>
-  <script src="./ui/intelligence.js?v=0.7.0" defer></script>
+  <script src="./ui/intelligence.js?v=0.5.10" defer></script>
   <script src="./ui/briefing.js?v=1" defer></script>
   <script src="./ui/backup.js?v=wizard-1" defer></script>
 </head>
@@ -29,6 +29,7 @@
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
     <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c0 5-4 9-9 9 5 0 9 4 9 9 0-5 4-9 9-9-5 0-9-4-9-9Z"/></symbol>
+    <symbol id="i-tau" viewBox="0 0 24 24"><path d="M12 2.5 22 21H2Z"/><path d="m12 7 6.2 11H5.8Z"/><path d="m12 10 3.2 5.5L12 19l-3.2-3.5Z"/></symbol>
   </svg>
   <div id="sidebar-backdrop" aria-hidden="true" hidden></div>
   <aside id="sidebar" aria-label="Verlauf und Navigation" tabindex="-1" hidden>
@@ -80,6 +81,9 @@
         <svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg>
       </button>
       <span id="app-bar-label" aria-hidden="true">Chat</span>
+      <a id="tau-open" class="tau-launch" href="#tau-view" aria-label="TAU öffnen" title="TAU öffnen">
+        <svg class="icon" aria-hidden="true"><use href="#i-tau"/></svg><span>TAU</span>
+      </a>
       <button type="button" id="new-chat" class="icon-button" aria-label="Neuer Chat" title="Neuer Chat">
         <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>
       </button>
@@ -87,6 +91,12 @@
         <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg>
       </a>
     </header>
+    <nav id="mobile-page-nav" aria-label="Seitenzugriff" hidden>
+      <a href="#chat">Chat</a>
+      <a href="#briefing" data-mobile-admin hidden>Daily Briefing</a>
+      <a href="#dokumente" data-mobile-admin hidden>Dokumente</a>
+      <a href="#tau" data-mobile-admin hidden>TAU Steuerung</a>
+    </nav>
     <section id="login" aria-labelledby="login-title">
       <p class="login-brand">TRC Intelligence</p>
       <h1 id="login-title">Anmelden</h1>
@@ -180,6 +190,32 @@
         </div>
         <div id="chat-drop" hidden>Dateien hier ablegen</div>
       </section>
+      <section id="tau-view" class="tau-view" aria-labelledby="tau-view-title" hidden>
+        <header class="tau-view-heading">
+          <div><h1 id="tau-view-title">TAU</h1><p>Visuelle Anzeige</p></div>
+          <span id="tau-view-status" role="status">TAU · Bereit</span>
+        </header>
+        <div class="tau-stage">
+          <div id="tau-stage-visual" class="tau-stage-visual" data-state="standby">
+            <div id="tau-stage-art" role="img" aria-label="TAU visuelle Anzeige: Bereit">
+              <svg class="tau-geometry" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
+                <path class="tau-halo" d="M180 14 342 296H18Z"/>
+                <path class="tau-frame" d="M180 14 342 296H18Z"/>
+                <path class="tau-frame tau-frame-inner" d="m180 55 126 219H54Z"/>
+                <path class="tau-frame tau-frame-core" d="m180 98 88 153H92Z"/>
+                <path class="tau-structure" d="M180 14v282M18 296l249-45M342 296 93 251M74 198h212M105 143h150M136 89h88"/>
+                <path class="tau-structure tau-diagonal" d="m54 274 126-219 126 219M92 251l88-153 88 153"/>
+                <path class="tau-trace" d="M180 14 342 296H18Z"/>
+                <path class="tau-scan" d="M101 215h158"/>
+                <path class="tau-core" d="m180 145 29 51-29 51-29-51Z"/>
+                <path class="tau-core-line" d="m180 161 20 35-20 35-20-35Z"/>
+                <circle class="tau-node" cx="180" cy="14" r="3.5"/><circle class="tau-node" cx="342" cy="296" r="3.5"/><circle class="tau-node" cx="18" cy="296" r="3.5"/>
+                <circle class="tau-node tau-node-core" cx="180" cy="196" r="3"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="briefing" aria-labelledby="briefing-title" hidden>
         <div class="briefing-top">
           <h1 id="briefing-title">Daily Briefing</h1>
@@ -206,7 +242,7 @@
           <button type="button" id="tau-refresh">Aktualisieren</button>
         </header>
         <p id="tau-admin-status" role="status"></p>
-        <p class="tau-admin-note">Dies ist die Steuerung in der vorhandenen TRC-AI-Verwaltung; ein separates TAU Remote Add-on ist noch nicht enthalten. Belohnungswissen ist gespeichert und hier durchsuchbar, aber noch nicht automatisch in TAUs Antwortkontext eingebunden. Der Wissensentzug löscht nur ausgewählte Reward-Einträge und setzt ein simuliertes Verlustsignal; es gibt keinen Strafpunkte-Modus. Die Autonomie-/Dream-Schalter werden gespeichert, aber noch nicht von einem Dream-Worker ausgewertet. Emotionen sind simulierte UI-Zustände.</p>
+        <p class="tau-admin-note">Dies ist die Steuerung in der vorhandenen TRC-AI-Verwaltung. Die TAU Remote Fernbedienung ist ein separates Home-Assistant-Add-on. Belohnungswissen ist gespeichert und hier durchsuchbar, aber noch nicht automatisch in TAUs Antwortkontext eingebunden. Der Wissensentzug löscht nur ausgewählte Reward-Einträge und setzt ein simuliertes Verlustsignal; es gibt keinen Strafpunkte-Modus. Die Autonomie-/Dream-Schalter werden gespeichert, aber noch nicht von einem Dream-Worker ausgewertet. Emotionen sind simulierte UI-Zustände.</p>
         <section class="tau-admin-card" aria-labelledby="tau-state-title">
           <h2 id="tau-state-title">Aktueller Zustand</h2>
           <dl class="tau-state-grid">

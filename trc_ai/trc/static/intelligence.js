@@ -557,6 +557,10 @@
     visual.dataset.state = visualState;
     byId("tau-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);
     visualStatus.textContent = "TAU · " + visualLabel;
+    const stage = byId("tau-stage-visual");
+    stage.dataset.state = visualState;
+    byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);
+    byId("tau-view-status").textContent = "TAU · " + visualLabel;
     updateTitle();
     input.placeholder = detail?.chat.document ? "Frage zu " + detail.chat.document : "Schreib eine Nachricht …";
     byId("chat-empty").hidden = messages.length > 0;
