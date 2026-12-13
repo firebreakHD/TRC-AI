@@ -89,10 +89,13 @@ def main():
                     expect(page.locator("#chat-profile-fixed")).to_have_text("TAU")
                     expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
                     expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
-                    expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
-                    expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
                     if mobile:
+                        expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
+                        expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
                         expect(page.locator("#mobile-profile-label")).to_have_text("TAU")
+                    else:
+                        expect(page.locator("#chat-mode")).to_be_visible()
+                        expect(page.locator("#chat-mode option")).to_have_text(["Alle", "Nur internes Wissen"])
                     assert not errors, errors
                     page.close()
                 browser.close()
