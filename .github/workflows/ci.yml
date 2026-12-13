@@ -129,11 +129,11 @@ jobs:
 
 
   dev-image:
-    if: startsWith(github.ref, 'refs/tags/next-v')
+    if: github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/next-v')
     needs: linux-amd64
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - uses: actions/checkout@v4
@@ -142,14 +142,15 @@ jobs:
       - name: Verify the development tag and build its image
         id: image
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git fetch origin dev
           git merge-base --is-ancestor "$GITHUB_SHA" origin/dev
           version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
           test -n "$version"
-          test "$TAG" = "next-v$version"
+          TAG="next-v$version"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "$GITHUB_REF_NAME" = "$TAG"; fi
           ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$version"
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
@@ -161,3 +162,14 @@ jobs:
           set -euo pipefail
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$DEV_IMAGE"
+      - name: Publish the tested DEV prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
+          TAG="next-v$version"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "TRC-AI DEV $version" --prerelease \
+              --notes-file trc_ai_next/CHANGELOG.md
+          fi
