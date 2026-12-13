@@ -102,7 +102,26 @@
         <h1 class="visually-hidden" id="chat-title">Chat</h1>
         <div id="chat-scroll" tabindex="0" aria-label="Unterhaltung">
           <button type="button" id="chat-older" hidden>Ältere Nachrichten</button>
-          <div id="chat-empty"><div class="chat-emblem"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div><h2>Wobei kann ich helfen?</h2></div>
+          <div id="tau-presence" data-state="standby">
+            <div id="tau-art" role="img" aria-label="TAU geometrische Anzeige">
+            <svg class="tau-geometry" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
+              <path class="tau-halo" d="M180 14 342 296H18Z"/>
+              <path class="tau-frame" d="M180 14 342 296H18Z"/>
+              <path class="tau-frame tau-frame-inner" d="m180 55 126 219H54Z"/>
+              <path class="tau-frame tau-frame-core" d="m180 98 88 153H92Z"/>
+              <path class="tau-structure" d="M180 14v282M18 296l249-45M342 296 93 251M74 198h212M105 143h150M136 89h88"/>
+              <path class="tau-structure tau-diagonal" d="m54 274 126-219 126 219M92 251l88-153 88 153"/>
+              <path class="tau-trace" d="M180 14 342 296H18Z"/>
+              <path class="tau-scan" d="M101 215h158"/>
+              <path class="tau-core" d="m180 145 29 51-29 51-29-51Z"/>
+              <path class="tau-core-line" d="m180 161 20 35-20 35-20-35Z"/>
+              <circle class="tau-node" cx="180" cy="14" r="3.5"/><circle class="tau-node" cx="342" cy="296" r="3.5"/><circle class="tau-node" cx="18" cy="296" r="3.5"/>
+              <circle class="tau-node tau-node-core" cx="180" cy="196" r="3"/>
+            </svg>
+            </div>
+            <p id="tau-visual-status" class="tau-visual-status" aria-live="polite" aria-atomic="true">TAU · Bereit</p>
+          </div>
+          <div id="chat-empty"><h2>Wobei kann ich helfen?</h2></div>
           <div id="chat-messages" aria-live="polite"></div>
         </div>
         <div class="composer-region">
@@ -130,7 +149,6 @@
               <input type="file" id="chat-picker" hidden multiple accept=".pdf,.md,.txt,.docx,.xlsx,.csv,.tsv,.png,.jpg,.jpeg,.tif,.tiff">
               <label class="visually-hidden" for="chat-profile">Assistent</label>
               <select id="chat-profile" class="composer-select"></select>
-              <span id="chat-profile-fixed" class="composer-profile" hidden></span>
               <label class="visually-hidden" for="chat-mode">Wissensmodus</label>
               <select id="chat-mode" class="composer-select">
                 <option value="auto">Alle</option>
@@ -142,13 +160,6 @@
           </form>
           <p id="chat-notice" role="status"></p>
           <div class="mobile-chat-choices" id="mobile-chat-choices" role="group" aria-label="Mobile Chat-Steuerung">
-            <span id="mobile-profile-label" class="mobile-profile-label" hidden></span>
-            <button type="button" data-chat-choice="tau" aria-pressed="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>TAU</span>
-            </button>
-            <button type="button" data-chat-choice="friday" aria-pressed="false">
-              <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>FRIDAY</span>
-            </button>
             <button type="button" data-chat-choice="all" aria-pressed="true">
               <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span>Allgemeines Wissen</span>
             </button>

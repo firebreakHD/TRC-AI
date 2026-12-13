@@ -299,13 +299,7 @@
       profileSignature = signature;
     }
     profile.value = chosen;
-    const fixed = byId("chat-profile-fixed");
-    fixed.textContent = profiles[chosen]?.name || "";
-    fixed.hidden = ids.length !== 1;
     profile.hidden = ids.length === 1;
-    const mobileLabel = byId("mobile-profile-label");
-    mobileLabel.textContent = ids.length === 1 ? profiles[chosen]?.name || "" : "";
-    mobileLabel.hidden = ids.length !== 1;
     for (const button of mobileChoices) {
       const profileChoice = button.dataset.chatChoice;
       button.hidden = ["jarvis", "friday", "tau"].includes(profileChoice)
@@ -548,6 +542,14 @@
     const active = messages.at(-1);
     const live = active?.state === "running";
     const acting = messages.some(message => message.state === "acting");
+    const visual = byId("tau-presence");
+    const visualStatus = byId("tau-visual-status");
+    const visualState = live ? "thinking" : active?.state === "acting" ? "tool"
+      : active?.state === "failed" ? "error" : active?.state === "done" ? "ready" : "standby";
+    const visualLabel = {standby:"Bereit",thinking:"Denkt nach",tool:"Werkzeug wird ausgeführt",ready:"Antwort bereit",error:"Fehler"}[visualState];
+    visual.dataset.state = visualState;
+    byId("tau-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);
+    visualStatus.textContent = "TAU · " + visualLabel;
     updateTitle();
     input.placeholder = detail?.chat.document ? "Frage zu " + detail.chat.document : "Schreib eine Nachricht …";
     byId("chat-empty").hidden = messages.length > 0;
@@ -559,8 +561,7 @@
     byId("chat-mode").disabled = blocked;
     byId("chat-profile").disabled = blocked;
     notice.textContent = legacyProfile ? "Dieser historische Chat gehört zu einem in DEV deaktivierten Profil und ist schreibgeschützt. Starte einen neuen TAU-Chat; der Verlauf bleibt erhalten." : "";
-    const chatChoice = byId("chat-mode").value === "knowledge" ? "internal"
-      : byId("chat-profile").value === "friday" ? "friday" : "all";
+    const chatChoice = byId("chat-mode").value === "knowledge" ? "internal" : "all";
     for (const choice of mobileChoices) {
       choice.disabled = blocked;
       choice.setAttribute("aria-pressed", String(chatChoice === choice.dataset.chatChoice));

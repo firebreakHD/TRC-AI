@@ -122,12 +122,45 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 .document-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
 .secondary-button { color: var(--muted); background: var(--raised); }
 #chat { height: 100%; min-height: 0; display: grid; grid-template: minmax(0,1fr) auto / minmax(0,1fr); position: relative; }
-#chat-scroll { overflow: auto; overscroll-behavior: contain; padding: clamp(.9rem,3vw,2rem) clamp(.95rem,5vw,3rem); }
+#chat-scroll { position: relative; overflow: auto; overscroll-behavior: contain; padding: clamp(.9rem,3vw,2rem) clamp(.95rem,5vw,3rem); }
 #chat-messages { max-width: 46rem; margin: auto; }
 #chat-older { display: block; margin: 0 auto 1rem; color: var(--accent); background: var(--tint); font-size: .8rem; }
-#chat-empty { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: 1.05rem; padding: 1.25rem 0; text-align: center; }
-.chat-emblem { width: 3.7rem; height: 3.7rem; display: grid; place-items: center; border-radius: 1.2rem; background: linear-gradient(145deg,var(--tint),var(--raised)); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--accent); }
-.chat-emblem .icon { width: 1.8rem; height: 1.8rem; }
+#chat-empty { min-height: 100%; display: grid; align-content: end; justify-items: center; padding: 1.25rem 0 clamp(2.5rem,9vh,6rem); text-align: center; }
+#tau-presence { position: absolute; z-index: 1; top: 40%; left: 50%; transform: translate(-50%,-50%); width: min(58vw,22rem); height: min(50vh,21rem); display: grid; place-items: center; color: var(--tau-cyan); pointer-events: none; }
+.tau-geometry { width: 100%; height: auto; overflow: visible; }
+.tau-halo { fill: color-mix(in srgb,var(--tau-blue) 8%,transparent); stroke: var(--tau-cyan); stroke-width: 20; stroke-opacity: .12; }
+.tau-frame { fill: none; stroke: var(--tau-cyan); stroke-width: 1.4; stroke-opacity: .84; vector-effect: non-scaling-stroke; }
+.tau-frame-inner { stroke: var(--tau-blue); stroke-opacity: .64; stroke-width: 1.1; }
+.tau-frame-core { stroke-opacity: .42; stroke-width: .8; }
+.tau-structure { fill: none; stroke: var(--tau-cyan); stroke-width: .8; stroke-opacity: .42; vector-effect: non-scaling-stroke; }
+.tau-diagonal { stroke: var(--tau-blue); stroke-opacity: .37; stroke-dasharray: 2 6; }
+.tau-trace { fill: none; stroke: #e7ffff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 26 820; stroke-dashoffset: 0; vector-effect: non-scaling-stroke; animation: tau-trace 7s linear infinite; }
+.tau-scan { fill: none; stroke: #d7ffff; stroke-width: 1.6; stroke-linecap: round; stroke-opacity: .78; vector-effect: non-scaling-stroke; animation: tau-scan 4.8s steps(30,end) infinite; }
+.tau-core { fill: color-mix(in srgb,var(--tau-cyan) 14%,transparent); stroke: var(--tau-cyan); stroke-width: 1.2; vector-effect: non-scaling-stroke; transform-origin: 180px 196px; animation: tau-core 3.8s ease-in-out infinite; }
+.tau-core-line { fill: none; stroke: #e7ffff; stroke-width: 1; stroke-opacity: .86; vector-effect: non-scaling-stroke; }
+.tau-node { fill: #e7ffff; stroke: var(--tau-cyan); stroke-width: 2; vector-effect: non-scaling-stroke; animation: tau-node 2.7s ease-in-out infinite; }
+.tau-node:nth-of-type(3n) { animation-delay: -.8s; }
+.tau-node-core { animation-delay: -.4s; }
+.tau-visual-status { position: absolute; bottom: -.25rem; margin: 0; color: var(--muted); font-size: .79rem; letter-spacing: .16em; text-transform: uppercase; }
+#tau-presence[data-state="thinking"] .tau-trace { animation-duration: 2.2s; stroke-width: 3; }
+#tau-presence[data-state="thinking"] .tau-scan { animation-duration: 1.1s; }
+#tau-presence[data-state="thinking"] .tau-core { animation-duration: 1.25s; }
+#tau-presence[data-state="tool"] .tau-structure { stroke: #80e7c2; stroke-opacity: .75; }
+#tau-presence[data-state="error"] { color: #ffae83; }
+#tau-presence[data-state="error"] .tau-frame { stroke: #ffae83; }
+#tau-presence[data-state="ready"] .tau-core { animation-duration: 5.2s; }
+@keyframes tau-trace { to { stroke-dashoffset: -846; } }
+@keyframes tau-scan { 0%,100% { transform: translateY(-45px); opacity: .2; } 50% { transform: translateY(64px); opacity: .95; } }
+@keyframes tau-core { 0%,100% { transform: scale(.94); opacity: .68; } 50% { transform: scale(1.05); opacity: 1; } }
+@keyframes tau-node { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+#tau-presence { --tau-cyan: #62dce8; --tau-blue: #548bff; }
+#tau-presence .tau-geometry { filter: drop-shadow(0 0 10px color-mix(in srgb,var(--tau-cyan) 28%,transparent)); }
+#chat:has(#chat-messages:not(:empty)) #tau-presence { position: sticky; top: .25rem; left: auto; transform: none; width: 4.25rem; height: 4.25rem; margin: 0 auto -4.25rem; border-radius: 50%; background: color-mix(in srgb,var(--surface) 78%,transparent); backdrop-filter: blur(8px); }
+#chat:has(#chat-messages:not(:empty)) .tau-visual-status { bottom: -.45rem; font-size: .43rem; letter-spacing: .08em; white-space: nowrap; }
+#chat:has(#chat-messages:not(:empty)) #chat-older { position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .tau-trace,.tau-scan,.tau-core,.tau-node { animation: none !important; }
+}
 #chat-empty h2 { margin: 0; font-size: clamp(1.75rem,5vw,2.85rem); letter-spacing: -.055em; font-weight: 670; }
 .bubble { overflow-wrap: anywhere; padding: .48rem 0; margin: 0 0 1.2rem; line-height: 1.62; }
 .bubble p { margin: .25rem 0 .52rem; }
@@ -576,9 +609,8 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
   body.chat-active #app-bar { border-bottom-color: transparent; padding-inline: .85rem; }
   body.chat-active #chat-empty { gap: .75rem; }
   body.chat-active #chat-empty h2 { font-size: clamp(1.7rem,6vw,2.4rem); }
-  body.chat-active .chat-emblem {
-    width: 3.2rem; height: 3.2rem; border: 0; box-shadow: none; background: var(--tint);
-  }
+  body.chat-active #tau-presence { width: min(72vw,18rem); }
+  body.chat-active .tau-visual-status { font-size: .68rem; }
   body.chat-active .composer-region { padding: .3rem .85rem max(.48rem,env(safe-area-inset-bottom)); }
   body.chat-active #composer {
     display: grid; align-items: end; grid-template-columns: auto minmax(0,1fr) auto; gap: .28rem;
@@ -600,7 +632,7 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
   #composer .composer-actions > .icon-button { grid-row: 2; }
   #composer #chat-input { grid-row: 2; }
   .mobile-chat-choices {
-    display: grid; grid-template-columns: minmax(0,.82fr) minmax(0,1.35fr) minmax(0,1fr);
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
     gap: .15rem; width: min(100%,26rem); margin: .4rem auto 0;
   }
   .mobile-chat-choices button {
@@ -611,6 +643,4 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
   .mobile-chat-choices button[aria-pressed="true"] { color: var(--accent); background: var(--tint); }
   .mobile-chat-choices button[hidden] { display: none; }
   .mobile-chat-choices .icon { width: 1.15rem; height: 1.15rem; }
-  .mobile-chat-choices .mobile-profile-label { display: grid; place-items: center; min-height: 2.9rem; color: var(--text); font-size: .73rem; font-weight: 700; }
-  .mobile-chat-choices .mobile-profile-label[hidden] { display: none; }
 }

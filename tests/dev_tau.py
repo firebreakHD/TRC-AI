@@ -85,21 +85,23 @@ def main():
                     page.get_by_label("Zugriffstoken").fill(ADMIN)
                     page.get_by_role("button", name="Anmelden").click()
                     expect(page.get_by_text("Wobei kann ich helfen?", exact=True)).to_be_visible()
+                    expect(page.locator("#tau-presence")).to_be_visible()
+                    expect(page.locator("#tau-presence .tau-trace")).to_be_visible()
+                    expect(page.locator("#tau-visual-status")).to_have_text("TAU · Bereit")
                     expect(page.locator("#chat-profile")).to_be_hidden()
-                    expect(page.locator("#chat-profile-fixed")).to_have_text("TAU")
-                    expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
-                    expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
+                    expect(page.locator("#chat-profile-fixed")).to_have_count(0)
+                    expect(page.locator("[data-chat-choice='tau'], [data-chat-choice='friday']")).to_have_count(0)
                     if mobile:
                         expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
                         expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()
-                        expect(page.locator("#mobile-profile-label")).to_have_text("TAU")
+                        expect(page.locator("#mobile-profile-label")).to_have_count(0)
                     else:
                         expect(page.locator("#chat-mode")).to_be_visible()
                         expect(page.locator("#chat-mode option")).to_have_text(["Alle", "Nur internes Wissen"])
                     assert not errors, errors
                     page.close()
                 browser.close()
-            print("DEV UI: TAU fest angezeigt, kein Profilwechsel auf Desktop und Mobilgerät.")
+            print("DEV UI: TAU-Geometrie sichtbar, kein Profilwechsel auf Desktop und Mobilgerät.")
     except BaseException:
         print(docker("logs", "--tail", "45", INSTANCE, check=False))
         raise

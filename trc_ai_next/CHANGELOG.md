@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.5
+
+- TAU erhält beim Öffnen des Chats eine animierte, geometrische Dreiecksvisualisierung mit Innenlinien, wanderndem Licht und Statusreaktionen für Bereitschaft, Denken, Werkzeuge und Fehler.
+- Die Visualisierung bleibt während eines Chats als kompakte Anzeige sichtbar. Der feste TAU-Profilname und der TAU-Auswahlknopf am unteren Rand entfallen; dort bleiben nur die Wissensmodi.
+- Die Animation respektiert reduzierte Bewegung und wird auf Mobilgeräten verkleinert.
+
 ## 0.5.4
 
 - DEV verwendet ausschließlich TAU als festes Assistenzprofil; JARVIS und FRIDAY sind dort nicht auswählbar und werden von neuen API-Aufrufen abgelehnt.
