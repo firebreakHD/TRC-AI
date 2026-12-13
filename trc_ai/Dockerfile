@@ -1,8 +1,10 @@
 FROM ghcr.io/vrtmrz/livesync-cli@sha256:7280d16ece41842bde0475891d38eb0989f54c6781538a016ea58e3ba3012d3d AS livesync
-FROM livesync AS setup-decoder
+FROM node:24-bookworm-slim AS setup-decoder
 WORKDIR /decoder
 COPY trc/obsidian/upstream/ ./
-RUN npm ci --no-audit --no-fund && npm run build
+RUN --mount=type=secret,id=npm_ca,target=/run/secrets/npm_ca,required=false \
+    if [ -f /run/secrets/npm_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/npm_ca; fi \
+    && npm ci --no-audit --no-fund && npm run build
 FROM qdrant/qdrant:v1.18.0 AS vector_store
 FROM postgres:18-trixie
 ARG BUILD_VERSION=0.7.0

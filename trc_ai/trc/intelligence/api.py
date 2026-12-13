@@ -107,6 +107,10 @@ class RewardGrant(Command):
     content: str = Field(min_length=1, max_length=24000)
 
 
+class Confirm(Command):
+    confirmed: Literal[True]
+
+
 class RewardDelete(Command):
     memory_id: UUID
     request_id: UUID

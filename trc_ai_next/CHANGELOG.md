@@ -1,5 +1,12 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.3
+
+- TAU ist als optionales drittes Profil verfügbar. Bestehende JARVIS- und FRIDAY-Profile bleiben erhalten.
+- Persistente TAU-Grundlage für Motivation, simulierten Zustand, Reward-Wissen, Lösch-Tombstones, adaptive Strategiestatistik, Skills und Ressourcenproben.
+- Admin-API für TAU-Zustand, Reward-Wissen sowie Autonomie- und Dream-Mode-Schalter.
+- Decoder-Build nutzt einen aktuellen Node-Builder; optionale Build-CA wird ausschließlich als BuildKit-Secret eingebunden.
+
 ## 0.5.2
 
 - Verwaltung mit eigenem Layout, neuer Farbgebung und separatem Scrollbereich für Integrationsliste und Detail. Der Systemstatus steht in der Systemübersicht.

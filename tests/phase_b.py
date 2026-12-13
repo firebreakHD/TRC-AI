@@ -236,7 +236,7 @@ def main():
         model()
         eventually(lambda: call("GET", "healthz"), bool, 35)
         profiles = call("GET", "api/v1/intelligence/session")["profiles"]
-        assert set(profiles) == {"jarvis", "friday"}
+        assert set(profiles) == {"jarvis", "friday", "tau"}
         retired = call("POST", "api/v1/intelligence/chats", {"profile": "general"}, status=422)
         assert retired["error"]["code"] == "retired_profile", retired
         session = chat()

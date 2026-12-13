@@ -14,6 +14,14 @@ Der neueste Checkout von `dev` ist `a414437` (nach `next-v0.5.1`); Stable-Tags r
 
 Der vollständige Add-on-Build wurde zweimal versucht und scheiterte beide Male vor App-Packaging im unveränderten `npm ci` des eingebetteten LiveSync Setup-Decoders mit `npm error Exit handler never called!`; die PostgreSQL-Migration lief separat erfolgreich. Die neuen Reward-/Autonomie-Endpunkte sind noch nicht mit UI-Tests oder Ende-zu-Ende-API/Restore-Tests abgedeckt. TAU-Auswahl/Grundlage ist damit implementiert; echter Dream Scheduler, Ressourcenadapter, Qdrant-Reward-Projektion und Löschankündigung mit separatem Bestätigungsdialog fehlen noch. TAU Remote Add-on, Display-API, Animationsengine und Self-Development-Ausführung sind nicht umgesetzt. Keine DEV-Version wurde veröffentlicht.
 
+## DEV 0.5.3 – Releasekandidat
+
+Der lokale Buildfehler wurde auf die fehlende Umgebungs-CA in npm/PyPI-Downloads zurückgeführt. Der isolierte Decoder-Build verwendet jetzt `node:24-bookworm-slim` und akzeptiert CA-Dateien ausschließlich als optionale BuildKit-Secrets. Mit npm- und pip-Secrets bestand der vollständige AMD64-Docker-Build für `0.5.3`. Kein Zertifikat wird in die Image-Schichten kopiert.
+
+**Lokal bestanden:** TAU-Policy-Checks, Python-Kompilierung, YAML/JSON/OpenAPI/Versionsvalidierung, vier Netzwerktests, JS-Syntax und `git diff --check`; `tests/smoke.sh trc-ai:0.5.3` einschließlich Persistenz, Wiederanlauf, Migration 006, RAG, Rollen und kaltem Backup/Restore; `tests/phase_b.py` (Profilset JARVIS/FRIDAY/TAU, Registry, Neustart und Briefing); `tests/backup.py` (verschlüsseltes und selektives Backup/Restore). Der erste Smoke-Lauf deckte einen fehlenden `Confirm`-Modellnamen auf; korrigiert und beim Wiederholungslauf bestanden. Der Docker-Workspace lief beim ersten Versuch voll; nach Freigabe ausschließlich eigener Buildartefakte bestand der Wiederholungslauf.
+
+Die portable Backup-Prüfung meldet Vollrestore, Anhänge, Qdrant-Projektion und Marktdaten erfolgreich. Browser-/HA-Core-/Obsidian-CI und GHCR-Publikation stehen noch aus. Version `0.5.3` ist ein DEV-Prerelease-Kandidat; keine Aussage zur HAOS-Vor-Ort-Abnahme.
+
 Stand 3. Dezember 2026. Dieser Plan ergänzt V3.0. Der geprüfte Phase-B-Commit `540ae02` bleibt die Entwicklungsbasis. Die neue Nummerierung bezeichnet Arbeitspakete im selben `dev`-Branch.
 
 ## Bestand und Fortsetzung
