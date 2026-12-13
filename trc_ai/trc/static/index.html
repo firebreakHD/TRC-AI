@@ -61,6 +61,7 @@
       <nav aria-label="Administration">
         <a href="#uebersicht"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-panel"/></svg>Übersicht</a>
         <a href="#betrieb"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-spark"/></svg>Dienste, Datenbanken und Modelle</a>
+        <a href="#tau"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-spark"/></svg>TAU Steuerung</a>
         <a href="#routing"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-chat"/></svg>Routing und Assistenten</a>
         <a href="#netzwerk"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-panel"/></svg>Netzwerk und Integrationen</a>
         <a href="#system"><svg class="icon admin-nav-icon" aria-hidden="true"><use href="#i-settings"/></svg>Systemeinstellungen</a>
@@ -198,6 +199,60 @@
         <h1 id="backup-title">Backup &amp; Wiederherstellung</h1>
         <p id="backup-notice" role="status"></p>
         <div id="backup-view"></div>
+      </section>
+      <section id="tau" data-admin aria-labelledby="tau-title" hidden>
+        <header class="admin-page-heading">
+          <div><h1 id="tau-title">TAU Steuerung</h1><p>Belohnungswissen, simulierte Zustände und autonome Betriebsmodi.</p></div>
+          <button type="button" id="tau-refresh">Aktualisieren</button>
+        </header>
+        <p id="tau-admin-status" role="status"></p>
+        <p class="tau-admin-note">Dies ist die Steuerung in der vorhandenen TRC-AI-Verwaltung; ein separates TAU Remote Add-on ist noch nicht enthalten. Belohnungswissen ist gespeichert und hier durchsuchbar, aber noch nicht automatisch in TAUs Antwortkontext eingebunden. Der Wissensentzug löscht nur ausgewählte Reward-Einträge und setzt ein simuliertes Verlustsignal; es gibt keinen Strafpunkte-Modus. Die Autonomie-/Dream-Schalter werden gespeichert, aber noch nicht von einem Dream-Worker ausgewertet. Emotionen sind simulierte UI-Zustände.</p>
+        <section class="tau-admin-card" aria-labelledby="tau-state-title">
+          <h2 id="tau-state-title">Aktueller Zustand</h2>
+          <dl class="tau-state-grid">
+            <div><dt>Simulierter Zustand</dt><dd id="tau-emotion">—</dd></div>
+            <div><dt>Motivationszähler</dt><dd id="tau-motivation">—</dd></div>
+            <div><dt>Belohnungswissen</dt><dd id="tau-memory-count">—</dd></div>
+            <div><dt>Letzte Änderung</dt><dd id="tau-updated">—</dd></div>
+          </dl>
+        </section>
+        <section class="tau-admin-card" aria-labelledby="tau-resource-title">
+          <h2 id="tau-resource-title">Systemressourcen</h2>
+          <p>Aktuelle Werte aus der TRC-Systemübersicht; Minecraft-TPS und Ollama-Auslastung werden hier nicht gemessen.</p>
+          <dl class="tau-state-grid">
+            <div><dt>CPU-Kerne sichtbar</dt><dd id="tau-cpu">—</dd></div>
+            <div><dt>Systemlast · 1 Minute</dt><dd id="tau-load">—</dd></div>
+            <div><dt>Freier Arbeitsspeicher</dt><dd id="tau-ram">—</dd></div>
+            <div><dt>Freier Datenspeicher</dt><dd id="tau-disk">—</dd></div>
+          </dl>
+        </section>
+        <form id="tau-control-form" class="tau-admin-card">
+          <h2>Betriebsmodi</h2>
+          <label><input id="tau-autonomy-paused" type="checkbox"> Autonomie-Pause gespeichert (Worker-Auswertung noch offen)</label>
+          <label><input id="tau-dream-enabled" type="checkbox"> Dream Mode freigegeben (Scheduler noch nicht aktiv)</label>
+          <button type="submit">Einstellungen speichern</button>
+        </form>
+        <form id="tau-grant-form" class="tau-admin-card">
+          <h2>Wissen gewähren</h2>
+          <div class="network-fields">
+            <label>Kategorie (erweiterbar)<input id="tau-category" required maxlength="48" pattern="[a-z][a-z0-9_-]*" value="kultur" placeholder="kultur"></label>
+            <label>Titel<input id="tau-title" required maxlength="240"></label>
+          </div>
+          <label>Wissenseintrag<textarea id="tau-content" required maxlength="24000" rows="5"></textarea></label>
+          <button type="submit">Eintrag speichern</button>
+        </form>
+        <section class="tau-admin-card" aria-labelledby="tau-knowledge-title">
+          <div class="admin-page-heading"><h2 id="tau-knowledge-title">Belohnungswissen</h2><label>Suche<input id="tau-search" type="search" maxlength="150"></label></div>
+          <ul id="tau-knowledge-list" class="tau-list"></ul>
+        </section>
+        <section class="tau-admin-card" aria-labelledby="tau-jobs-title">
+          <h2 id="tau-jobs-title">Aktive Aufgaben</h2>
+          <ul id="tau-jobs-list" class="tau-list"></ul>
+        </section>
+        <section class="tau-admin-card" aria-labelledby="tau-events-title">
+          <h2 id="tau-events-title">Ereignisprotokoll</h2>
+          <ul id="tau-events-list" class="tau-list"></ul>
+        </section>
       </section>
       <section id="routing" data-admin aria-labelledby="routing-title">
         <h1 id="routing-title">Routing und Assistenten</h1>

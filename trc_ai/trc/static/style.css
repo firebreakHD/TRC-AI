@@ -201,6 +201,24 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #routing-form { display: grid; gap: .48rem; }
 #routing-form label input:not([type=checkbox]), #routing-form textarea, #routing-form select { display: block; width: min(100%,46rem); }
 #profile-tools { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); }
+#tau > :is(.tau-admin-card) {
+  margin-block: 0 1rem; padding: clamp(.85rem,2vw,1.35rem); border: 1px solid var(--line);
+  border-radius: 1rem; background: var(--surface); box-shadow: var(--shadow);
+}
+#tau .tau-admin-note { max-width: 70rem; padding: .8rem 1rem; border-radius: .8rem; color: var(--muted); background: var(--raised); }
+#tau .tau-state-grid { padding: 0; border: 0; background: transparent; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .65rem; }
+#tau .tau-state-grid div { padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--raised); }
+#tau .tau-state-grid dd { margin-top: .35rem; text-align: left; font-weight: 650; overflow-wrap: anywhere; }
+#tau .tau-admin-card > form, #tau .tau-admin-card > label { margin-block: .6rem; }
+#tau .tau-admin-card > label:has(input[type=checkbox]) { display: flex; align-items: start; gap: .55rem; font-weight: 500; }
+#tau .tau-admin-card textarea { display: block; width: 100%; margin-top: .3rem; }
+#tau .tau-admin-card h2 { margin-top: 0; }
+#tau .tau-list { display: grid; gap: .6rem; list-style: none; padding: 0; margin: .5rem 0 0; }
+#tau .tau-list > li { display: grid; gap: .3rem; padding: .8rem; border: 1px solid var(--line); border-radius: .75rem; overflow-wrap: anywhere; }
+#tau .tau-list p { margin: 0; white-space: pre-wrap; }
+#tau .tau-list small { color: var(--muted); }
+#tau .tau-list button { justify-self: start; margin-top: .25rem; }
+#tau-admin-status:empty { display: none; }
 
 @media (max-width:48rem) {
   body, body.sidebar-collapsed { grid-template-columns: minmax(0,1fr); }

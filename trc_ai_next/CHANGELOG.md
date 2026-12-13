@@ -1,5 +1,12 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.7
+
+- Neue responsive Admin-Seite „TAU Steuerung“ für Reward-Wissen, simulierten Zustand, Autonomie-/Dream-Schalter, Aufgaben, Ereignisse und reale Systemressourcen.
+- Belohnungswissen wird im Admin-Bereich hinzugefügt, gesucht und mit Bestätigung gelöscht. Der Inhalt wird physisch aus PostgreSQL entfernt; ein content-freier Tombstone bleibt für Restore-Schutz und Audit erhalten.
+- Backup-Wiederherstellung entfernt Inhalte, deren Tombstones seit dem Backup bestehen. Alte soft-gelöschte Reward-Einträge werden bei Migration 008 bereinigt.
+- Die Oberfläche kennzeichnet ausdrücklich, dass Reward-Wissen noch nicht automatisch in TAUs Antwortkontext einfließt und dass ein separates TAU Remote Add-on noch fehlt.
+
 ## 0.5.6
 
 - Während TAU denkt oder ein Werkzeug ausführt, wird kein zusätzlicher Platzhaltertext im Antwortverlauf angezeigt. Der Status erscheint nur an der visuellen Anzeige.

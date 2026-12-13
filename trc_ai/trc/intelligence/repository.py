@@ -63,13 +63,26 @@ def search_reward_memory(actor, query="", category=None, limit=20):
             (actor, query, query, category, category, min(max(limit, 1), 100))).fetchall()
 
 
-def delete_reward_memory(actor, memory_id, request_id, reason):
-    """Idempotent deletion with durable tombstone; protected memory is a different table."""
+def reward_memory_count(actor):
     with storage.connect() as conn:
-        row = conn.execute("""UPDATE tau_reward_memory SET deleted_at=now()
-            WHERE actor=%s AND id=%s AND deleted_at IS NULL RETURNING id""", (actor, memory_id)).fetchone()
+        return conn.execute("SELECT count(*) FROM tau_reward_memory WHERE actor=%s AND deleted_at IS NULL", (actor,)).fetchone()[0]
+
+
+def delete_reward_memory(actor, memory_id, request_id, reason):
+    """Physically remove reward content while retaining a content-free restore tombstone."""
+    with storage.connect(row_factory=dict_row) as conn:
+        prior = conn.execute("SELECT memory_id FROM tau_reward_tombstones WHERE actor=%s AND request_id=%s",
+                             (actor, request_id)).fetchone()
+        if prior:
+            return str(prior["memory_id"]) == str(memory_id)
+        row = conn.execute("DELETE FROM tau_reward_memory WHERE actor=%s AND id=%s RETURNING id",
+                           (actor, memory_id)).fetchone()
         if not row:
             return False
+        remaining = conn.execute("SELECT 1 FROM tau_reward_memory WHERE actor=%s AND id=%s",
+                                  (actor, memory_id)).fetchone()
+        if remaining:
+            raise RuntimeError("reward memory deletion could not be verified")
         conn.execute("""INSERT INTO tau_reward_tombstones(id,actor,memory_id,reason,request_id)
             VALUES (%s,%s,%s,%s,%s) ON CONFLICT(request_id) DO NOTHING""",
                      (uuid4(), actor, memory_id, reason[:500], request_id))
@@ -77,6 +90,13 @@ def delete_reward_memory(actor, memory_id, request_id, reason):
                      (actor, Jsonb({"memory_id": str(memory_id)})))
         conn.execute("UPDATE tau_state SET emotion='loss_signal',updated_at=now() WHERE actor=%s", (actor,))
         return True
+
+
+def tau_events(actor, limit=30):
+    with storage.connect(row_factory=dict_row) as conn:
+        return conn.execute("""SELECT event_type,payload,created_at FROM tau_events
+            WHERE actor=%s ORDER BY created_at DESC,id DESC LIMIT %s""",
+            (actor, min(max(limit, 1), 100))).fetchall()
 
 
 def memories(actor, profile, query=""):

@@ -209,7 +209,14 @@ def install(app, authorize, read_model, require_database, ApiError):
         if role != "admin":
             raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
         state = await database_task(repository.tau_snapshot, store.ACTOR.get())
-        return {**state, "memory_count": len(await database_task(repository.search_reward_memory, store.ACTOR.get()))}
+        return {**state, "memory_count": await database_task(repository.reward_memory_count, store.ACTOR.get())}
+
+    @app.get("/api/v1/admin/tau/events")
+    async def tau_events(request: Request, limit: int = Query(default=30, ge=1, le=100)):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        return {"events": await database_task(repository.tau_events, store.ACTOR.get(), limit)}
 
     @app.get("/api/v1/admin/tau/knowledge")
     async def tau_knowledge(request: Request, query: str = "", category: str | None = None):

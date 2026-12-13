@@ -937,6 +937,153 @@
     } catch (error) { byId("route-test-result").textContent = error.message; }
   });
 
+  const tauEmotions = {neutral:"Neutral",curious:"Neugierig",satisfied:"Zufrieden",motivated:"Motiviert",focused:"Konzentriert",
+    uncertain:"Unsicher",disappointed:"Enttäuscht",concerned:"Besorgt",loss_signal:"Negatives Verlustsignal",recovery:"Erholung"};
+  const tauEvents = {knowledge_granted:"Wissen gewährt",knowledge_deleted:"Belohnungswissen entfernt",autonomy_paused:"Autonomie pausiert",
+    autonomy_resumed:"Autonomie fortgesetzt",dream_mode_changed:"Dream Mode geändert"};
+  let tauLoadSequence = 0;
+
+  function tauLine(parent, tag, text, css = "") {
+    const node = document.createElement(tag);
+    if (css) node.className = css;
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  }
+
+  function tauDate(value) {
+    if (!value) return "—";
+    const date = new Date(value);
+    return Number.isNaN(date.valueOf()) ? "—" : new Intl.DateTimeFormat("de-DE", {dateStyle:"medium",timeStyle:"short"}).format(date);
+  }
+
+  function renderTauKnowledge(entries) {
+    const list = byId("tau-knowledge-list");
+    list.replaceChildren();
+    if (!entries.length) { tauLine(list,"li","Keine passenden Belohnungswissen-Einträge."); return; }
+    for (const entry of entries) {
+      const item = tauLine(list,"li","");
+      tauLine(item,"strong",`${entry.title} · ${entry.category}`);
+      tauLine(item,"small",`Erstellt ${tauDate(entry.created_at)} · Quelle ${entry.source || "unbekannt"}`);
+      const details = document.createElement("details");
+      const summary = tauLine(details,"summary","Inhalt anzeigen");
+      summary.setAttribute("aria-label",`Inhalt von ${entry.title} anzeigen`);
+      tauLine(details,"p",entry.content);
+      item.append(details);
+      const remove = button("Wissen entfernen", async () => {
+        const ok = window.confirm(`„${entry.title}“ dauerhaft aus dem Belohnungswissen entfernen? Geschützte Erinnerungen werden nicht verändert.`);
+        if (!ok) return;
+        const reason = window.prompt("Grund für die Entfernung (wird im Löschprotokoll gespeichert):", "Vom Benutzer angefordert");
+        if (!reason?.trim()) return;
+        try {
+          const result = await api("admin/tau/knowledge/delete",jsonBody("POST",{
+            memory_id:entry.id,request_id:crypto.randomUUID(),reason:reason.trim(),confirmed:true,
+          }));
+          if (!result.deleted || !result.verified) throw new Error("Der Eintrag konnte nicht physisch entfernt und überprüft werden.");
+          byId("tau-admin-status").textContent = "Belohnungswissen physisch entfernt; der content-freie Tombstone schützt vor Wiederherstellung aus einem älteren Backup.";
+          await loadTauAdmin();
+        } catch (error) { byId("tau-admin-status").textContent = error.message; }
+      });
+      item.append(remove);
+    }
+  }
+
+  function renderTauEvents(events) {
+    const list = byId("tau-events-list");
+    list.replaceChildren();
+    if (!events.length) { tauLine(list,"li","Noch keine TAU-Ereignisse protokolliert."); return; }
+    for (const row of events) {
+      const item = tauLine(list,"li","");
+      tauLine(item,"strong",`${tauEvents[row.event_type] || row.event_type} · ${tauDate(row.created_at)}`);
+      if (row.payload && Object.keys(row.payload).length) tauLine(item,"small",JSON.stringify(row.payload));
+    }
+  }
+
+  function renderTauJobs(jobs) {
+    const list = byId("tau-jobs-list");
+    list.replaceChildren();
+    const active = jobs.filter(job => ["queued","running","pending"].includes(job.state));
+    if (!active.length) { tauLine(list,"li","Keine aktiven Hintergrundaufgaben."); return; }
+    for (const job of active) {
+      const item = tauLine(list,"li","");
+      tauLine(item,"strong",`${job.kind || job.task_class || "Hintergrundauftrag"} · ${job.state}`);
+      tauLine(item,"small",`Priorität ${job.priority ?? "—"} · Aktualisiert ${tauDate(job.updated_at || job.created_at)}`);
+      const cancel = button("Aufgabe abbrechen", async () => {
+        try { await api(`intelligence/jobs/${encodeURIComponent(job.id)}/cancel`,jsonBody("POST",{})); await loadTauAdmin(); }
+        catch (error) { byId("tau-admin-status").textContent = error.message; }
+      });
+      item.append(cancel);
+    }
+  }
+
+  async function loadTauAdmin() {
+    const attempt = ++tauLoadSequence;
+    byId("tau-admin-status").textContent = "TAU-Zustand wird geladen …";
+    try {
+      const query = new URLSearchParams({query:byId("tau-search").value.trim()});
+      const [state,knowledge,events,jobs] = await Promise.all([
+        api("admin/tau/state"),api(`admin/tau/knowledge?${query}`),api("admin/tau/events?limit=30"),api("intelligence/jobs"),
+      ]);
+      if (attempt !== tauLoadSequence || currentPage !== "tau") return;
+      byId("tau-emotion").textContent = tauEmotions[state.emotion] || state.emotion || "Unbekannt";
+      byId("tau-motivation").textContent = Object.entries(state.motivation || {}).map(([key,value])=>`${key}: ${value}`).join(" · ") || "Keine Zähler";
+      byId("tau-memory-count").textContent = String(state.memory_count ?? knowledge.entries.length);
+      byId("tau-updated").textContent = tauDate(state.updated_at);
+      byId("tau-autonomy-paused").checked = Boolean(state.autonomy_paused);
+      byId("tau-dream-enabled").checked = Boolean(state.dream_enabled);
+      renderTauKnowledge(knowledge.entries || []);
+      renderTauEvents(events.events || []);
+      renderTauJobs(jobs.jobs || []);
+      byId("tau-admin-status").textContent = "Zustand und Listen stammen aus dem TRC-AI-Backend.";
+      try {
+        const system = await api("system/status");
+        if (attempt !== tauLoadSequence) return;
+        const r = system.resources;
+        const gib = value => value == null ? "Unbekannt" : `${(value/1024**3).toFixed(1)} GiB`;
+        byId("tau-cpu").textContent = r.visible_cpu_count ?? "Unbekannt";
+        byId("tau-load").textContent = r.system_load_1m ?? "Unbekannt";
+        byId("tau-ram").textContent = `${gib(r.system_memory_available_bytes)} frei / ${gib(r.system_memory_total_bytes)}`;
+        byId("tau-disk").textContent = `${gib(r.data_disk_free_bytes)} frei / ${gib(r.data_disk_total_bytes)}`;
+      } catch {
+        for (const id of ["tau-cpu","tau-load","tau-ram","tau-disk"]) byId(id).textContent = "Messwert nicht verfügbar";
+      }
+    } catch (error) {
+      if (attempt === tauLoadSequence) byId("tau-admin-status").textContent = error.message;
+    }
+  }
+
+  byId("tau-refresh").addEventListener("click",()=>void loadTauAdmin());
+  byId("tau-search").addEventListener("search",()=>void loadTauAdmin());
+  byId("tau-search").addEventListener("keydown",event=>{ if(event.key==="Enter"){event.preventDefault();void loadTauAdmin();} });
+  byId("tau-control-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      await api("admin/tau/control",jsonBody("PUT",{
+        paused:byId("tau-autonomy-paused").checked,dream_enabled:byId("tau-dream-enabled").checked,
+      }));
+      byId("tau-admin-status").textContent = "Steuerflags gespeichert; ein Hintergrund-Worker wertet sie in diesem Build noch nicht aus.";
+      await loadTauAdmin();
+    } catch (error) { byId("tau-admin-status").textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  byId("tau-grant-form").addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button = event.submitter;
+    button.disabled = true;
+    try {
+      await api("admin/tau/knowledge",jsonBody("POST",{
+        category:byId("tau-category").value.trim(),title:byId("tau-title").value.trim(),content:byId("tau-content").value.trim(),
+      }));
+      byId("tau-title").value = "";
+      byId("tau-content").value = "";
+      byId("tau-admin-status").textContent = "Belohnungswissen gespeichert und durchsuchbar. Die automatische Nutzung im Antwortkontext ist noch nicht integriert.";
+      await loadTauAdmin();
+    } catch (error) { byId("tau-admin-status").textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+
   window.intelligence = {
     login(value) {
       identity=value;
@@ -971,7 +1118,7 @@
       const changed = currentPage !== page;
       currentPage=page;
       document.body.classList.toggle("chat-active",page==="chat");
-      const admin = ["uebersicht","betrieb","routing","netzwerk","system","backup"].includes(page);
+      const admin = ["uebersicht","betrieb","routing","netzwerk","system","backup","tau"].includes(page);
       document.body.classList.toggle("admin-active", admin);
       if (admin) byId("administration").open=true;
       if (changed) setSidebar(sidebarOpen && !mobile.matches);
@@ -985,6 +1132,7 @@
       if (page==="chat") void refreshDetail();
       else detailStream?.abort();
       if (page==="routing" && identity?.role==="admin") void loadAdmin();
-    }
+    },
+    loadTauAdmin,
   };
 })();

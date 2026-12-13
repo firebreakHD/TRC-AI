@@ -52,7 +52,7 @@ async function poll() {
 }
 
 function navigate() {
-  const pages = ["chat", "briefing", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk", "backup"];
+  const pages = ["chat", "briefing", "routing", "uebersicht", "dokumente", "betrieb", "system", "netzwerk", "backup", "tau"];
   const hash = location.hash.slice(1);
   const page = pages.includes(hash) && (hash === "chat" || accessRole === "admin") ? hash : "chat";
   for (const id of pages) {
@@ -68,6 +68,7 @@ function navigate() {
   if (page === "betrieb" && accessRole) void loadBackend();
   if (page === "netzwerk" && accessRole) void window.integrations?.load();
   if (page === "backup") void window.trcBackup?.load();
+  if (page === "tau" && accessRole === "admin") void window.intelligence?.loadTauAdmin();
 }
 window.addEventListener("hashchange", () => { window.setupWizard?.close(); navigate(); });
 

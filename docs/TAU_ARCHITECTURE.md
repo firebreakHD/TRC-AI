@@ -2,6 +2,14 @@
 
 Stand: 13. Dezember 2026 · Basis: `dev` Commit `a414437`.
 
+## Umsetzungsstand DEV 0.5.7
+
+Die responsive Seite **Verwaltung → TAU Steuerung** zeigt den gespeicherten simulierten Zustand und Motivationszähler, fügt Reward-Wissen hinzu, sucht und löscht Einträge, schaltet die gespeicherten Autonomie-/Dream-Flags und listet Ereignisse, aktive TRC-Aufgaben sowie verfügbare Host-CPU-/RAM-/Datenträgerwerte.
+
+Grenzen dieses Builds: Reward-Wissen ist in PostgreSQL gespeichert und über diese Admin-Seite suchbar, wird aber noch nicht automatisch in TAUs Antwortkontext geladen. Der Grant erhöht derzeit nur den `knowledge_acquisition`-Zähler; es gibt noch keinen vollständigen, extern verifizierten Reward-Loop oder ein Wissensbudget. „Bestrafen“ ist kein Punktabzug: das bestätigte Löschen eines Reward-Eintrags entfernt den Inhalt physisch und setzt das simulierte Verlustsignal. Die Autonomie-/Dream-Schalter werden persistent angezeigt; ein Dream-Worker wertet sie noch nicht aus. Die Seite zeigt aktuelle TRC-Jobs und einfache Hostmesswerte; sie misst keine Minecraft-TPS, Ollama-Auslastung oder HA-Latenz. Ein separates TAU Remote Add-on/PWA ist weiterhin offen.
+
+Das Löschen schreibt einen content-freien Tombstone in PostgreSQL. Die Backup-Wiederherstellung bewahrt bestehende Tombstones und entfernt damit markierte Reward-Inhalte auch aus älteren Sicherungen; Migration 008 bereinigt zuvor soft-gelöschte Inhalte. Reward-Wissen wird nicht in Qdrant projiziert. Geschützte TRC-Erinnerungen liegen in einer anderen Tabelle und werden durch diese Funktion nicht adressiert.
+
 Dieses Dokument konkretisiert den TAU-Auftrag auf der bestehenden TRC-AI-Codebasis. Es begründet keine zweite Intelligence Engine und keine neuen Datenbankcontainer. Die Komponenten sind logische Python-Module im vorhandenen `trc_ai_next`-Add-on, außer TAU Remote, das ein eigenes HA-Add-on wird.
 
 ## Tatsächlicher Ausgangspunkt

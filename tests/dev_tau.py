@@ -35,6 +35,10 @@ def call(method, route, data=None, status=200):
         return result
 
 
+def sql(query):
+    return docker("exec", "-u", "trc", INSTANCE, "psql", "-At", "-h", "/run/postgresql", "trc", "-c", query)
+
+
 def main():
     docker("volume", "create", INSTANCE)
     try:
@@ -70,6 +74,28 @@ def main():
         rejected_memory = call("PUT", memory, {"name": "Altprofil-Test", "value": "nicht schreiben",
                                                 "scope": "friday"}, status=422)
         assert rejected_memory["error"]["code"] == "inactive_memory_scope", rejected_memory
+        granted = call("POST", "api/v1/admin/tau/knowledge", {
+            "category":"kultur","title":"Reward-Test","content":"Dauerhaft gespeicherter Testinhalt.",
+        }, status=201)
+        memory_id = granted["id"]
+        assert call("GET", "api/v1/admin/tau/state")["memory_count"] == 1
+        found = call("GET", "api/v1/admin/tau/knowledge?query=Reward-Test&category=kultur")["entries"]
+        assert any(row["id"] == memory_id for row in found), found
+        toggled = call("PUT", "api/v1/admin/tau/control", {"paused":True,"dream_enabled":True})
+        assert toggled["autonomy_paused"] and toggled["dream_enabled"], toggled
+        deleted = call("POST", "api/v1/admin/tau/knowledge/delete", {
+            "memory_id":memory_id,"request_id":str(uuid4()),"reason":"Automatisierter Löschtest","confirmed":True,
+        })
+        assert deleted == {"deleted":True,"verified":True}, deleted
+        assert call("GET", "api/v1/admin/tau/state")["memory_count"] == 0
+        assert not call("GET", "api/v1/admin/tau/knowledge?query=Reward-Test")["entries"]
+        assert sql(f"SELECT count(*) FROM tau_reward_memory WHERE id='{memory_id}'") == "0"
+        assert sql(f"SELECT count(*) FROM tau_reward_tombstones WHERE memory_id='{memory_id}'") == "1"
+        protected = call("GET", "api/v1/intelligence/memory?profile=tau")["memories"]
+        assert any(item["name"] == "TAU-Test" for item in protected), protected
+        events = call("GET", "api/v1/admin/tau/events?limit=30")["events"]
+        assert any(row["event_type"] == "knowledge_granted" for row in events), events
+        assert any(row["event_type"] == "knowledge_deleted" for row in events), events
         print("DEV API: einziges Profil TAU, keine JARVIS/FRIDAY-Erstellung, neuer Chat standardmäßig TAU.")
 
         if os.environ.get("TRC_DEV_TAU_BROWSER") == "1":
@@ -93,6 +119,13 @@ def main():
                     expect(page.locator("#chat-profile-fixed")).to_have_count(0)
                     expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()
                     expect(page.locator("[data-chat-choice='friday']")).to_be_hidden()
+                    page.get_by_role("link", name="TAU Steuerung").click()
+                    expect(page.locator("#tau-title")).to_be_visible()
+                    expect(page.get_by_role("heading", name="Wissen gewähren")).to_be_visible()
+                    expect(page.get_by_role("heading", name="Belohnungswissen")).to_be_visible()
+                    expect(page.get_by_role("heading", name="Betriebsmodi")).to_be_visible()
+                    expect(page.get_by_text("kein Strafpunkte-Modus", exact=False)).to_be_visible()
+                    expect(page.get_by_text("separates TAU Remote Add-on", exact=False)).to_be_visible()
                     if mobile:
                         expect(page.get_by_role("button", name="Allgemeines Wissen")).to_be_visible()
                         expect(page.get_by_role("button", name="Internes Wissen")).to_be_visible()

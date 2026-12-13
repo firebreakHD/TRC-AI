@@ -448,8 +448,8 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
     if "agent" in areas:
         conn.execute("""INSERT INTO tau_reward_tombstones SELECT * FROM tau_restore_tombstones
                      ON CONFLICT (request_id) DO NOTHING""")
-        conn.execute("""UPDATE tau_reward_memory m SET deleted_at=COALESCE(m.deleted_at,t.deleted_at)
-                     FROM tau_reward_tombstones t WHERE m.id=t.memory_id AND m.actor=t.actor""")
+        conn.execute("""DELETE FROM tau_reward_memory m USING tau_reward_tombstones t
+                     WHERE m.id=t.memory_id AND m.actor=t.actor""")
         if cross or channel()[0] == "dev":
             conn.execute("UPDATE intelligence_jobs SET state='cancelled',lease_until=NULL WHERE state IN ('queued','running')")
     if "briefing" in areas:
