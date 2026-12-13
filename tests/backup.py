@@ -268,7 +268,7 @@ def main():
                "-c", "umask 077; cat > /data/options.json", input=json.dumps({
                    "admin_token": ADMIN, "workflow_token": WORKFLOW, "rag_chat_model": "local-model",
                }))
-        docker("run", "-d", "--name", NAME, "-e", "TRC_RELEASE_CHANNEL=stable", "-v", NAME + ":/data", "-p", "127.0.0.1::8099", *[arg for key in ("TRC_RELEASE_VERSION",) if os.environ.get(key) for arg in ("-e", key)], IMAGE)
+        docker("run", "-d", "--name", NAME, "-e", "TRC_RELEASE_CHANNEL=dev", "-v", NAME + ":/data", "-p", "127.0.0.1::8099", *[arg for key in ("TRC_RELEASE_VERSION",) if os.environ.get(key) for arg in ("-e", key)], IMAGE)
         URL = "http://" + docker("port", NAME, "8099/tcp") + "/"
         wait(lambda: request("GET", "healthz"))
         request("GET", BASE, status=401, token=WORKFLOW)
@@ -301,7 +301,7 @@ def main():
         sources = request("GET", "api/v1/admin/network")["services"]
         assert any("36599" in str(row) for row in sources), sources
         incompatible_backup()
-        reference = request("POST", "api/v1/intelligence/chats", {"profile":"jarvis", "mode":"auto"}, status=201)
+        reference = request("POST", "api/v1/intelligence/chats", {"profile":"tau", "mode":"auto"}, status=201)
         seed_knowledge(reference["id"])
         request("PUT", "api/v1/admin/network/services/n8n", {"enabled":True, "internal_url":"http://127.0.0.1:36598"})
         now = datetime.now(UTC).isoformat()
