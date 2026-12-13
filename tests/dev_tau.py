@@ -60,9 +60,9 @@ def main():
         for inactive in ("jarvis", "friday"):
             result = call("POST", "api/v1/intelligence/chats", {"profile": inactive}, status=422)
             assert result["error"]["code"] == "inactive_profile", result
-        created = call("POST", "api/v1/intelligence/chats", {})
+        created = call("POST", "api/v1/intelligence/chats", {}, status=201)
         assert created["profile"] == "tau", created
-        explicit = call("POST", "api/v1/intelligence/chats", {"profile": "tau"})
+        explicit = call("POST", "api/v1/intelligence/chats", {"profile": "tau"}, status=201)
         assert explicit["profile"] == "tau", explicit
         assert set(call("GET", "api/v1/admin/intelligence")["policy"]["profiles"]) == {"tau"}
         memory = "api/v1/intelligence/memory"
