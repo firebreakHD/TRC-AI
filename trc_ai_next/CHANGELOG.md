@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.15
+
+- Das kleine TAU-Dreieck und die eigenständige Visualansicht reagieren auf neu gewährtes oder gelöschtes Belohnungswissen mit grüner beziehungsweise roter Animation.
+- Die Chatoberfläche zeigt bei diesen Backendereignissen eine kurze textliche Rückmeldung. Der Zustand ist ausdrücklich simuliert; es werden keine Behauptungen über echtes Empfinden dargestellt.
+- Die Anzeige liest ausschließlich bestätigte TAU-Ereignisse aus der bestehenden Admin-API und prüft sie höchstens alle 30 Sekunden, solange die Oberfläche sichtbar ist.
+
 ## 0.5.14
 
 - Browser-Zoom ist in der TRC-Oberfläche deaktiviert. Künftige KI-Zeichnungen und andere Visualisierungen können mit `data-zoom-surface` eigene Zoomgesten bereitstellen.

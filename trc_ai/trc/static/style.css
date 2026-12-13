@@ -157,12 +157,14 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 @keyframes tau-node { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
 #chat:has(#chat-messages:not(:empty)) #chat-older { position: relative; z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
-  .tau-trace,.tau-scan,.tau-core,.tau-node { animation: none !important; }
+  .tau-trace,.tau-scan,.tau-core,.tau-node,.tau-stage-visual[data-state="knowledge-received"],.tau-stage-visual[data-state="knowledge-loss"],.tau-message-avatar,.chat-tau-feedback { animation: none !important; }
 }
 #chat-empty h2 { margin: 0; font-size: clamp(1.75rem,5vw,2.85rem); letter-spacing: -.055em; font-weight: 670; }
 .bubble { overflow-wrap: anywhere; padding: .48rem 0; margin: 0 0 1.2rem; line-height: 1.62; }
 .bubble.tau-message { display: grid; grid-template-columns: 1.15rem minmax(0,1fr); column-gap: .45rem; align-items: start; }
 .tau-message-avatar { width: 1.15rem; height: 1.15rem; margin-top: .52rem; color: var(--tau-cyan); fill: none; stroke: currentColor; stroke-width: 1.35; stroke-linejoin: round; }
+.tau-message-avatar[data-state="knowledge-received"] { color:#57efa2; animation:tau-feedback-happy 1.15s ease-in-out 3; }
+.tau-message-avatar[data-state="knowledge-loss"] { color:#ff596d; animation:tau-feedback-loss .2s ease-in-out 8; }
 .bubble-content { min-width: 0; }
 .bubble.tau-message > .bubble-controls { grid-column: 2; }
 .bubble p { margin: .25rem 0 .52rem; }
@@ -232,6 +234,17 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 .tau-stage-visual[data-state="error"] { color:#ffae83; }
 .tau-stage-visual[data-state="error"] .tau-frame { stroke:#ffae83; }
 .tau-stage-visual[data-state="ready"] .tau-core { animation-duration:5.2s; }
+.tau-stage-visual[data-state="knowledge-received"] { color:#57efa2; --tau-cyan:#57efa2; --tau-blue:#42bd85; animation:tau-feedback-happy 1.15s ease-in-out 3; }
+.tau-stage-visual[data-state="knowledge-loss"] { color:#ff596d; --tau-cyan:#ff596d; --tau-blue:#d84459; animation:tau-feedback-loss .2s ease-in-out 8; }
+.tau-stage-visual[data-state="knowledge-received"] .tau-structure { stroke:#86ffd0; stroke-opacity:.9; }
+.tau-stage-visual[data-state="knowledge-loss"] .tau-structure { stroke:#ff8b98; stroke-opacity:.9; }
+.tau-stage-reaction { position:absolute; inset:auto 0 -2rem; margin:0; text-align:center; color:var(--muted); font-size:.92rem; }
+.chat-tau-feedback { max-width:46rem; margin:0 auto .75rem; padding:.7rem .85rem; border:1px solid #6c748e66; border-radius:.8rem; color:var(--text); background:var(--raised); animation:tau-feedback-in .2s ease-out; }
+.chat-tau-feedback[data-state="knowledge-received"] { border-color:#37dc8a; color:#b9ffdc; }
+.chat-tau-feedback[data-state="knowledge-loss"] { border-color:#ff5367; color:#ffc0c7; }
+@keyframes tau-feedback-happy { 50% { transform:scale(1.055); filter:drop-shadow(0 0 24px #37dc8a); } }
+@keyframes tau-feedback-loss { 25% { transform:translateX(-4px) rotate(-1deg); } 75% { transform:translateX(4px) rotate(1deg); } }
+@keyframes tau-feedback-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 
 @media (max-width:48rem) {
   body, body.sidebar-collapsed { grid-template-columns: minmax(0,1fr); }

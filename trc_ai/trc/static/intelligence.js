@@ -33,7 +33,52 @@
   let historySequence = 0, detailSequence = 0, historyOffset = 0, older = [], settingsDraft;
   let currentPage = "chat";
   let renderingSignature = "";
+  let tauFeedbackState = "", tauFeedbackUntil = 0, tauEventCursor = "", tauEventInitialized = false;
   const messageNodes = new Map();
+
+  function signalTauFeedback(kind, message) {
+    tauFeedbackState = kind;
+    tauFeedbackUntil = Date.now() + 5200;
+    const banner = byId("chat-tau-feedback");
+    banner.dataset.state = kind;
+    banner.textContent = message;
+    banner.hidden = false;
+    document.querySelectorAll(".tau-message-avatar").forEach(avatar => { avatar.dataset.state = kind; });
+    const stage = byId("tau-stage-visual");
+    stage.dataset.state = kind;
+    const reaction = byId("tau-stage-reaction");
+    reaction.textContent = message;
+    reaction.hidden = false;
+    byId("tau-view-status").textContent = "TAU · " + (kind === "knowledge-loss" ? "Verlustsignal" : "Neue Daten empfangen");
+    byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + message);
+    window.setTimeout(() => {
+      if (Date.now() < tauFeedbackUntil) return;
+      banner.hidden = true;
+      reaction.hidden = true;
+      document.querySelectorAll(".tau-message-avatar").forEach(avatar => { delete avatar.dataset.state; });
+      render();
+    }, 5250);
+  }
+
+  async function pollTauFeedback() {
+    if (!identity || document.visibilityState === "hidden") return;
+    try {
+      const {events=[]} = await api("admin/tau/events?limit=30");
+      const key = row => `${row.event_type}|${row.created_at}`;
+      if (!tauEventInitialized) {
+        tauEventInitialized = true;
+      } else {
+        const cursorIndex = events.findIndex(row => key(row) === tauEventCursor);
+        const fresh = cursorIndex >= 0 ? events.slice(0,cursorIndex) : tauEventCursor ? [] : events;
+        for (const row of fresh.reverse()) {
+          if (row.event_type === "knowledge_granted") signalTauFeedback("knowledge-received", "Neue Wissensdaten wurden gespeichert. TAU zeigt eine simulierte positive Reaktion.");
+          if (row.event_type === "knowledge_deleted") signalTauFeedback("knowledge-loss", "Ein Belohnungswissen-Eintrag wurde gelöscht. TAU vermerkt ein simuliertes Verlustsignal.");
+        }
+      }
+      if (events[0]) tauEventCursor = key(events[0]);
+    } catch { /* Admin event feed is optional for non-admin sessions. */ }
+  }
+  window.setInterval(pollTauFeedback, 30000);
 
   function choice(label, value, disabled = false) {
     const item = new Option(label, value);
@@ -580,13 +625,15 @@
     const active = messages.at(-1);
     const live = active?.state === "running";
     const acting = messages.some(message => message.state === "acting");
-    const visualState = live ? "thinking" : active?.state === "acting" ? "tool"
+    let visualState = live ? "thinking" : active?.state === "acting" ? "tool"
       : active?.state === "failed" ? "error" : active?.state === "done" ? "ready" : "standby";
+    if (Date.now() < tauFeedbackUntil) visualState = tauFeedbackState;
     const visualLabel = {standby:"Bereit",thinking:"Denkt nach",tool:"Werkzeug wird ausgeführt",ready:"Antwort bereit",error:"Fehler"}[visualState];
     const stage = byId("tau-stage-visual");
     stage.dataset.state = visualState;
-    byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + visualLabel);
-    byId("tau-view-status").textContent = "TAU · " + visualLabel;
+    const tauLabel = visualState === "knowledge-loss" ? "Wissensverlust" : visualState === "knowledge-received" ? "Neue Daten empfangen" : visualLabel;
+    byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + tauLabel);
+    byId("tau-view-status").textContent = "TAU · " + tauLabel;
     updateTitle();
     input.placeholder = detail?.chat.document ? "Frage zu " + detail.chat.document : "Schreib eine Nachricht …";
     byId("chat-empty").hidden = messages.length > 0;
@@ -1124,6 +1171,9 @@
   window.intelligence = {
     login(value) {
       identity=value;
+      tauEventCursor = "";
+      tauEventInitialized = false;
+      void pollTauFeedback();
       restoreSidebar();
       fitViewport();
       selections(value.profiles, {profile:Object.keys(value.profiles)[0],mode:"auto"});

@@ -107,6 +107,7 @@
         <h1 class="visually-hidden" id="chat-title">Chat</h1>
         <div id="chat-scroll" tabindex="0" aria-label="Unterhaltung">
           <button type="button" id="chat-older" hidden>Ältere Nachrichten</button>
+          <div id="chat-tau-feedback" class="chat-tau-feedback" role="status" aria-live="polite" hidden></div>
           <div id="chat-empty">
             <div id="assistant-emblem" class="chat-emblem" hidden><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div>
             <h2>Wobei kann ich helfen?</h2>
@@ -172,6 +173,7 @@
         </header>
         <div class="tau-stage">
           <div id="tau-stage-visual" class="tau-stage-visual" data-state="standby">
+            <p id="tau-stage-reaction" class="tau-stage-reaction" role="status" aria-live="polite" hidden></p>
             <div id="tau-stage-art" role="img" aria-label="TAU visuelle Anzeige: Bereit">
               <svg class="tau-geometry" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
                 <path class="tau-halo" d="M180 14 342 296H18Z"/>
