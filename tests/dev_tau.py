@@ -115,6 +115,28 @@ def main():
                     expect(page.locator("#assistant-emblem")).to_be_hidden()
                     expect(page.locator("#tau-presence .tau-trace")).to_be_visible()
                     expect(page.locator("#tau-visual-status")).to_have_text("TAU · Bereit")
+                    # In a conversation TAU must occupy its own row above the
+                    # first message; sticky positioning overlaps that bubble on
+                    # narrow viewports while the response is being prepared.
+                    page.evaluate("""() => {
+                      const empty = document.querySelector('#chat-empty');
+                      empty.hidden = true;
+                      const bubble = document.createElement('article');
+                      bubble.className = 'bubble user';
+                      bubble.id = 'tau-layout-test-bubble';
+                      bubble.textContent = 'Kannst was zeichnen?';
+                      document.querySelector('#chat-messages').append(bubble);
+                    }""")
+                    assert page.locator("#tau-presence").evaluate("el => getComputedStyle(el).position") == "relative"
+                    tau_box = page.locator("#tau-presence").bounding_box()
+                    bubble_box = page.locator("#tau-layout-test-bubble").bounding_box()
+                    assert tau_box["y"] + tau_box["height"] <= bubble_box["y"], (tau_box, bubble_box)
+                    screenshot_dir = os.environ.get("TRC_TEST_SCREENSHOTS")
+                    if screenshot_dir:
+                        os.makedirs(screenshot_dir, exist_ok=True)
+                        page.screenshot(path=os.path.join(screenshot_dir, f"tau-chat-layout-{viewport['width']}.png"))
+                    page.locator("#tau-layout-test-bubble").evaluate("el => el.remove()")
+                    page.locator("#chat-empty").evaluate("el => el.hidden = false")
                     expect(page.locator("#chat-profile")).to_be_hidden()
                     expect(page.locator("#chat-profile-fixed")).to_have_count(0)
                     expect(page.locator("[data-chat-choice='tau']")).to_be_hidden()

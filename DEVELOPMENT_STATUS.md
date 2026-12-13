@@ -77,3 +77,9 @@ Der gemeinsame Katalog ersetzt die bisherige Dropdown-Seite. Obsidian hat einen 
 ## DEV-Stabilisierung nach 0.5.1
 
 Die Bestandsaufnahme trennt Betreiberbefunde von reproduzierten Codepfaden. Der Kandidat 0.5.2 verbindet Providerdiagnose, Webchat-Zeitbudgets, automatische Quellenauswahl, lesende Obsidian-Diagnose und die Überarbeitung der Verwaltung. Nächste Abnahme sind die Update- und Suchkette mit synthetischen Testdaten in der Release-CI sowie die anschließende Prüfung auf dem Fujitsu. [Audit und Plan](docs/DEV_STABILISIERUNG.md) · [HAOS-Abnahme](docs/HAOS_DEV_ABNAHME.md)
+# DEV 0.5.9 – Chat-Layout TAU
+
+- Behoben: Das TAU-Visual lag im Gespräch durch `position: sticky` und negativen unteren Abstand über der ersten Nachricht.
+- Änderung: Im Gespräch belegt TAU einen eigenen kompakten Platz vor der Nachrichtenliste; im leeren Chat bleibt die große zentrierte Darstellung erhalten.
+- Regression: Browserprüfung misst die Begrenzungsrahmen von TAU und der ersten Nachricht auf 1440×900 und 390×844 und speichert Screenshots im CI-Artefakt.
+- Nächster Schritt: CI-Abschluss prüfen, danach DEV-Prerelease 0.5.9 bereitstellen. Auf dem Fujitsu bleibt die HAOS-Ansicht durch den Benutzer zu bestätigen.

@@ -70,6 +70,7 @@ jobs:
       - name: Verify the TAU-only DEV profile contract on desktop and mobile
         env:
           TRC_DEV_TAU_BROWSER: "1"
+          TRC_TEST_SCREENSHOTS: ci-preview
         run: python tests/dev_tau.py
       - name: Test portable backup, restore and recovery
         env:

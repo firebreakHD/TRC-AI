@@ -159,7 +159,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 @keyframes tau-node { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
 #tau-presence { --tau-cyan: #62dce8; --tau-blue: #548bff; }
 #tau-presence .tau-geometry { filter: drop-shadow(0 0 10px color-mix(in srgb,var(--tau-cyan) 28%,transparent)); }
-#chat:has(#chat-messages:not(:empty)) #tau-presence { position: sticky; top: .25rem; left: auto; transform: none; width: 4.25rem; height: 4.25rem; margin: 0 auto -4.25rem; border-radius: 50%; background: color-mix(in srgb,var(--surface) 78%,transparent); backdrop-filter: blur(8px); }
+#chat:has(#chat-messages:not(:empty)) #tau-presence { position: relative; z-index: 0; top: auto; left: auto; transform: none; width: 4.25rem; height: 4.25rem; margin: .25rem auto .85rem; border-radius: 50%; background: color-mix(in srgb,var(--surface) 78%,transparent); backdrop-filter: blur(8px); }
 #chat:has(#chat-messages:not(:empty)) .tau-visual-status { bottom: -.45rem; font-size: .43rem; letter-spacing: .08em; white-space: nowrap; }
 #chat:has(#chat-messages:not(:empty)) #chat-older { position: relative; z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
