@@ -168,9 +168,11 @@ jobs:
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           remote_version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
-          remote_ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$remote_version"
-          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$remote_version" -f tau_remote/Dockerfile -t "$remote_ref" .
+          remote_ref="ghcr.io/firebreakhd/tau-remote-amd64:$remote_version"
+          remote_latest="ghcr.io/firebreakhd/tau-remote-amd64:latest"
+          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$remote_version" -f tau_remote/Dockerfile -t "$remote_ref" -t "$remote_latest" .
           echo "remote_ref=$remote_ref" >> "$GITHUB_OUTPUT"
+          echo "remote_latest=$remote_latest" >> "$GITHUB_OUTPUT"
       - name: Publish the development and TAU Remote images
         env:
           DEV_IMAGE: ${{ steps.image.outputs.ref }}
@@ -180,6 +182,19 @@ jobs:
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$DEV_IMAGE"
           docker push "${{ steps.image.outputs.remote_ref }}"
+          docker push "${{ steps.image.outputs.remote_latest }}"
+      - name: Make the standalone TAU Remote image public for Home Assistant
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if gh api --method PATCH /user/packages/container/tau-remote-amd64/visibility --field visibility=public; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
       - name: Publish the tested DEV prerelease
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.13
+
+- TAU Remote wird als eigenständiges Home-Assistant-Add-on mit eigenem GHCR-Image veröffentlicht. Das bisherige gemeinsame Image mit TRC-AI DEV entfällt.
+- Der Store-Eintrag erhält eine reguläre Add-on-Version und bleibt im DEV-Repository neben TRC-AI DEV installierbar.
+- Repository-Prüfungen stellen sicher, dass TAU Remote und TRC-AI DEV getrennte Container-Images verwenden.
+
 ## 0.5.12
 
 - Der TAU-Knopf befindet sich in der Kopfzeile des geöffneten Seitenmenüs, direkt über der Chatsuche. Im geschlossenen Chat erscheint er nicht.

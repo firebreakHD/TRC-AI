@@ -21,6 +21,7 @@ version = config["version"]
 assert version == contract["info"]["version"] == re.search(r'^VERSION = "(.*)"$', app, re.M)[1]
 assert f"ARG BUILD_VERSION={version}" in dockerfile
 assert repo["url"] == config["url"]
+assert repo["name"] == "TRC-AI DEV"
 assert config["arch"] == ["amd64"]
 assert config["backup"] == "cold"
 assert config["ports"] == {f'{config["ingress_port"]}/tcp': None}
@@ -43,8 +44,9 @@ assert not any(dev["ports"].values())
 assert not any(dev["options"][role+"_token"] for role in ("admin", "chat", "workflow"))
 assert remote["arch"] == ["amd64"] and remote["ingress"] and remote["panel_admin"]
 assert remote["boot"] == "manual" and remote["stage"] == "experimental"
-assert remote["image"] == "ghcr.io/firebreakhd/trc-ai-next-{arch}"
-assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-tau\.[0-9]+\.[0-9]+\.[0-9]+", remote["version"])
+assert remote["image"] == "ghcr.io/firebreakhd/tau-remote-{arch}"
+assert remote["image"] != dev["image"]
+assert re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", remote["version"])
 assert "ports" not in remote and "map" not in remote
 assert remote["options"]["trc_ai_admin_token"] == ""
 assert "trc_ai_admin_token" in remote["schema"]

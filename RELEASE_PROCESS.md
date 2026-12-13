@@ -11,7 +11,7 @@ Der Add-on-Store lädt einen Checkout je Repository-Adresse. Ein Katalog bietet 
 
 ## DEV-Build und gemeinsame Quelle
 
-`trc_ai/` ist die einzige Build-Quelle. `trc_ai_next/` enthält die DEV-Store-Metadaten und Grafiken. CI prüft beide Manifeste und die gemeinsame Konfiguration. Nach erfolgreicher CI kann der explizite DEV-Tag `next-v0.5.1` das Image `ghcr.io/firebreakhd/trc-ai-next-amd64:0.5.1` veröffentlichen. Die Pflege des Image-Tags benötigt eine neue DEV-Version. Vor Freigabe des Store-Eintrags muss der anonyme Pull des Images funktionieren. GitHub Container Registry kann neue Pakete zunächst privat führen. Ein Push auf `dev` allein löst keine Image-Veröffentlichung aus.
+`trc_ai/` ist die Build-Quelle des Assistenten. `trc_ai_next/` enthält dessen DEV-Store-Metadaten und Grafiken. `tau_remote/` ist ein eigenständiges, nebengeordnetes Home-Assistant-Add-on mit separatem Dockerfile, Store-Manifest und Container-Image. CI validiert alle Store-Einträge, baut beide Images getrennt und veröffentlicht TAU Remote als öffentliches Paket `ghcr.io/firebreakhd/tau-remote-amd64`. Der DEV-Katalogname lautet `TRC-AI DEV`; Stable bleibt unter `TRC-AI`. Nach erfolgreicher CI veröffentlicht ein `dev`-Push die DEV- und Remote-Images. Vor der Installation muss der anonyme Pull beider Images funktionieren.
 
 Ein freigegebenes Stable-Update nutzt den bestehenden Store-Branch `codex/backend-integration`. Der Stable-Tag baut und testet den Stand mit der bisher ausgelieferten Version als Upgrade-Fixture. Nach Veröffentlichung und Prüfsummenabgleich zieht der Store-Kanal auf den geprüften Commit nach. [Stable-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.8.0)
 

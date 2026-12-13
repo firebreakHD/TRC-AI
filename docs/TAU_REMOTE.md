@@ -4,7 +4,7 @@ TAU Remote is a separate, lightweight Home Assistant add-on in the existing TRC-
 
 ## Install in Home Assistant
 
-After the repository catalog includes this DEV commit and the `ghcr.io/firebreakhd/tau-remote-amd64` image is published, refresh the TRC-AI add-on store and install **TAU Remote**. The add-on is visible to Home Assistant administrators and opens through Home Assistant Ingress. It does not expose a host port, mount HAOS paths, use the Supervisor API, or receive a Docker socket.
+Add the DEV catalog URL `https://github.com/firebreakHD/TRC-AI#dev` in Home Assistant under **Settings → Add-ons → Add-on Store → ⋮ → Repositories**. It appears as **TRC-AI DEV**, separately from the Stable **TRC-AI** catalog. If it is already listed, reload the **TRC-AI DEV** repository. Search there for the display name **TAU Remote**. It is a sibling add-on entry beside **TRC-AI DEV**, not a page or option inside that add-on. The DEV catalog publishes TAU Remote from its own image (`ghcr.io/firebreakhd/tau-remote-amd64`) and publishes the assistant backend from a separate image. The add-on opens through Home Assistant Ingress. It does not expose a host port, mount HAOS paths, use the Supervisor API, or receive a Docker socket.
 
 On the Remote add-on Configuration page, set:
 
@@ -33,6 +33,6 @@ The current DEV backend does not implement a knowledge-budget grant, a punishmen
 
 ## Updating and rollback
 
-Update TRC-AI DEV and TAU Remote from the same repository catalog when each has a new version. Remote has its own add-on version and an isolated image tag (`0.1.0-tau.0.1.0` initially) in the already authorized TRC-AI DEV registry package. If a Remote update fails, use Home Assistant's add-on backup/restore or reinstall the previous Remote image release while keeping the existing TRC-AI DEV configuration and database. Remote stores no independent user memory.
+Update TRC-AI DEV and TAU Remote from the same DEV catalog when each has a new version. Remote has its own add-on version (`0.1.1`) and its own image package, separate from the TRC-AI DEV image. If a Remote update fails, reinstall the previous Remote image release while keeping the existing TRC-AI DEV configuration and database. Remote stores no independent user memory.
 
 Automated proxy tests cover Ingress base paths, server-side token use, route allowlisting, same-origin write markers, and grant forwarding. A real HAOS installation and iPhone Add to Home Screen flow still require operator verification.
