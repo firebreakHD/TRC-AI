@@ -957,6 +957,13 @@
     return Number.isNaN(date.valueOf()) ? "—" : new Intl.DateTimeFormat("de-DE", {dateStyle:"medium",timeStyle:"short"}).format(date);
   }
 
+  function tauRequestId() {
+    return globalThis.crypto?.randomUUID?.() || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, bit => {
+      const value = Math.floor(Math.random() * 16);
+      return (bit === "x" ? value : (value & 3) | 8).toString(16);
+    });
+  }
+
   function renderTauKnowledge(entries) {
     const list = byId("tau-knowledge-list");
     list.replaceChildren();
@@ -977,7 +984,7 @@
         if (!reason?.trim()) return;
         try {
           const result = await api("admin/tau/knowledge/delete",jsonBody("POST",{
-            memory_id:entry.id,request_id:crypto.randomUUID(),reason:reason.trim(),confirmed:true,
+            memory_id:entry.id,request_id:tauRequestId(),reason:reason.trim(),confirmed:true,
           }));
           if (!result.deleted || !result.verified) throw new Error("Der Eintrag konnte nicht physisch entfernt und überprüft werden.");
           byId("tau-admin-status").textContent = "Belohnungswissen physisch entfernt; der content-freie Tombstone schützt vor Wiederherstellung aus einem älteren Backup.";
