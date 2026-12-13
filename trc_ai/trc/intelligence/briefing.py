@@ -25,7 +25,7 @@ MAIL_ADDRESS = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9.-]+\.[A-
 Source = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")]
 MessageId = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]{1,256}$")]
 Revision = Annotated[int, Field(ge=1, strict=True)]
-Profile = Literal["jarvis", "friday"]
+Profile = Literal["jarvis", "friday", "tau"]
 AREAS = ("emails", "calendar", "tasks", "news", "reports", "market-prices")
 MARKET_WATCH = ("XAU", "XAG", "BTC", "NVDA")
 

@@ -279,7 +279,7 @@
       const selection = choice.dataset.chatChoice;
       const assistant = byId("chat-profile");
       const mode = byId("chat-mode");
-      assistant.value = selection === "friday" ? "friday" : selection === "all" ? "jarvis" : assistant.value;
+      assistant.value = ["friday", "tau"].includes(selection) ? selection : selection === "all" ? "jarvis" : assistant.value;
       mode.value = selection === "internal" ? "knowledge" : "auto";
       void saveSelection({profile:assistant.value, mode:mode.value});
     });

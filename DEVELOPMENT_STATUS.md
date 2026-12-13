@@ -1,5 +1,19 @@
 # Entwicklungsstand und aktualisierter Plan
 
+## TAU-Auftrag – Bestandsaufnahme (13. Dezember 2026)
+
+Der neueste Checkout von `dev` ist `a414437` (nach `next-v0.5.1`); Stable-Tags reichen bis `v0.7.0`. Die im älteren Status beschriebene 0.5.2-Fassung ist Kandidat, kein getaggtes Release. Die vollständige Zielarchitektur, Wiederverwendungsmatrix, Konflikte, Reihenfolge und Abnahmegrenzen stehen in [TAU_ARCHITECTURE.md](docs/TAU_ARCHITECTURE.md). Der Auftrag ist mehrphasig; Motivation/Reward-Wissen, sichere Löschung, Resource Manager, Dream Mode, Self-Development, TAU Remote und Visual/Display sind im aktuellen Stand nicht implementiert und dürfen nicht als fertig gelten.
+
+**Nächster konkreter Schritt:** Datenmodell und Migration für klassifiziertes Memory, persistente Motivation/Emotion und Audit entwerfen, einschließlich Tombstone-/Backup-Semantik; anschließend vorhandene RAG- und Memory-Pfade mit Regressionen anbinden. Vor dem n8n-Containerzugriff sind Version, HAOS/Supervisor-Mechanismen und Privilegien real zu inventarisieren. Hardware-RAM und Live-Ressourcen bleiben unbekannt bis zur Fujitsu-Abnahme.
+
+**Fortschritt am selben Auftrag:** Migration `006_autonomy.sql` ergänzt persistente neutrale TAU-Zustände, getrennte Reward-Einträge, Tombstones, Events, adaptive Strategiestatistik, Skill-Metadaten und Ressourcenproben. `repository.py` bietet grundlegende Zustands-, Reward-Such-, Gewährungs- und Löschfunktionen; Restore erhält bestehende Tombstones, damit ältere Archive keine bereits gelöschten Einträge reaktivieren. `autonomy.py` enthält fail-closed Hintergrundlastprüfung, evidenzgebundene Motivation und UCB1-Strategieauswahl. Diese Grundlagen sind noch nicht in API, Qdrant-Projektion, Scheduler oder UI verdrahtet und gelten ausdrücklich nicht als fertige Nutzerfunktion.
+
+**Prüfungen:** `PYTHONPATH=trc_ai python tests/autonomy_policy.py` und `python -m compileall -q trc_ai/trc/intelligence trc_ai/trc/backup` bestanden. `python tests/validate.py` konnte nicht starten, da `openapi_spec_validator` in der Umgebung fehlt. PostgreSQL-Migrationslauf und Restore-Integration benötigen den Projekt-Teststack und folgen als Nächstes.
+
+**Aktualisierung:** TAU ist jetzt optionales drittes Profil im Backend und in der mobilen Profilauswahl. Bestehende gespeicherte JARVIS/FRIDAY-Profile erhalten beim Lesen ein TAU-Default, ohne ihre Einstellungen zu überschreiben. Die Intelligence-API stellt Admin-Routen für TAU-Zustand, Reward-Wissen anzeigen/gewähren/löschen sowie Dream-/Autonomie-Schalter bereit; Profile, geschützte Memory-Einträge und Reward-Wissen bleiben getrennt. Das Memory-Schema erlaubt `tau` als Profil-Scope. Die Migration 006 wurde gegen PostgreSQL 18 mit `ON_ERROR_STOP` erfolgreich angewendet (8 TAU-Tabellen). Policy-Checks für JARVIS, FRIDAY und TAU, CI-Validierung, vier Netzwerktests, Python-Kompilierung, JS-Syntax und `git diff --check` bestanden.
+
+Der vollständige Add-on-Build wurde zweimal versucht und scheiterte beide Male vor App-Packaging im unveränderten `npm ci` des eingebetteten LiveSync Setup-Decoders mit `npm error Exit handler never called!`; die PostgreSQL-Migration lief separat erfolgreich. Die neuen Reward-/Autonomie-Endpunkte sind noch nicht mit UI-Tests oder Ende-zu-Ende-API/Restore-Tests abgedeckt. TAU-Auswahl/Grundlage ist damit implementiert; echter Dream Scheduler, Ressourcenadapter, Qdrant-Reward-Projektion und Löschankündigung mit separatem Bestätigungsdialog fehlen noch. TAU Remote Add-on, Display-API, Animationsengine und Self-Development-Ausführung sind nicht umgesetzt. Keine DEV-Version wurde veröffentlicht.
+
 Stand 3. Dezember 2026. Dieser Plan ergänzt V3.0. Der geprüfte Phase-B-Commit `540ae02` bleibt die Entwicklungsbasis. Die neue Nummerierung bezeichnet Arbeitspakete im selben `dev`-Branch.
 
 ## Bestand und Fortsetzung

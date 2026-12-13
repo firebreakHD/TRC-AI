@@ -36,8 +36,8 @@ def active_profile(value):
     return value
 
 
-ProfileId = Annotated[Literal["jarvis", "friday"], BeforeValidator(active_profile)]
-MemoryScope = Literal["shared", "jarvis", "friday"]
+ProfileId = Annotated[Literal["jarvis", "friday", "tau"], BeforeValidator(active_profile)]
+MemoryScope = Literal["shared", "jarvis", "friday", "tau"]
 MemoryName = Annotated[str, Field(min_length=1, max_length=80, pattern=r"^\S(?:.*\S)?$")]
 ENGINE_ERRORS = {
     "model_unconfigured": "Ollama ist für die Intelligence Engine nicht konfiguriert.",
@@ -101,8 +101,22 @@ class Observation(Command):
     ttl_seconds: int = Field(default=600, ge=1, le=86400)
 
 
-class Confirm(Command):
+class RewardGrant(Command):
+    category: str = Field(min_length=1, max_length=48, pattern=r"^[a-z][a-z0-9_-]*$")
+    title: str = Field(min_length=1, max_length=240)
+    content: str = Field(min_length=1, max_length=24000)
+
+
+class RewardDelete(Command):
+    memory_id: UUID
+    request_id: UUID
+    reason: str = Field(min_length=1, max_length=500)
     confirmed: Literal[True]
+
+
+class AutonomyToggle(Command):
+    paused: bool | None = None
+    dream_enabled: bool | None = None
 
 
 def install(app, authorize, read_model, require_database, ApiError):
@@ -153,7 +167,7 @@ def install(app, authorize, read_model, require_database, ApiError):
                 "auth_method":request.state.auth_method,"message_polling":True,"message_streaming":True}
 
     @app.get("/api/v1/intelligence/memory")
-    async def memory_list(request: Request, profile: Literal["jarvis", "friday"] = "jarvis"):
+    async def memory_list(request: Request, profile: Literal["jarvis", "friday", "tau"] = "jarvis"):
         await operator(request)
         return {"memories": await database_task(repository.memories, store.ACTOR.get(), profile)}
 
@@ -178,6 +192,53 @@ def install(app, authorize, read_model, require_database, ApiError):
         await database_task(repository.record_observation, store.ACTOR.get(), item.name, item.value, "Benutzereingabe",
                             item.ttl_seconds)
         return {"saved": True}
+
+    @app.get("/api/v1/admin/tau/state")
+    async def tau_state(request: Request):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        state = await database_task(repository.tau_snapshot, store.ACTOR.get())
+        return {**state, "memory_count": len(await database_task(repository.search_reward_memory, store.ACTOR.get()))}
+
+    @app.get("/api/v1/admin/tau/knowledge")
+    async def tau_knowledge(request: Request, query: str = "", category: str | None = None):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        rows = await database_task(repository.search_reward_memory, store.ACTOR.get(), query, category)
+        return {"entries": rows}
+
+    @app.post("/api/v1/admin/tau/knowledge", status_code=201)
+    async def tau_knowledge_grant(request: Request):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        item = await read_model(request, RewardGrant)
+        memory_id = await database_task(repository.grant_reward_memory, store.ACTOR.get(), item.category,
+                                        item.title, item.content)
+        return {"granted": True, "id": memory_id}
+
+    @app.post("/api/v1/admin/tau/knowledge/delete")
+    async def tau_knowledge_delete(request: Request):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        item = await read_model(request, RewardDelete)
+        deleted = await database_task(repository.delete_reward_memory, store.ACTOR.get(), item.memory_id,
+                                      item.request_id, item.reason)
+        return {"deleted": deleted, "verified": deleted}
+
+    @app.put("/api/v1/admin/tau/control")
+    async def tau_control(request: Request):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        item = await read_model(request, AutonomyToggle)
+        if item.paused is None and item.dream_enabled is None:
+            raise ApiError(422, "empty_control", "Mindestens einen TAU-Schalter angeben.")
+        state = await database_task(repository.set_tau_autonomy, store.ACTOR.get(), item.paused, item.dream_enabled)
+        return state
 
     @app.get("/api/v1/intelligence/jobs")
     async def job_list(request: Request):

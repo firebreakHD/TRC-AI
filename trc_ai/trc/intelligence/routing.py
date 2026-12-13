@@ -22,11 +22,12 @@ MODES = ("auto", "general", "knowledge", "documents", "market", "home")
 TOOLS = ("general", "knowledge", "documents", "market", "news", "research", "reports",
          "system", "home", "ha_action", "automation", "calendar", "tasks", "memory", "context")
 LABELS = {
-    "jarvis": "JARVIS", "friday": "FRIDAY",
+    "jarvis": "JARVIS", "friday": "FRIDAY", "tau": "TAU",
 }
 PROMPTS = {
     "jarvis": "Du bist JARVIS. Antworte technisch präzise, direkt und gelegentlich mit trockenem Humor.",
     "friday": "Du bist FRIDAY. Antworte professionell, freundlich und gut organisiert.",
+    "tau": "Du bist TAU, ein konfigurierbares Assistenzprofil. Antworte ruhig, aufmerksam und präzise. Emotionale Zustände sind simulierte Darstellungszustände.",
 }
 ENTITY = r"(?:light|switch|sensor|binary_sensor|person|device_tracker|climate|cover|lock|alarm_control_panel)\.[a-z0-9_]+"
 READ_ROUTES = {"market", "news", "research", "reports", "home", "system", "calendar", "tasks"}
@@ -108,11 +109,17 @@ class Policy(BaseModel):
 def policy():
     config = store.load_config("policy")
     if config is not None:
-        return Policy.model_validate(config)
+        value = Policy.model_validate(config)
+        if "tau" not in value.profiles:
+            value.profiles["tau"] = Profile(name="TAU", instruction=PROMPTS["tau"],
+                tools=[tool for tool in TOOLS if tool not in {"calendar", "tasks"}],
+                description="Ruhig und aufmerksam")
+        return value
     profiles = {
         ident: Profile(name=label, instruction=PROMPTS[ident], tools=[tool for tool in TOOLS if tool not in {"calendar","tasks"}],
-                       description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert"}[ident],
-                       voice={"jarvis":"männlich", "friday":"weiblich"}[ident])
+                       description={"jarvis":"Direkt und technisch", "friday":"Freundlich und organisiert",
+                                    "tau":"Ruhig und aufmerksam"}[ident],
+                       voice={"jarvis":"männlich", "friday":"weiblich", "tau":""}[ident])
         for ident,label in LABELS.items()
     }
     return Policy(profiles=profiles)
@@ -121,7 +128,7 @@ def policy():
 def check_policy(value):
     if value.chat_timeout < value.generation_timeout:
         return False
-    if set(value.profiles) != LABELS.keys():
+    if not {"jarvis", "friday"}.issubset(value.profiles) or not set(value.profiles).issubset(LABELS):
         return False
     if not all(set(profile.tools) <= set(TOOLS) and profile.preferred in MODES for profile in value.profiles.values()):
         return False

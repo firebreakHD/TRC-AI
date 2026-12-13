@@ -1,12 +1,82 @@
 """Transactional storage for explicit memories, context facts and agent jobs."""
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
+from uuid import uuid4
 
 from .. import storage
 
 
 class QueueFull(Exception):
     pass
+
+
+def tau_snapshot(actor):
+    """Return persistent TAU state, creating only the neutral default."""
+    with storage.connect(row_factory=dict_row) as conn:
+        conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
+        return conn.execute("SELECT motivation,emotion,autonomy_paused,dream_enabled,updated_at "
+                            "FROM tau_state WHERE actor=%s", (actor,)).fetchone()
+
+
+def set_tau_autonomy(actor, paused=None, dream_enabled=None):
+    with storage.connect() as conn:
+        conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
+        if paused is not None:
+            conn.execute("UPDATE tau_state SET autonomy_paused=%s,updated_at=now() WHERE actor=%s", (paused, actor))
+        if dream_enabled is not None:
+            conn.execute("UPDATE tau_state SET dream_enabled=%s,updated_at=now() WHERE actor=%s", (dream_enabled, actor))
+        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,%s,%s)",
+                     (actor, "autonomy_paused" if paused else "autonomy_resumed" if paused is not None else "dream_mode_changed",
+                      Jsonb({"paused": paused, "dream_enabled": dream_enabled})))
+        return conn.execute("SELECT motivation,emotion,autonomy_paused,dream_enabled,updated_at "
+                            "FROM tau_state WHERE actor=%s", (actor,)).fetchone()
+
+
+def record_tau_event(actor, event_type, payload):
+    with storage.connect() as conn:
+        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,%s,%s)",
+                     (actor, event_type, Jsonb(payload)))
+
+
+def grant_reward_memory(actor, category, title, content, source="user", provenance=None):
+    memory_id = uuid4()
+    with storage.connect() as conn:
+        conn.execute("""INSERT INTO tau_reward_memory(id,actor,category,title,content,source,provenance)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                     (memory_id, actor, category, title, content, source, Jsonb(provenance or {})))
+        conn.execute("""INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'knowledge_granted',%s)""",
+                     (actor, Jsonb({"memory_id": str(memory_id), "category": category})))
+        conn.execute("""INSERT INTO tau_state(actor,motivation,emotion) VALUES
+                     (%s,'{"knowledge_acquisition":1}'::jsonb,'curious') ON CONFLICT(actor) DO UPDATE SET
+                     motivation=jsonb_set(tau_state.motivation,'{knowledge_acquisition}',
+                       to_jsonb(COALESCE((tau_state.motivation->>'knowledge_acquisition')::int,0)+1)),
+                     emotion='curious',updated_at=now()""", (actor,))
+    return str(memory_id)
+
+
+def search_reward_memory(actor, query="", category=None, limit=20):
+    with storage.connect(row_factory=dict_row) as conn:
+        return conn.execute("""SELECT id,category,title,content,source,provenance,created_at
+            FROM tau_reward_memory WHERE actor=%s AND deleted_at IS NULL
+            AND (%s='' OR strpos(lower(title||' '||content),lower(%s))>0)
+            AND (%s IS NULL OR category=%s) ORDER BY created_at DESC LIMIT %s""",
+            (actor, query, query, category, category, min(max(limit, 1), 100))).fetchall()
+
+
+def delete_reward_memory(actor, memory_id, request_id, reason):
+    """Idempotent deletion with durable tombstone; protected memory is a different table."""
+    with storage.connect() as conn:
+        row = conn.execute("""UPDATE tau_reward_memory SET deleted_at=now()
+            WHERE actor=%s AND id=%s AND deleted_at IS NULL RETURNING id""", (actor, memory_id)).fetchone()
+        if not row:
+            return False
+        conn.execute("""INSERT INTO tau_reward_tombstones(id,actor,memory_id,reason,request_id)
+            VALUES (%s,%s,%s,%s,%s) ON CONFLICT(request_id) DO NOTHING""",
+                     (uuid4(), actor, memory_id, reason[:500], request_id))
+        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'knowledge_deleted',%s)",
+                     (actor, Jsonb({"memory_id": str(memory_id)})))
+        conn.execute("UPDATE tau_state SET emotion='loss_signal',updated_at=now() WHERE actor=%s", (actor,))
+        return True
 
 
 def memories(actor, profile, query=""):

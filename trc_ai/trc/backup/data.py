@@ -22,7 +22,9 @@ OPTIONS = Path("/run/trc/options.json")
 PG = {
     "imports": ("workflow_records", "workflow_requests"),
     "knowledge": ("rag_index", "rag_documents", "rag_chunks", "rag_jobs", "rag_worker"),
-    "agent": ("intelligence_memory", "intelligence_observations", "intelligence_jobs"),
+    "agent": ("intelligence_memory", "intelligence_observations", "intelligence_jobs", "tau_state",
+              "tau_reward_memory", "tau_reward_tombstones", "tau_events", "tau_adaptive_strategies",
+              "tau_skills", "tau_resource_samples", "tau_autonomy_config"),
     "briefing": ("briefing_drafts", "briefing_done_mail"),
 }
 CHAT = ("chats", "messages", "attachments")
@@ -413,6 +415,11 @@ def expected_members(manifest):
 
 def pg_restore(conn, zipfile, manifest, areas, cross):
     tables = [table for area in areas for table in PG.get(area, ())]
+    # Deletion tombstones outlive any imported snapshot. Restoring an older agent
+    # archive must never resurrect explicitly deleted reward knowledge.
+    preserve_tables = {"tau_reward_tombstones"} if "agent" in areas and "tau_reward_tombstones" in tables else set()
+    if preserve_tables:
+        conn.execute("CREATE TEMP TABLE tau_restore_tombstones ON COMMIT DROP AS SELECT * FROM tau_reward_tombstones")
     layout = pg_layout(conn)
     if "market" in areas:
         restore_market(conn, zipfile, manifest, layout)
@@ -423,8 +430,12 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
             raise KeyError
     except (KeyError, TypeError) as exc:
         raise archive.Invalid("Die Tabellenspalten passen nicht zum Zielschema.") from exc
-    conn.execute(sql.SQL("TRUNCATE {}").format(sql.SQL(",").join(sql.Identifier("public", table) for table in tables)))
+    reset_tables = [table for table in tables if table not in preserve_tables]
+    if reset_tables:
+        conn.execute(sql.SQL("TRUNCATE {}").format(sql.SQL(",").join(sql.Identifier("public", table) for table in reset_tables)))
     for table in tables:
+        if table in preserve_tables:
+            continue
         with zipfile.open(f"pg/{table}.csv") as stream, conn.cursor().copy(copy_query(table, layout[table], "in")) as copy:
             while block := stream.read(archive.BLOCK):
                 copy.write(block)
@@ -435,6 +446,10 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
         conn.execute("""INSERT INTO rag_worker (phase,repair_requested) VALUES ('starting',true)
                      ON CONFLICT (singleton) DO UPDATE SET repair_requested=true""")
     if "agent" in areas:
+        conn.execute("""INSERT INTO tau_reward_tombstones SELECT * FROM tau_restore_tombstones
+                     ON CONFLICT (request_id) DO NOTHING""")
+        conn.execute("""UPDATE tau_reward_memory m SET deleted_at=COALESCE(m.deleted_at,t.deleted_at)
+                     FROM tau_reward_tombstones t WHERE m.id=t.memory_id AND m.actor=t.actor""")
         if cross or channel()[0] == "dev":
             conn.execute("UPDATE intelligence_jobs SET state='cancelled',lease_until=NULL WHERE state IN ('queued','running')")
     if "briefing" in areas:
