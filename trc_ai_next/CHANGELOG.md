@@ -1,5 +1,10 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.9
+
+- TAUs Visual bleibt im Chatverlauf in einer eigenen Zeile oberhalb der Nachrichten. Die Sticky-Positionierung mit negativem Abstand, die Nachrichten auf Mobilgeräten überdecken konnte, wurde entfernt.
+- Der DEV-Browsercheck prüft den Abstand zwischen TAU und erster Nachricht auf Desktop und Mobilgerät.
+
 ## 0.5.8
 
 - Das separate Add-on **TAU Remote** steht als mobile Steuerungsoberfläche mit eigenem Ingress, eigener Konfiguration und unabhängigem, namensraumgeschütztem Image-Tag bereit.
