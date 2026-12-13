@@ -19,7 +19,7 @@ def tau_snapshot(actor):
 
 
 def set_tau_autonomy(actor, paused=None, dream_enabled=None):
-    with storage.connect() as conn:
+    with storage.connect(row_factory=dict_row) as conn:
         conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
         if paused is not None:
             conn.execute("UPDATE tau_state SET autonomy_paused=%s,updated_at=now() WHERE actor=%s", (paused, actor))
