@@ -561,7 +561,8 @@
     byId("chat-mode").disabled = blocked;
     byId("chat-profile").disabled = blocked;
     notice.textContent = legacyProfile ? "Dieser historische Chat gehört zu einem in DEV deaktivierten Profil und ist schreibgeschützt. Starte einen neuen TAU-Chat; der Verlauf bleibt erhalten." : "";
-    const chatChoice = byId("chat-mode").value === "knowledge" ? "internal" : "all";
+    const chatChoice = byId("chat-mode").value === "knowledge" ? "internal"
+      : byId("chat-profile").value === "friday" ? "friday" : "all";
     for (const choice of mobileChoices) {
       choice.disabled = blocked;
       choice.setAttribute("aria-pressed", String(chatChoice === choice.dataset.chatChoice));
