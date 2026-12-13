@@ -126,6 +126,10 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-
 #chat-messages { max-width: 46rem; margin: auto; }
 #chat-older { display: block; margin: 0 auto 1rem; color: var(--accent); background: var(--tint); font-size: .8rem; }
 #chat-empty { min-height: 100%; display: grid; align-content: end; justify-items: center; padding: 1.25rem 0 clamp(2.5rem,9vh,6rem); text-align: center; }
+#chat-empty:has(#assistant-emblem:not([hidden])) { align-content: center; gap: 1.05rem; padding-block: 1.25rem; }
+#tau-presence[hidden], #assistant-emblem[hidden] { display: none !important; }
+.chat-emblem { width: 3.7rem; height: 3.7rem; display: grid; place-items: center; border-radius: 1.2rem; background: linear-gradient(145deg,var(--tint),var(--raised)); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--accent); }
+.chat-emblem .icon { width: 1.8rem; height: 1.8rem; }
 #tau-presence { position: absolute; z-index: 1; top: 40%; left: 50%; transform: translate(-50%,-50%); width: min(58vw,22rem); height: min(50vh,21rem); display: grid; place-items: center; color: var(--tau-cyan); pointer-events: none; }
 .tau-geometry { width: 100%; height: auto; overflow: visible; }
 .tau-halo { fill: color-mix(in srgb,var(--tau-blue) 8%,transparent); stroke: var(--tau-cyan); stroke-width: 20; stroke-opacity: .12; }
@@ -608,7 +612,9 @@ body.admin-active .integration-overview, body.admin-active .integration-detail {
 @media (max-width:48rem) {
   body.chat-active #app-bar { border-bottom-color: transparent; padding-inline: .85rem; }
   body.chat-active #chat-empty { gap: .75rem; }
+  body.chat-active #chat-empty:has(#assistant-emblem:not([hidden])) { align-content: center; gap: .75rem; }
   body.chat-active #chat-empty h2 { font-size: clamp(1.7rem,6vw,2.4rem); }
+  body.chat-active .chat-emblem { width: 3.2rem; height: 3.2rem; border: 0; box-shadow: none; background: var(--tint); }
   body.chat-active #tau-presence { width: min(72vw,18rem); }
   body.chat-active .tau-visual-status { font-size: .68rem; }
   body.chat-active .composer-region { padding: .3rem .85rem max(.48rem,env(safe-area-inset-bottom)); }

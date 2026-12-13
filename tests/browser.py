@@ -37,6 +37,8 @@ with sync_playwright() as playwright:
         page.get_by_label("Zugriffstoken").fill(token)
         page.get_by_label("Zugriffstoken").press("Enter")
         expect(page.locator("#workspace")).to_be_visible()
+        expect(page.locator("#tau-presence")).to_be_hidden()
+        expect(page.locator("#assistant-emblem")).to_be_visible()
         expect(page.locator("#chat-input")).to_be_visible()
         assert page.locator("#administration").evaluate("(node) => !node.open")
         expect(page.get_by_role("button", name="Neuer Chat", exact=True)).to_have_count(1)

@@ -1,5 +1,10 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.6
+
+- Während TAU denkt oder ein Werkzeug ausführt, wird kein zusätzlicher Platzhaltertext im Antwortverlauf angezeigt. Der Status erscheint nur an der visuellen Anzeige.
+- JARVIS- und FRIDAY-Oberflächen behalten ihr bisheriges Chat-Emblem; die TAU-Geometrie erscheint nur bei aktivem TAU-Profil.
+
 ## 0.5.5
 
 - TAU erhält beim Öffnen des Chats eine animierte, geometrische Dreiecksvisualisierung mit Innenlinien, wanderndem Licht und Statusreaktionen für Bereitschaft, Denken, Werkzeuge und Fehler.

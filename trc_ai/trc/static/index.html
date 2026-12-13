@@ -102,7 +102,7 @@
         <h1 class="visually-hidden" id="chat-title">Chat</h1>
         <div id="chat-scroll" tabindex="0" aria-label="Unterhaltung">
           <button type="button" id="chat-older" hidden>Ältere Nachrichten</button>
-          <div id="tau-presence" data-state="standby">
+          <div id="tau-presence" data-state="standby" hidden>
             <div id="tau-art" role="img" aria-label="TAU geometrische Anzeige">
             <svg class="tau-geometry" viewBox="0 0 360 320" aria-hidden="true" focusable="false">
               <path class="tau-halo" d="M180 14 342 296H18Z"/>
@@ -121,7 +121,10 @@
             </div>
             <p id="tau-visual-status" class="tau-visual-status" aria-live="polite" aria-atomic="true">TAU · Bereit</p>
           </div>
-          <div id="chat-empty"><h2>Wobei kann ich helfen?</h2></div>
+          <div id="chat-empty">
+            <div id="assistant-emblem" class="chat-emblem" hidden><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div>
+            <h2>Wobei kann ich helfen?</h2>
+          </div>
           <div id="chat-messages" aria-live="polite"></div>
         </div>
         <div class="composer-region">

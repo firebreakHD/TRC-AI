@@ -300,6 +300,10 @@
     }
     profile.value = chosen;
     profile.hidden = ids.length === 1;
+    const tauActive = (row?.profile || chosen) === "tau";
+    byId("tau-presence").hidden = !tauActive;
+    byId("assistant-emblem").hidden = tauActive;
+    document.body.classList.toggle("tau-profile-active", tauActive);
     for (const button of mobileChoices) {
       const profileChoice = button.dataset.chatChoice;
       button.hidden = ["jarvis", "friday", "tau"].includes(profileChoice)
@@ -406,6 +410,7 @@
     const chat = selected;
     const item = document.createElement("article");
     item.className = "bubble " + row.role;
+    item.hidden = row.role === "assistant" && row.state === "running" && !row.body && !row.components?.length;
     const footer = document.createElement("div");
     footer.className = "bubble-controls";
     const {sourceGroup, sources} = sourceDetails(row.sources || []);
@@ -422,7 +427,7 @@
         markdown:text => markdown(text,sources),
       })));
       item.append(blocks);
-    } else item.append(markdown(row.body || (row.state === "running" ? "Antwort wird vorbereitet …" : ""),sources));
+    } else if (row.body) item.append(markdown(row.body,sources));
     for (const file of row.attachments) {
       const label = document.createElement("p");
       label.className = "sent-file";
@@ -434,7 +439,9 @@
       route.textContent = routeLabel(row.route);
       footer.append(route);
     }
-    if (status[row.state]) footer.append(document.createTextNode(row.error || status[row.state]));
+    if (status[row.state] && !(row.role === "assistant" && row.state === "acting")) {
+      footer.append(document.createTextNode(row.error || status[row.state]));
+    }
     if (row.state === "done" && row.role === "assistant") footer.append(button("Kopieren", async () => {
       try { await navigator.clipboard.writeText(row.body); }
       catch { notice.textContent = "Kopieren ist über diese Verbindung nicht verfügbar."; }

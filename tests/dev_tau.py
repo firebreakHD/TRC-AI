@@ -86,6 +86,7 @@ def main():
                     page.get_by_role("button", name="Anmelden").click()
                     expect(page.get_by_text("Wobei kann ich helfen?", exact=True)).to_be_visible()
                     expect(page.locator("#tau-presence")).to_be_visible()
+                    expect(page.locator("#assistant-emblem")).to_be_hidden()
                     expect(page.locator("#tau-presence .tau-trace")).to_be_visible()
                     expect(page.locator("#tau-visual-status")).to_have_text("TAU · Bereit")
                     expect(page.locator("#chat-profile")).to_be_hidden()
