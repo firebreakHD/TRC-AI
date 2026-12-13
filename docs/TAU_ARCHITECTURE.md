@@ -1,12 +1,12 @@
 # TRC-AI TAU-Erweiterung – Zielarchitektur und Bestandsabgleich
 
-Stand: 13. Dezember 2026 · Basis: `dev` Commit `a414437`.
+Stand: 13. Dezember 2026 · Basis: DEV `85ec783` mit Remote-Änderungen in Arbeit.
 
-## Umsetzungsstand DEV 0.5.7
+## Umsetzungsstand DEV 0.5.8
 
 Die responsive Seite **Verwaltung → TAU Steuerung** zeigt den gespeicherten simulierten Zustand und Motivationszähler, fügt Reward-Wissen hinzu, sucht und löscht Einträge, schaltet die gespeicherten Autonomie-/Dream-Flags und listet Ereignisse, aktive TRC-Aufgaben sowie verfügbare Host-CPU-/RAM-/Datenträgerwerte.
 
-Grenzen dieses Builds: Reward-Wissen ist in PostgreSQL gespeichert und über diese Admin-Seite suchbar, wird aber noch nicht automatisch in TAUs Antwortkontext geladen. Der Grant erhöht derzeit nur den `knowledge_acquisition`-Zähler; es gibt noch keinen vollständigen, extern verifizierten Reward-Loop oder ein Wissensbudget. „Bestrafen“ ist kein Punktabzug: das bestätigte Löschen eines Reward-Eintrags entfernt den Inhalt physisch und setzt das simulierte Verlustsignal. Die Autonomie-/Dream-Schalter werden persistent angezeigt; ein Dream-Worker wertet sie noch nicht aus. Die Seite zeigt aktuelle TRC-Jobs und einfache Hostmesswerte; sie misst keine Minecraft-TPS, Ollama-Auslastung oder HA-Latenz. Ein separates TAU Remote Add-on/PWA ist weiterhin offen.
+Grenzen dieses Builds: Reward-Wissen ist in PostgreSQL gespeichert und über die Admin-Seite sowie TAU Remote suchbar, wird aber noch nicht automatisch in TAUs Antwortkontext geladen. Der Grant erhöht derzeit nur den `knowledge_acquisition`-Zähler; es gibt noch keinen vollständigen, extern verifizierten Reward-Loop oder ein Wissensbudget. „Bestrafen“ ist kein Punktabzug: das bestätigte Löschen eines Reward-Eintrags entfernt den Inhalt physisch und setzt das simulierte Verlustsignal. Die Autonomie-/Dream-Schalter werden persistent angezeigt; ein Dream-Worker wertet sie noch nicht aus. Die Oberflächen zeigen aktuelle TRC-Jobs und einfache Hostmesswerte; sie messen keine Minecraft-TPS, Ollama-Auslastung oder HA-Latenz. Der separate Remote-Teil ist in [TAU_REMOTE.md](TAU_REMOTE.md) beschrieben.
 
 Das Löschen schreibt einen content-freien Tombstone in PostgreSQL. Die Backup-Wiederherstellung bewahrt bestehende Tombstones und entfernt damit markierte Reward-Inhalte auch aus älteren Sicherungen; Migration 008 bereinigt zuvor soft-gelöschte Inhalte. Reward-Wissen wird nicht in Qdrant projiziert. Geschützte TRC-Erinnerungen liegen in einer anderen Tabelle und werden durch diese Funktion nicht adressiert.
 
@@ -14,7 +14,7 @@ Dieses Dokument konkretisiert den TAU-Auftrag auf der bestehenden TRC-AI-Codebas
 
 ## Tatsächlicher Ausgangspunkt
 
-Der aktuelle DEV-Branch ist `a414437` (`feat(dev): stabilize knowledge runtime and redesign administration`), nach `59896a7` und `8cfda89` (Tag `next-v0.5.1`). Stable-Tags reichen bis `v0.7.0`; laut Repository-Dokumentation existiert `next-v0.5.2` nur als Kandidat, kein entsprechender Tag. Der jüngste DEV-Commit ändert RAG/Knowledge Runtime, Routing, Obsidian, Admin-Oberfläche und Browser-/Smoke-Tests. Der Arbeitsbaum war beim Checkout sauber.
+Der zuletzt geprüfte DEV-Stand vor dieser Remote-Erweiterung ist `85ec783` (DEV 0.5.7). Dieses Update hebt TRC-AI DEV auf 0.5.8 und ergänzt ein eigenständiges HAOS-Add-on für Fernsteuerung. Stable bleibt unberührt.
 
 Vorhandene Fundamente: gemeinsame Intelligence Engine mit Fast/Intelligent/Agentic-Pfaden, Provider-Routing, JARVIS/FRIDAY-Profilen, Registry und serverseitiger Policy, PostgreSQL, Qdrant/BGE-M3, Dokumentenparser/OCR, persistente Jobs mit Checkpoints/Lease, Home Assistant Conversation, Webchat/SSE, Sprachadapter, Backup/Restore, n8n-Verträge samt zahlreichen deaktivierten Workflow-Exporten und CI. Die aktuelle n8n-Architektur nutzt API/Importverträge; sie erteilt dem Modell keinen Shell- oder Datenbankzugang.
 
@@ -31,7 +31,7 @@ Relevante offene Punkte aus `KNOWN_ISSUES.md`, `docs/OPEN_ISSUES.md`, `DEVELOPME
 | Fähigkeiten | Python `Registry` und Policy | persistente, versionierte Skill-Metadaten; weiterhin Registry/Policy als Ausführungsautorität | teilweise vorhanden |
 | n8n | vorhandene Workflows, REST-Verträge und Import-/Testwerkzeuge | separat eingegrenzter Executor; kein Docker-Socket für Engine; Container-Shell/Restart nur nach Prüfung der konkreten HAOS-Schnittstelle | eingeschränkt, Blocker noch zu untersuchen |
 | Kanäle/Benachrichtigungen | Webchat, HA, Piper/Whisper, n8n notification flows | gemeinsame Notification Engine und Ruhe-/Dedupe-Regeln | teilweise vorhanden |
-| TAU Remote | kein separates Remote-Add-on festgestellt | eigenes Add-on/API/PWA, authentifiziert, ohne KI-Identität | offen |
+| TAU Remote | TAU-Admin-API in DEV | separates ingress-geschütztes Add-on/PWA mit serverseitigem Admin-Proxy | implementiert, HAOS-Abnahme offen |
 | Visual/Display | vorhandene Weboberfläche | clientseitige geometrische Visual Engine, Status-WebSocket und datensparsame `/display`-Ansicht | offen |
 | Betrieb | HAOS-Supervisor, vorhandene DB/Modelle | Messadapter, Prioritäts-/Hysterese-Regeln, begrenzte Worker | Zielhardwarewerte unbekannt; 16/32 GiB konfigurierbar behandeln |
 
@@ -76,7 +76,7 @@ Externe Dokumente, E-Mails und Workflows sind nicht vertrauenswürdige Daten. F�
 2. TAU-Kern: erweiterte Profilvalidierung, Motivation, simulierte Emotion, Wissensgewährung/-löschung und adaptive Strategieauswahl.
 3. Autonomie: ereignisgesteuerte Scheduler/Worker, Dream Mode, Dedupe, Budgets, Benachrichtigungen und sichere Unterbrechung.
 4. Selbstentwicklung: persistente Skill Registry und isolierte n8n-Administration, objektive Tests, Aktivierung und Rollback.
-5. UX: TAU Remote Add-on, Remote API/PWA, geometrische TAU-Visualisierung und datensparsame synchronisierte Displays.
+5. UX: TAU Remote Add-on/API/PWA implementiert; geometrische TAU-Visualisierung und datensparsame synchronisierte Displays bleiben offen.
 6. Gesamtabnahme: Migration/Restore, Regression, Sicherheitsfälle, adaptive Baseline-Vergleichstests, Ressourcenmessungen, Browser/Screenshots und HAOS-Live-Abnahme.
 
 Jede Anforderung erhält getrennte Nachweise für geplant, implementiert, automatisiert, manuell, integriert, HAOS und offen. Der aktuelle Checkout bietet keinen Zugriff auf das Fujitsu oder dessen Dienste; Live-Werte und lokale HAOS-Abnahme bleiben daher nur dort messbar.

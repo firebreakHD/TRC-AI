@@ -27,11 +27,12 @@ assert config["ports"] == {f'{config["ingress_port"]}/tcp': None}
 if (manifest_path := root / "custom_components/trc_conversation/manifest.json").is_file():
     assert json.loads(manifest_path.read_text())["version"] == version
 
-# Supervisor enumerates both sibling manifests under one repository checkout.
+# Supervisor enumerates each sibling add-on manifest under one repository checkout.
 apps = {directory.name: yaml.safe_load((directory / "config.yaml").read_text())
         for directory in root.iterdir() if directory.is_dir() and (directory / "config.yaml").is_file()}
-assert set(apps) == {"trc_ai", "trc_ai_next"}, apps.keys()
+assert set(apps) == {"trc_ai", "trc_ai_next", "tau_remote"}, apps.keys()
 dev = apps["trc_ai_next"]
+remote = apps["tau_remote"]
 assert {entry["slug"] for entry in apps.values()} == set(apps)
 assert dev["url"] == config["url"] and dev["ingress"] and dev["boot"] == "manual"
 assert dev["stage"] == "experimental" and dev["image"] == "ghcr.io/firebreakhd/trc-ai-next-{arch}"
@@ -40,10 +41,19 @@ for field in ("arch", "backup", "ingress_port", "ports", "map", "schema", "optio
     assert dev[field] == config[field], field
 assert not any(dev["ports"].values())
 assert not any(dev["options"][role+"_token"] for role in ("admin", "chat", "workflow"))
+assert remote["arch"] == ["amd64"] and remote["ingress"] and remote["panel_admin"]
+assert remote["boot"] == "manual" and remote["stage"] == "experimental"
+assert remote["image"] == "ghcr.io/firebreakhd/tau-remote-{arch}"
+assert "ports" not in remote and "map" not in remote
+assert remote["options"]["trc_ai_admin_token"] == ""
+assert "trc_ai_admin_token" in remote["schema"]
+assert (root / "tau_remote/Dockerfile").is_file()
+remote_source = (root / "tau_remote/app.py").read_text()
+assert "NO_REDIRECT" in remote_source and "def api_route" in remote_source
 for filename in ("logo.png", "icon.png"):
     assert (root / "trc_ai_next" / filename).read_bytes() != (root / "trc_ai" / filename).read_bytes()
 assert not (root / "trc_ai_next/Dockerfile").exists()
-print("Zwei HAOS-App-Einträge unter einer Repository-URL und eine gemeinsame Build-Quelle geprüft.")
+print("Drei HAOS-App-Einträge unter einer Repository-URL geprüft, darunter TAU Remote.")
 
 validate(contract)
 schema = {"$ref": "#/components/schemas/Batch", "components": contract["components"]}
