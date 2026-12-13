@@ -987,8 +987,8 @@
             memory_id:entry.id,request_id:tauRequestId(),reason:reason.trim(),confirmed:true,
           }));
           if (!result.deleted || !result.verified) throw new Error("Der Eintrag konnte nicht physisch entfernt und überprüft werden.");
-          byId("tau-admin-status").textContent = "Belohnungswissen physisch entfernt; der content-freie Tombstone schützt vor Wiederherstellung aus einem älteren Backup.";
           await loadTauAdmin();
+          byId("tau-admin-status").textContent = "Belohnungswissen physisch entfernt; der content-freie Tombstone schützt vor Wiederherstellung aus einem älteren Backup.";
         } catch (error) { byId("tau-admin-status").textContent = error.message; }
       });
       item.append(remove);
@@ -1070,8 +1070,8 @@
       await api("admin/tau/control",jsonBody("PUT",{
         paused:byId("tau-autonomy-paused").checked,dream_enabled:byId("tau-dream-enabled").checked,
       }));
-      byId("tau-admin-status").textContent = "Steuerflags gespeichert; ein Hintergrund-Worker wertet sie in diesem Build noch nicht aus.";
       await loadTauAdmin();
+      byId("tau-admin-status").textContent = "Steuerflags gespeichert; ein Hintergrund-Worker wertet sie in diesem Build noch nicht aus.";
     } catch (error) { byId("tau-admin-status").textContent = error.message; }
     finally { button.disabled = false; }
   });
@@ -1085,8 +1085,8 @@
       }));
       byId("tau-entry-title").value = "";
       byId("tau-content").value = "";
-      byId("tau-admin-status").textContent = "Belohnungswissen gespeichert und durchsuchbar. Die automatische Nutzung im Antwortkontext ist noch nicht integriert.";
       await loadTauAdmin();
+      byId("tau-admin-status").textContent = "Belohnungswissen gespeichert und durchsuchbar. Die automatische Nutzung im Antwortkontext ist noch nicht integriert.";
     } catch (error) { byId("tau-admin-status").textContent = error.message; }
     finally { button.disabled = false; }
   });
