@@ -1,5 +1,10 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.19
+
+- Der TAU-Einstieg befindet sich als eigene volle Menüzeile in der linken Seitenleiste direkt oberhalb der Chatsuche.
+- Der separate TAU-Kopfzeilenbutton wurde entfernt; Menü öffnen, neuer Chat und Zurück bleiben in ihrer bisherigen Kopfzeile.
+
 ## 0.5.18
 
 - TAU Remote und die TRC-TAU-Ansicht teilen jetzt einen authentifizierten Live-Präsentationsstream für Belohnung, Wissenseingang, Verlust und Erholung.

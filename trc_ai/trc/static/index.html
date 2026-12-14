@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
   <title>TRC Intelligence</title>
-  <link rel="stylesheet" href="./ui/style.css?v=0.5.14">
+  <link rel="stylesheet" href="./ui/style.css?v=0.5.19">
   <script src="./ui/wizard.js?v=1" defer></script>
   <script src="./ui/app.js?v=0.5.12" defer></script>
   <script src="./ui/integrations.js?v=1" defer></script>
@@ -37,6 +37,9 @@
       <span class="admin-mark"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></span>
       <div><strong>TRC-AI</strong><span>Verwaltung</span></div>
     </div>
+    <a id="tau-sidebar-open" class="tau-sidebar-link" href="#tau-view" aria-label="TAU öffnen" title="TAU öffnen">
+      <svg class="icon" aria-hidden="true"><use href="#i-tau"/></svg><span>TAU</span>
+    </a>
     <div class="history-toolbar">
       <label class="history-search" for="chat-search">
         <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
@@ -81,9 +84,6 @@
         <svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg>
       </button>
       <span id="app-bar-label" aria-hidden="true">Chat</span>
-      <a id="tau-open" class="tau-launch" href="#tau-view" aria-label="TAU öffnen" title="TAU öffnen">
-        <svg class="icon" aria-hidden="true"><use href="#i-tau"/></svg><span>TAU</span>
-      </a>
       <button type="button" id="new-chat" class="icon-button" aria-label="Neuer Chat" title="Neuer Chat">
         <svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>
       </button>
