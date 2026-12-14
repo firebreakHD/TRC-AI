@@ -7,6 +7,10 @@
 3. Starte TRC-AI und öffne TRC Intelligence in der Home-Assistant-Seitenleiste. Mit Supervisor 2026.11 oder neuer gilt deine bestehende Home-Assistant-Admin-Sitzung.
 4. Setze bei Bedarf für n8n ein eigenes Workflow-Token. Direkte Browserzugriffe über einen separat konfigurierten Port verwenden weiterhin ein Admin- oder Chat-Token. `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'` erzeugt einen geeigneten Wert.
 
+### TRC-AI DEV aktualisieren
+
+Der Store-Eintrag **TRC-AI DEV** kommt aus dem bestehenden Repository `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`. Dieser Katalogbranch muss die DEV-Manifestversion veröffentlichen; der Quellcode und das Image werden auf `dev` gebaut. Aktuell ist **0.5.18** als [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.18) verfügbar. Nach der Katalogsynchronisierung im Home-Assistant-App-Store den vorhandenen Eintrag neu laden und unter **Einstellungen → Apps → TRC-AI DEV → Aktualisieren** installieren. Die Stable-App bleibt unberührt.
+
 [Upgrade](UPGRADE.md) · [Wissensdatenbank einrichten](KNOWLEDGE.md)
 
 ## Lokale Installation für isolierte Tests

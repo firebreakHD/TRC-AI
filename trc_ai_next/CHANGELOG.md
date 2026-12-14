@@ -1,5 +1,39 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.18
+
+- TAU Remote und die TRC-TAU-Ansicht teilen jetzt einen authentifizierten Live-Präsentationsstream für Belohnung, Wissenseingang, Verlust und Erholung.
+- Verlustgesten starten serverseitig sofort; bestätigte Löschungen verstärken den sichtbaren Zustand und veraltete Loslassmeldungen beenden keine neuere Geste.
+- Optionales HA-Skript `tau_voice_script` erhält TAUs Reaktion als Variable `message`; das Skript bestimmt Piper/Voice Incubator und den Ziel-Lautsprecher.
+
+## 0.5.17
+
+- TAU Remote nutzt jetzt die vorhandene TRC-AI-Admin-API für einen dauerhaft protokollierten Belohnungsklick.
+- Die Fernbedienung ist auf zwei Haltebuttons reduziert: Belohnen und Bestrafen. Die rote Aktion löscht pro drei Sekunden einen Reward-Wissen-Eintrag.
+
+## 0.5.16
+
+- TAU Remote wird ausschließlich im eigenständigen Repository `https://github.com/firebreakHD/TAU-Remote` angeboten und unabhängig aktualisiert.
+- Der doppelte TAU-Remote-Eintrag, sein Proxy-Code und sein Image-Build wurden aus dem TRC-AI-DEV-Repository entfernt.
+- Die TRC-TAU-Ansicht und kleine Chat-Dreiecke zeigen bestätigte Wissenszugänge und -löschungen als simulierte Zustandsreaktion mit kurzer Textmeldung.
+
+## 0.5.15
+
+- Das kleine TAU-Dreieck und die eigenständige Visualansicht reagieren auf neu gewährtes oder gelöschtes Belohnungswissen mit grüner beziehungsweise roter Animation.
+- Die Chatoberfläche zeigt bei diesen Backendereignissen eine kurze textliche Rückmeldung. Der Zustand ist ausdrücklich simuliert; es werden keine Behauptungen über echtes Empfinden dargestellt.
+- Die Anzeige liest ausschließlich bestätigte TAU-Ereignisse aus der bestehenden Admin-API und prüft sie höchstens alle 30 Sekunden, solange die Oberfläche sichtbar ist.
+
+## 0.5.14
+
+- Browser-Zoom ist in der TRC-Oberfläche deaktiviert. Künftige KI-Zeichnungen und andere Visualisierungen können mit `data-zoom-surface` eigene Zoomgesten bereitstellen.
+- Kopfzeile, Seitenmenü, Chat-Eingabe und Dialoge berücksichtigen iPhone-Safe-Areas; Schaltflächen haben einheitliche Mindesthöhe und dürfen ihre Beschriftung umbrechen.
+
+## 0.5.13
+
+- TAU Remote wird als eigenständiges Home-Assistant-Add-on mit eigenem GHCR-Image veröffentlicht. Das bisherige gemeinsame Image mit TRC-AI DEV entfällt.
+- Der Store-Eintrag erhält eine reguläre Add-on-Version und bleibt im DEV-Repository neben TRC-AI DEV installierbar.
+- Repository-Prüfungen stellen sicher, dass TAU Remote und TRC-AI DEV getrennte Container-Images verwenden.
+
 ## 0.5.12
 
 - Der TAU-Knopf befindet sich in der Kopfzeile des geöffneten Seitenmenüs, direkt über der Chatsuche. Im geschlossenen Chat erscheint er nicht.
@@ -15,14 +49,14 @@
 
 ## 0.5.10
 
-- Eine dauerhaft sichtbare TAU-Schaltfläche in der Kopfzeile öffnet eine eigene TAU-Ansicht unabhängig vom Chat.
-- Die mobile Schnellnavigation ist direkt nach dem Öffnen verfügbar und wird bei geöffnetem Seitenmenü ausgeblendet, damit Menüaktionen nicht verdeckt oder abgefangen werden.
-- Browserprüfungen decken den Einstieg und die Navigation auf Desktop und Mobilgeräten ab.
+- Ein dauerhaft sichtbarer TAU-Kopfknopf öffnet eine eigene TAU-Ansicht mit animiertem Dreieck und aktuellem Chatstatus. Die Darstellung ist von Chat und Verwaltung getrennt.
+- Auf Mobilgeräten bleibt eine Schnellnavigation für Chat, Briefing, Dokumente und TAU-Steuerung direkt unter der Kopfzeile sichtbar; sie erfordert kein vorheriges Öffnen oder Wischen des Verlaufsmenüs.
+- Der Browsercheck prüft Kopfzeile und Schnellnavigation direkt nach der Anmeldung sowie den Wechsel zwischen Chat und der eigenständigen TAU-Ansicht.
 
 ## 0.5.9
 
-- TAUs Visual bleibt im Chatverlauf in einer eigenen Zeile oberhalb der Nachrichten. Die Sticky-Positionierung mit negativem Abstand, die Nachrichten auf Mobilgeräten überdecken konnte, wurde entfernt.
-- Der DEV-Browsercheck prüft den Abstand zwischen TAU und erster Nachricht auf Desktop und Mobilgerät.
+- TAUs Visual bleibt im Chatverlauf in einer eigenen Zeile oberhalb der Nachrichten. Die bisherige Sticky-Positionierung mit negativem Abstand, die Nachrichten auf Mobilgeräten überdecken konnte, wurde entfernt.
+- Der DEV-Browsercheck prüft den Abstand zwischen TAU und erster Nachricht auf Desktop und Mobilgerät und speichert Prüfbilder.
 
 ## 0.5.8
 
