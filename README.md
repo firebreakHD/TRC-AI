@@ -1,18 +1,9 @@
-# TAU Remote Add-on repository
+# TAU Remote – umgezogen
 
-This branch contains the separately installable **TAU Remote** Home Assistant add-on.
-It connects to an existing TRC-AI installation and does not run another AI engine.
+TAU Remote wird ausschließlich im eigenen Repository entwickelt und veröffentlicht:
 
-## Add to Home Assistant
+`https://github.com/firebreakHD/TAU-Remote`
 
-In **Settings → Apps → App Store → ⋮ → Repositories**, add:
+Diese vollständige URL im Home-Assistant-App-Store hinzufügen. Dieser alte Branch enthält keinen installierbaren Remote-Eintrag mehr und wird nicht für Updates verwendet.
 
-`https://github.com/firebreakHD/TRC-AI#tau-remote`
-
-Then reload the app store and search for **TAU Remote** (with a space). The internal add-on slug is `tau_remote`.
-
-## Configure
-
-Install the add-on, set the TRC-AI base URL and its administrative token in the add-on configuration, then start it. The ingress panel opens the mobile control interface. The backend token remains server-side and is not sent to the browser.
-
-The repository is for amd64 Home Assistant installations. It requires the TRC-AI backend to be running and reachable from the add-on container.
+Bestehende alte Remote-Installationen zuerst in Home Assistant sichern und ihre TRC-URL sowie den Admin-Token in die separat installierte neue Remote übernehmen. Das Backend und dessen Wissen liegen weiterhin in TRC-AI; die Fernbedienung besitzt keine eigene Wissensdatenbank. Die Entfernung des Store-Eintrags deinstalliert keine bereits laufende App.
