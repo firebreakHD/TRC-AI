@@ -13,7 +13,7 @@ For TRC-AI DEV, use the Supervisor app DNS URL `http://trc-ai-next.local.hass.io
 
 ## Functions and limits
 
-TAU Remote is a single screen with two hold buttons: green **Belohnen** writes a persistent administrator reward event; red **Bestrafen** immediately requests one Reward-Wissen deletion and requests another confirmed deletion every three seconds while held. Release stops repeats. Confirmed knowledge changes animate the triangle and display a short text reaction in Remote and TRC-AI. Emotional reactions are simulated.
+TAU Remote is a single screen with two buttons: green **Belohnen** writes one persistent administrator reward event per press; red **Bestrafen** immediately requests one Reward-Wissen deletion and requests another confirmed deletion every three seconds while held. Release stops repeats. Confirmed knowledge changes animate the triangle and display a short text reaction in Remote and TRC-AI. Emotional reactions are simulated. The corrected shared stream and deletion path require TRC-AI DEV 0.5.20 and TAU Remote 0.1.14 or newer.
 
 Home Assistant Supervisor derives app DNS names from the add-on slug, replacing underscores with hyphens, and uses the `local.hass.io` DNS suffix. Port `8099` is the internal TRC-AI listener port, not a HAOS host-port mapping. See the [Supervisor app DNS implementation](https://github.com/home-assistant/supervisor/blob/main/supervisor/apps/app.py) and [DNS suffix](https://github.com/home-assistant/supervisor/blob/main/supervisor/const.py).
 

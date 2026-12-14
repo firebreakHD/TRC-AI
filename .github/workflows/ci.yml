@@ -156,7 +156,9 @@ jobs:
   dev-image:
     if: >-
       always() && needs.quick-check.result == 'success' &&
-      (github.ref == 'refs/heads/dev' ||
+      ((github.ref == 'refs/heads/dev' &&
+      ((github.event_name == 'push' && needs.linux-amd64.result == 'skipped') ||
+      needs.linux-amd64.result == 'success')) ||
       (startsWith(github.ref, 'refs/tags/next-v') && needs.linux-amd64.result == 'success'))
     needs: [quick-check, linux-amd64]
     runs-on: ubuntu-latest
@@ -201,3 +203,18 @@ jobs:
             gh release create "$TAG" --target "$GITHUB_SHA" --title "TRC-AI DEV $version" --prerelease \
               --notes-file trc_ai_next/CHANGELOG.md
           fi
+      - name: Synchronize the existing Home Assistant DEV catalog
+        run: |
+          set -euo pipefail
+          catalog_branch=codex/backend-integration
+          catalog_dir="$(mktemp -d)"
+          trap 'git worktree remove --force "$catalog_dir" >/dev/null 2>&1 || true' EXIT
+          git fetch origin "$catalog_branch"
+          git worktree add --detach "$catalog_dir" FETCH_HEAD
+          git -C "$catalog_dir" restore --source="$GITHUB_SHA" --staged --worktree -- trc_ai_next
+          if git -C "$catalog_dir" diff --cached --quiet; then exit 0; fi
+          version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
+          git -C "$catalog_dir" -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore(store): publish TRC-AI DEV $version [skip ci]"
+          git -C "$catalog_dir" push origin "HEAD:refs/heads/$catalog_branch"

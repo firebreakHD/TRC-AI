@@ -1,5 +1,12 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.20
+
+- Wissenslöschung und Live-Zustandsstream lesen PostgreSQL-Daten korrekt aus. Die bisherigen Fehler konnten Löschungen zurückrollen und den Stream unterbrechen.
+- Eine bestätigte Löschung entfernt weiterhin nur Belohnungswissen und schreibt ihren Auditbeleg atomar; die gemeinsame Verlustintensität wird innerhalb der Transaktion gesperrt und erhöht.
+- Nach der Image-Veröffentlichung werden Version, Konfiguration und Changelog automatisch in den bisherigen HAOS-Store-Katalog übernommen.
+- Die DEV-Browserprüfung kontrolliert die volle TAU-Menüzeile über der Chatsuche und prüft den tatsächlichen Ereignisstream.
+
 ## 0.5.19
 
 - Der TAU-Einstieg befindet sich als eigene volle Menüzeile in der linken Seitenleiste direkt oberhalb der Chatsuche.

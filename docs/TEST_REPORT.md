@@ -1,4 +1,18 @@
-# Testbericht für TRC-AI 0.1.0
+# Testbericht für TRC-AI
+
+## 14. Dezember 2026 · DEV 0.5.20 und TAU Remote 0.1.14
+
+| Prüfung | Tatsächlicher Stand |
+| --- | --- |
+| HA-Updatekatalog | Ursache gefunden: `codex/backend-integration` meldete noch 0.5.18, während DEV/Image 0.5.19 veröffentlicht waren. Katalog auf 0.5.19 gepusht und über die GitHub-API zurückgelesen; die nächste Veröffentlichung synchronisiert ihn automatisch. |
+| Reward-Löschung / SSE | Der vollständige Vorgängerlauf deckte HTTP 500 in der Löschung auf. Zwei falsche Tupelzugriffe auf Dictionary-Datenbankzeilen sind korrigiert. Aktuelle Quellen gegen echte PostgreSQL-API mit tatsächlichem Remote-Proxy geprüft. |
+| Gemeinsamer PC-/Handy-Lauf | Unter nachgebildeten HA-Ingress-Präfixen: erste bestätigte Löschung plus PC-Verlustanzeige nach 0,791 s, zweite Bestätigung nach 3,375 s. Nach Loslassen unveränderter Zähler; genau zwei Löschereignisse; geschützte Erinnerung vorhanden. Zwei getrennte Browserkontexte, Desktop 1440×900 und Mobil 390×844; Screenshots erzeugt und angesehen. |
+| Remote 0.1.14 | Vier Unit-Tests, JavaScript-/Python-Syntax und Browserregression bestanden: erster Druck, drei Sekunden, progressiver Verlust, Loslassen, Offline/Touch-Abbruch/Seitenwechsel, getrennte Token-/TLS-/Verbindungsfehler. Stream und Belohnung zusätzlich unter einem Ingress-Präfix geprüft. Build/Publikation `49289804654` erfolgreich; GHCR-Manifest und Release v0.1.14 vorhanden. |
+| Prüfumgebung | Lokaler Pair-Test bindet aktuelle Quellen in das bereits gebaute Runtime-Image mit unveränderter Dependency-Lockdatei ein. Der neue Komplettimage-Pull scheiterte am verfügbaren VFS-Speicher. Dies ist kein HAOS-Live-Test und kein Nachweis der realen Ollama-/Piper-/Minecraft-Last. |
+| CI des Vorgängers | Run `49287693595`, Versuch 2: Upgrade, Migration, API, OCR/RAG, echter Assist-Core, Obsidian/CouchDB, Browser, Neustart, kaltes Backup/Restore und Phase B bestanden; DEV-Reward-Test fand den inzwischen korrigierten HTTP-500-Fehler. |
+| CI 0.5.20 / HAOS | Vollständiger Lauf für den korrigierten Stand und anschließende Veröffentlichung folgen. Supervisor-Update, DNS/Token am Fujitsu und Sprachausgabe über das konfigurierte HA-Skript sind Vor-Ort-Abnahmen. |
+
+Die folgenden Abschnitte dokumentieren frühere Versionsstände und ihre jeweiligen Prüfgrenzen.
 
 ## Lokal bestanden
 

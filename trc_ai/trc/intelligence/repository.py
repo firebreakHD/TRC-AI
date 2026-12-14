@@ -119,11 +119,12 @@ def delete_reward_memory(actor, memory_id, request_id, reason):
         conn.execute("""INSERT INTO tau_reward_tombstones(id,actor,memory_id,reason,request_id)
             VALUES (%s,%s,%s,%s,%s) ON CONFLICT(request_id) DO NOTHING""",
                      (uuid4(), actor, memory_id, reason[:500], request_id))
-        prior_visual = conn.execute("SELECT visual_state,intensity,session_id FROM tau_presentation WHERE singleton=true").fetchone()
-        intensity = min(8, (prior_visual[1] if prior_visual and prior_visual[0] == "loss" else 0) + 1)
+        prior_visual = conn.execute("SELECT visual_state,intensity,session_id FROM tau_presentation WHERE singleton=true FOR UPDATE").fetchone()
+        in_loss = prior_visual and prior_visual["visual_state"] == "loss"
+        intensity = min(8, (prior_visual["intensity"] if in_loss else 0) + 1)
         reaction = "Wissensverlust bestätigt. Simulierter Zustand wird verstärkt."
         _set_presentation(conn, "loss", intensity, reaction,
-                          prior_visual[2] if prior_visual and prior_visual[0] == "loss" else None)
+                          prior_visual["session_id"] if in_loss else None)
         _insert_tau_event(conn, actor, "knowledge_deleted", {
             "memory_id": str(memory_id), "visual_state": "loss", "intensity": intensity,
             "reaction": reaction, "spoken_text": "Ein Wissenseintrag wurde entfernt.",
@@ -170,13 +171,13 @@ def set_tau_presentation(actor, session_id, state):
 def tau_display_snapshot():
     """Return the shared visual state and event cursor without private content."""
     with storage.connect(row_factory=dict_row) as conn:
-        row = conn.execute("""SELECT visual_state,intensity,session_id,reaction,updated_at,
+        row = conn.execute("""SELECT visual_state,intensity,session_id,reaction,updated_at,now()-updated_at AS age,
             COALESCE((SELECT max(id) FROM tau_events),0) AS cursor
             FROM tau_presentation WHERE singleton=true""").fetchone()
         if row is None:
             return {"visual_state":"standby","intensity":0,"session_id":None,"reaction":"",
                     "updated_at":None,"cursor":0}
-        age = conn.execute("SELECT now() - %s", (row["updated_at"],)).fetchone()[0]
+        age = row.pop("age")
         ttl = 30 if row["visual_state"] == "loss" else 4
         if age.total_seconds() > ttl:
             row.update(visual_state="standby",intensity=0,session_id=None,reaction="")

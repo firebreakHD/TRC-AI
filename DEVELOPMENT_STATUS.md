@@ -1,5 +1,15 @@
 # Entwicklungsstand und aktualisierter Plan
 
+## 14. Dezember 2026 · DEV 0.5.20 / Remote 0.1.14
+
+Der bisherige HA-Katalog `https://github.com/firebreakHD/TRC-AI#codex/backend-integration` blieb versehentlich auf 0.5.18. Commit `85d5cfa` veröffentlicht dort zunächst den bereits vorhandenen Stand 0.5.19. Der Release-Workflow synchronisiert die DEV-Metadaten künftig nach erfolgreicher Image-Veröffentlichung; ein manuell gestarteter vollständiger Prüflauf darf bei Fehlschlag kein DEV-Image veröffentlichen.
+
+Die erneute Prüfung hat zwei Laufzeitfehler in PostgreSQL-Ergebniszugriffen gefunden: Reward-Löschung und Visual-Snapshot behandelten Dictionary-Zeilen als Tupel. DEV 0.5.20 korrigiert beide Pfade, erhält die atomare Löschung mit Tombstone und sperrt den gemeinsamen Visualzustand beim Erhöhen der Verlustintensität. Die DEV-Abnahme prüft nun auch echten SSE-Snapshot, Live-Belohnung, Lösch-Replay und die volle TAU-Zeile über der Suche. Remote 0.1.14 (`fb70e0c`) behebt zusätzlich den am HA-Ingress-Präfix vorbeigehenden Stream-Pfad; Image und Release sind veröffentlicht.
+
+Lokal mit tatsächlicher TRC-API/PostgreSQL und tatsächlichem Remote-Proxy unter nachgebildeten Ingress-Pfaden bestanden: erste Löschung plus PC-Reaktion nach 0,791 s, zweite Bestätigung nach 3,375 s, Stopp nach Loslassen, zwei Auditereignisse, geschützte Erinnerung erhalten. Der Lauf nutzt aktuelle Quellen im unveränderten Lockfile-Runtime-Image; der Pull des vollständigen neuen Images überschritt den Speicher des lokalen VFS-Docker-Treibers. Zusätzlich bestanden vier Remote-Unit-Tests und die Browserchecks für Antippen, Halten, Abbruch, Fehleranzeige und Ingress. Ein erster alter Browsercheck mit festem 3,2-s-Schlaf war unter Last instabil; er wartet jetzt auf den bestätigten Zähler und misst den Abstand.
+
+Der vollständige Runner-Test des Vorgängers `e8a0c50` bestand Upgrade 0.6.0, Migrationen, API, RAG/OCR, Assist, Obsidian, Browser-Ingress, kaltes Backup/Restore und Phase B. Er deckte anschließend den korrigierten Fehler in der Reward-Löschung auf. Als Nächstes folgt die vollständige CI für 0.5.20, danach Image und Katalog. HAOS-Vor-Ort-Update, tatsächliche Netzwerkverbindung am Fujitsu und Sprachskript bleiben ausdrücklich offen.
+
 ## Stand 14. Dezember 2026 · TAU Remote eigenständig
 
 - Das öffentliche HAOS-Repository `https://github.com/firebreakHD/TAU-Remote` enthält jetzt den vollständigen TAU-Remote-Stand `0.1.3` auf `main` (Commit `adbac18`). Der Build lief erfolgreich als GitHub Actions Run `49231069257`; der anonyme Pull von `ghcr.io/firebreakhd/tau-remote-addon-amd64:0.1.3` wurde bestätigt.

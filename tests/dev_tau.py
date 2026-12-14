@@ -83,10 +83,33 @@ def main():
         assert any(row["id"] == memory_id for row in found), found
         toggled = call("PUT", "api/v1/admin/tau/control", {"paused":True,"dream_enabled":True})
         assert toggled["autonomy_paused"] and toggled["dream_enabled"], toggled
-        deleted = call("POST", "api/v1/admin/tau/knowledge/delete", {
+        stream_url = f"http://{docker('port', INSTANCE, '8099/tcp')}/api/v1/admin/tau/events/stream"
+        stream_request = Request(stream_url, headers={"Authorization": f"Bearer {ADMIN}"})
+        with urlopen(stream_request, timeout=5) as stream:
+            assert stream.headers.get_content_type() == "text/event-stream"
+            assert stream.readline().decode().strip() == "event: snapshot"
+            snapshot = json.loads(stream.readline().decode().removeprefix("data: "))
+            assert snapshot["visual_state"] in {"receive", "standby"} and snapshot["cursor"] > 0, snapshot
+            assert "Dauerhaft gespeicherter Testinhalt." not in json.dumps(snapshot)
+            assert call("POST", "api/v1/admin/tau/reward", {"confirmed":True})["recorded"]
+            for _ in range(20):
+                line = stream.readline().decode().strip()
+                if line.startswith("data: "):
+                    event = json.loads(line.removeprefix("data: "))
+                    if event.get("event_type") == "admin_reward":
+                        assert event["visual_state"] == "reward", event
+                        break
+            else:
+                raise AssertionError("Live reward event did not arrive")
+        session_id = str(uuid4())
+        assert call("POST", "api/v1/admin/tau/presentation", {"session_id":session_id,"state":"loss"})["started"]
+        deletion = {
             "memory_id":memory_id,"request_id":str(uuid4()),"reason":"Automatisierter Löschtest","confirmed":True,
-        })
+        }
+        deleted = call("POST", "api/v1/admin/tau/knowledge/delete", deletion)
         assert deleted == {"deleted":True,"verified":True}, deleted
+        assert call("POST", "api/v1/admin/tau/knowledge/delete", deletion) == deleted
+        assert call("POST", "api/v1/admin/tau/presentation", {"session_id":session_id,"state":"recovery"})["started"]
         assert call("GET", "api/v1/admin/tau/state")["memory_count"] == 0
         assert not call("GET", "api/v1/admin/tau/knowledge?query=Reward-Test")["entries"]
         assert sql(f"SELECT count(*) FROM tau_reward_memory WHERE id='{memory_id}'") == "0"
@@ -95,7 +118,7 @@ def main():
         assert any(item["name"] == "TAU-Test" for item in protected), protected
         events = call("GET", "api/v1/admin/tau/events?limit=30")["events"]
         assert any(row["event_type"] == "knowledge_granted" for row in events), events
-        assert any(row["event_type"] == "knowledge_deleted" for row in events), events
+        assert sum(row["event_type"] == "knowledge_deleted" for row in events) == 1, events
         print("DEV API: einziges Profil TAU, keine JARVIS/FRIDAY-Erstellung, neuer Chat standardmäßig TAU.")
 
         if os.environ.get("TRC_DEV_TAU_BROWSER") == "1":
@@ -115,14 +138,19 @@ def main():
                     expect(page.locator("#sidebar-toggle")).to_be_visible()
                     expect(page.locator("#chat")).to_be_visible()
                     if mobile:
-                        expect(page.locator("#tau-open")).to_be_hidden()
+                        expect(page.locator("#tau-sidebar-open")).to_be_hidden()
                     else:
-                        expect(page.locator("#tau-open")).to_be_visible()
+                        expect(page.locator("#tau-sidebar-open")).to_be_visible()
                     expect(page.locator("#mobile-page-nav")).to_have_count(0)
                     if mobile:
                         page.locator("#sidebar-toggle").click()
-                    expect(page.locator("#tau-open")).to_be_visible()
-                    page.locator("#tau-open").click()
+                    tau_entry = page.locator("#tau-sidebar-open")
+                    expect(tau_entry).to_be_visible()
+                    expect(page.locator("#app-bar a[href='#tau-view']")).to_have_count(0)
+                    tau_box = tau_entry.bounding_box()
+                    search_box = page.locator(".history-toolbar").bounding_box()
+                    assert tau_box["height"] >= 40 and tau_box["y"] + tau_box["height"] <= search_box["y"], (tau_box, search_box)
+                    tau_entry.click()
                     expect(page.locator("#tau-view")).to_be_visible()
                     expect(page.locator("#chat")).to_be_hidden()
                     expect(page.locator("#tau-stage-visual .tau-trace")).to_be_visible()
