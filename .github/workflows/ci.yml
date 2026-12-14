@@ -82,6 +82,8 @@ jobs:
       - name: Pull the native Assist test runtime
         if: steps.resume.outputs.validated != 'true'
         run: docker pull ghcr.io/home-assistant/home-assistant:2026.11.0
+      - name: Install Chromium for browser checks
+        run: python -m playwright install --with-deps chromium
       - name: Chrome, Assist, API, migration, knowledge and backup restore
         if: steps.resume.outputs.validated != 'true'
         env:
@@ -91,7 +93,6 @@ jobs:
           TRC_TEST_SCREENSHOTS: ci-preview
           TRC_TEST_BASELINE_IMAGE: trc-ai:upgrade-fixture
         run: |
-          python -m playwright install --with-deps chromium
           bash tests/smoke.sh
       - name: Exercise Phase B and Daily Briefing through API and Chromium
         if: steps.resume.outputs.validated != 'true'
