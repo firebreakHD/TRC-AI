@@ -212,6 +212,7 @@ jobs:
           git fetch origin "$catalog_branch"
           git worktree add --detach "$catalog_dir" FETCH_HEAD
           git -C "$catalog_dir" restore --source="$GITHUB_SHA" --staged --worktree -- trc_ai_next
+          git -C "$catalog_dir" rm -r --ignore-unmatch -- tau_remote
           if git -C "$catalog_dir" diff --cached --quiet; then exit 0; fi
           version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
           git -C "$catalog_dir" -c user.name='github-actions[bot]' \
