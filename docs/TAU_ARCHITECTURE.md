@@ -1,16 +1,16 @@
 # TRC-AI TAU-Erweiterung – Zielarchitektur und Bestandsabgleich
 
-Stand: 13. Dezember 2026 · Basis: DEV `85ec783` mit Remote-Änderungen in Arbeit.
+Stand: 14. Dezember 2026 · DEV-Remote-Standalone-Update vorbereitet.
 
-## Umsetzungsstand DEV 0.5.8
+## Umsetzungsstand DEV 0.5.15 / Katalogbereinigung 0.5.16 in Arbeit
 
 Die responsive Seite **Verwaltung → TAU Steuerung** zeigt den gespeicherten simulierten Zustand und Motivationszähler, fügt Reward-Wissen hinzu, sucht und löscht Einträge, schaltet die gespeicherten Autonomie-/Dream-Flags und listet Ereignisse, aktive TRC-Aufgaben sowie verfügbare Host-CPU-/RAM-/Datenträgerwerte.
 
-Grenzen dieses Builds: Reward-Wissen ist in PostgreSQL gespeichert und über die Admin-Seite sowie TAU Remote suchbar, wird aber noch nicht automatisch in TAUs Antwortkontext geladen. Der Grant erhöht derzeit nur den `knowledge_acquisition`-Zähler; es gibt noch keinen vollständigen, extern verifizierten Reward-Loop oder ein Wissensbudget. „Bestrafen“ ist kein Punktabzug: das bestätigte Löschen eines Reward-Eintrags entfernt den Inhalt physisch und setzt das simulierte Verlustsignal. Die Autonomie-/Dream-Schalter werden persistent angezeigt; ein Dream-Worker wertet sie noch nicht aus. Die Oberflächen zeigen aktuelle TRC-Jobs und einfache Hostmesswerte; sie messen keine Minecraft-TPS, Ollama-Auslastung oder HA-Latenz. Der separate Remote-Teil ist in [TAU_REMOTE.md](TAU_REMOTE.md) beschrieben.
+Grenzen dieses Builds: Reward-Wissen ist in PostgreSQL gespeichert und über die Admin-Seite sowie die separate TAU Remote suchbar, wird aber noch nicht automatisch in TAUs Antwortkontext geladen. Der Grant erhöht derzeit nur den `knowledge_acquisition`-Zähler; es gibt noch keinen vollständigen, extern verifizierten Reward-Loop oder ein Wissensbudget. „Bestrafen“ ist kein Punktabzug: das bestätigte Löschen eines Reward-Eintrags entfernt den Inhalt physisch und setzt das simulierte Verlustsignal. Die Autonomie-/Dream-Schalter werden persistent angezeigt; ein Dream-Worker wertet sie noch nicht aus. Die Oberflächen zeigen aktuelle TRC-Jobs und einfache Hostmesswerte; sie messen keine Minecraft-TPS, Ollama-Auslastung oder HA-Latenz. TAU Remote liegt in einem eigenständigen Repository: [TAU_REMOTE.md](TAU_REMOTE.md).
 
 Das Löschen schreibt einen content-freien Tombstone in PostgreSQL. Die Backup-Wiederherstellung bewahrt bestehende Tombstones und entfernt damit markierte Reward-Inhalte auch aus älteren Sicherungen; Migration 008 bereinigt zuvor soft-gelöschte Inhalte. Reward-Wissen wird nicht in Qdrant projiziert. Geschützte TRC-Erinnerungen liegen in einer anderen Tabelle und werden durch diese Funktion nicht adressiert.
 
-Dieses Dokument konkretisiert den TAU-Auftrag auf der bestehenden TRC-AI-Codebasis. Es begründet keine zweite Intelligence Engine und keine neuen Datenbankcontainer. Die Komponenten sind logische Python-Module im vorhandenen `trc_ai_next`-Add-on, außer TAU Remote, das ein eigenes HA-Add-on wird.
+Dieses Dokument konkretisiert den TAU-Auftrag auf der bestehenden TRC-AI-Codebasis. Es begründet keine zweite Intelligence Engine und keine neuen Datenbankcontainer. Die Komponenten sind logische Python-Module im vorhandenen `trc_ai_next`-Add-on. TAU Remote ist ein separates HA-Add-on in `firebreakHD/TAU-Remote` und nutzt ausschließlich die vorhandene TRC-Admin-API.
 
 ## Tatsächlicher Ausgangspunkt
 
@@ -25,13 +25,13 @@ Relevante offene Punkte aus `KNOWN_ISSUES.md`, `docs/OPEN_ISSUES.md`, `DEVELOPME
 | Anforderung | Bestehende Basis | Geplante Erweiterung | Status |
 |---|---|---|---|
 | Eine Intelligence Engine, Providerwahl | `trc/intelligence/{engine,routing}.py`, Integrationsprofile | gemeinsame Provider-Capabilities und aufgabenbezogene Auswahl ergänzen | teilweise vorhanden |
-| Identität und Profile | PostgreSQL-Profile, JARVIS/FRIDAY, Chatverläufe | TAU-Profil als drittes Profil; Profil-ID-Validierung/Migration kontrolliert erweitern | Konflikt mit altem AGENTS-Masterauftrag, hier durch expliziten neueren Nutzerauftrag übersteuert |
+| Identität und Profile | PostgreSQL-Profile, historische JARVIS/FRIDAY-Verläufe | DEV nutzt TAU als einziges aktives Profil; historische Verläufe bleiben lesbar | TAU-only in DEV umgesetzt; Stable bleibt separat |
 | Gedächtnis und Wissen | `intelligence_memory`, RAG-Dokumente/Chunks in PostgreSQL, Qdrant-Projektionen | geschützte und separat löschbare Belohnungswissen-Klasse, Provenienz und Tombstones | vorhanden, Zielanforderung offen |
 | Jobs und Autonomie | `intelligence_jobs`, Checkpoint/Lease, Worker | Priorität, Event-Trigger, Budget, Resource Manager, Pause/Wiederaufnahme | teilweise vorhanden |
 | Fähigkeiten | Python `Registry` und Policy | persistente, versionierte Skill-Metadaten; weiterhin Registry/Policy als Ausführungsautorität | teilweise vorhanden |
 | n8n | vorhandene Workflows, REST-Verträge und Import-/Testwerkzeuge | separat eingegrenzter Executor; kein Docker-Socket für Engine; Container-Shell/Restart nur nach Prüfung der konkreten HAOS-Schnittstelle | eingeschränkt, Blocker noch zu untersuchen |
 | Kanäle/Benachrichtigungen | Webchat, HA, Piper/Whisper, n8n notification flows | gemeinsame Notification Engine und Ruhe-/Dedupe-Regeln | teilweise vorhanden |
-| TAU Remote | TAU-Admin-API in DEV | separates ingress-geschütztes Add-on/PWA mit serverseitigem Admin-Proxy | implementiert, HAOS-Abnahme offen |
+| TAU Remote | TAU-Admin-API in DEV | separates öffentliches Repository mit eigenem ingress-geschütztem Add-on/PWA und Image | öffentlich auf `main`, Build und anonymer Image-Pull erfolgreich; HAOS-Abnahme offen |
 | Visual/Display | vorhandene Weboberfläche | clientseitige geometrische Visual Engine, Status-WebSocket und datensparsame `/display`-Ansicht | offen |
 | Betrieb | HAOS-Supervisor, vorhandene DB/Modelle | Messadapter, Prioritäts-/Hysterese-Regeln, begrenzte Worker | Zielhardwarewerte unbekannt; 16/32 GiB konfigurierbar behandeln |
 

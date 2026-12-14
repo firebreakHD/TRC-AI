@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.16
+
+- TAU Remote wird ausschließlich im eigenständigen Repository `https://github.com/firebreakHD/TAU-Remote` angeboten und unabhängig aktualisiert.
+- Der doppelte TAU-Remote-Eintrag, sein Proxy-Code und sein Image-Build wurden aus dem TRC-AI-DEV-Repository entfernt.
+- Die TRC-TAU-Ansicht und kleine Chat-Dreiecke zeigen bestätigte Wissenszugänge und -löschungen als simulierte Zustandsreaktion mit kurzer Textmeldung.
+
 ## 0.5.15
 
 - Das kleine TAU-Dreieck und die eigenständige Visualansicht reagieren auf neu gewährtes oder gelöschtes Belohnungswissen mit grüner beziehungsweise roter Animation.

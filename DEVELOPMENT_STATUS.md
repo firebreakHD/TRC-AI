@@ -1,5 +1,12 @@
 # Entwicklungsstand und aktualisierter Plan
 
+## Stand 14. Dezember 2026 · TAU Remote eigenständig
+
+- Das öffentliche HAOS-Repository `https://github.com/firebreakHD/TAU-Remote` enthält jetzt den vollständigen TAU-Remote-Stand `0.1.3` auf `main` (Commit `adbac18`). Der Build lief erfolgreich als GitHub Actions Run `49231069257`; der anonyme Pull von `ghcr.io/firebreakhd/tau-remote-addon-amd64:0.1.3` wurde bestätigt.
+- Die TRC-AI-DEV-Arbeitsfassung entfernt den doppelten Add-on-Eintrag, Proxy-Code und Image-Build. Sie verweist auf das eigenständige Repository. Diese Änderung ist noch nicht veröffentlicht; der nächste Push soll nur die schnelle Metadaten-/Vertragsprüfung und das notwendige DEV-Image ausführen.
+- In DEV 0.5.15 reagieren Chat-Dreieck und TAU-Ansicht mit kurzer Textmeldung auf bestätigte Wissensgewährung und -löschung. Die Zustände sind simulierte Rückmeldungen. Der Stand ist lokal in Commit `161612b`; der Katalogbereinigung folgt als DEV 0.5.16.
+- HAOS-Store-Installation, Ingress, TRC-API-Verbindung und Bedienung am Fujitsu bleiben Vor-Ort-Abnahmen.
+
 # DEV 0.5.12 – TAU-Knopf im Menü-Kopf
 
 - Der Chat öffnet sich nach der Anmeldung direkt im bisherigen Layout. Eine zusätzliche Seitenleiste im normalen Chat wird nicht angezeigt.

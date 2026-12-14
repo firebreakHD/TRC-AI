@@ -42,7 +42,6 @@ jobs:
         run: |
           python -m pip install pyyaml jsonschema openapi-spec-validator playwright "pydantic>=2,<3" "uvicorn>=0.39,<1"
           python tests/validate.py
-          python tests/test_tau_remote_proxy.py
           PYTHONPATH=trc_ai python tests/network.py
           node --check trc_ai/trc/static/app.js
           node --check trc_ai/trc/static/wizard.js
@@ -54,17 +53,11 @@ jobs:
           node --check trc_ai/trc/static/intelligence.js
           node --check trc_ai/trc/static/components.js
           bash -n trc_ai/run.sh
-          node --check tau_remote/static/app.js
-          python -m py_compile tau_remote/app.py
           bash -n tests/smoke.sh
       - name: Build Linux amd64 app
         run: |
           version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t trc-ai:0.7.0 trc_ai
-      - name: Build TAU Remote add-on
-        run: |
-          version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
-          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$version" -f tau_remote/Dockerfile -t "tau-remote:$version" .
       - name: Build the 0.6.0 upgrade fixture
         run: |
           baseline_dir=$(mktemp -d)
@@ -81,7 +74,6 @@ jobs:
           TRC_TEST_BASELINE_IMAGE: trc-ai:upgrade-fixture
         run: |
           python -m playwright install --with-deps chromium
-          TAU_REMOTE_SCREENSHOT_DIR=ci-preview/tau-remote python tests/tau_remote_browser.py
           bash tests/smoke.sh
       - name: Exercise Phase B and Daily Briefing through API and Chromium
         env:
@@ -190,13 +182,7 @@ jobs:
           ref="ghcr.io/firebreakhd/trc-ai-next-amd64:$version"
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t "$ref" trc_ai
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
-          remote_version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
-          remote_ref="ghcr.io/firebreakhd/tau-remote-amd64:$remote_version"
-          remote_latest="ghcr.io/firebreakhd/tau-remote-amd64:latest"
-          docker build --platform linux/amd64 --build-arg "BUILD_VERSION=$remote_version" -f tau_remote/Dockerfile -t "$remote_ref" -t "$remote_latest" .
-          echo "remote_ref=$remote_ref" >> "$GITHUB_OUTPUT"
-          echo "remote_latest=$remote_latest" >> "$GITHUB_OUTPUT"
-      - name: Publish the development and TAU Remote images
+      - name: Publish the development image
         env:
           DEV_IMAGE: ${{ steps.image.outputs.ref }}
           REGISTRY_TOKEN: ${{ github.token }}
@@ -204,15 +190,6 @@ jobs:
           set -euo pipefail
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$DEV_IMAGE"
-          docker push "${{ steps.image.outputs.remote_ref }}"
-          docker push "${{ steps.image.outputs.remote_latest }}"
-      - name: Verify Home Assistant can pull the standalone image anonymously
-        run: |
-          set -euo pipefail
-          docker logout ghcr.io || true
-          remote_version="$(awk '$1 == "version:" { print $2 }' tau_remote/config.yaml)"
-          docker manifest inspect "ghcr.io/firebreakhd/tau-remote-amd64:$remote_version" >/dev/null
-          docker manifest inspect ghcr.io/firebreakhd/tau-remote-amd64:latest >/dev/null
       - name: Publish the tested DEV prerelease
         env:
           GH_TOKEN: ${{ github.token }}
