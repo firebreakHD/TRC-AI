@@ -9,6 +9,11 @@ on:
       - '**/*.md'
       - 'docs/**'
   workflow_dispatch:
+    inputs:
+      previous_run_id:
+        description: Optional completed CI run with passed smoke/Phase B and identical inputs
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -31,6 +36,9 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,6 +46,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Verify unchanged inputs before reusing completed checks
+        id: resume
+        if: github.event_name == 'workflow_dispatch' && inputs.previous_run_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RUN_ID: ${{ inputs.previous_run_id }}
+        run: python tests/ci_resume.py "$PREVIOUS_RUN_ID"
       - name: Validate app metadata and workflow contract
         run: |
           python -m pip install pyyaml jsonschema openapi-spec-validator playwright "pydantic>=2,<3" "uvicorn>=0.39,<1"
@@ -59,13 +74,16 @@ jobs:
           version="$(awk '$1 == "version:" { print $2 }' trc_ai_next/config.yaml)"
           docker build --platform linux/amd64 --build-arg BUILD_CHANNEL=dev --build-arg "BUILD_VERSION=$version" -t trc-ai:0.7.0 trc_ai
       - name: Build the 0.6.0 upgrade fixture
+        if: steps.resume.outputs.validated != 'true'
         run: |
           baseline_dir=$(mktemp -d)
           git archive v0.6.0 trc_ai | tar -x -C "$baseline_dir"
           docker build --platform linux/amd64 -t trc-ai:upgrade-fixture "$baseline_dir/trc_ai"
       - name: Pull the native Assist test runtime
+        if: steps.resume.outputs.validated != 'true'
         run: docker pull ghcr.io/home-assistant/home-assistant:2026.11.0
       - name: Chrome, Assist, API, migration, knowledge and backup restore
+        if: steps.resume.outputs.validated != 'true'
         env:
           TRC_TEST_BROWSER: "1"
           TRC_TEST_ASSIST: "1"
@@ -76,6 +94,7 @@ jobs:
           python -m playwright install --with-deps chromium
           bash tests/smoke.sh
       - name: Exercise Phase B and Daily Briefing through API and Chromium
+        if: steps.resume.outputs.validated != 'true'
         env:
           TRC_PHASE_B_BROWSER: "1"
         run: python tests/phase_b.py

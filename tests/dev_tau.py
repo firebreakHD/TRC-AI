@@ -132,6 +132,9 @@ def main():
                 browser = playwright.chromium.launch(executable_path=os.environ.get("TRC_TEST_CHROMIUM"))
                 for viewport, mobile in (({"width": 1440, "height": 900}, False),
                                          ({"width": 390, "height": 844}, True)):
+                    # The previous viewport grants real knowledge at the end.
+                    # Expire that transient presentation before checking idle UI.
+                    sql("UPDATE tau_presentation SET updated_at=now()-interval '31 seconds' WHERE singleton=true")
                     page = browser.new_page(viewport=viewport, is_mobile=mobile, has_touch=mobile)
                     errors = []
                     page.on("pageerror", lambda error: errors.append(str(error)))
