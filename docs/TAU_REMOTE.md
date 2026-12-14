@@ -9,13 +9,13 @@ TAU Remote is a separate Home Assistant add-on repository: <https://github.com/f
 3. Reload the store and install **TAU Remote** from its own repository.
 4. Configure the reachable TRC-AI API URL and the TRC-AI administrator token in the Remote add-on, then restart it.
 
-For TRC-AI DEV, the default backend URL is `http://addon_trc_ai_next:8099`. Use the configured internal address if the Supervisor network cannot resolve that hostname. Use the existing Stable API address when connecting to Stable. The token stays in Supervisor configuration and is forwarded from the Remote server to TRC-AI; it is not sent to the browser. Do not expose an unencrypted TRC-AI API to the public Internet.
+For TRC-AI DEV, use the Supervisor app DNS URL `http://trc-ai-next.local.hass.io:8099`. For Stable, use `http://trc-ai.local.hass.io:8099`. The token stays in Supervisor configuration and is forwarded from the Remote server to TRC-AI; it is not sent to the browser. Do not expose an unencrypted TRC-AI API to the public Internet.
 
 ## Functions and limits
 
 TAU Remote is a single screen with two hold buttons: green **Belohnen** writes a persistent administrator reward event; red **Bestrafen** immediately requests one Reward-Wissen deletion and requests another confirmed deletion every three seconds while held. Release stops repeats. Confirmed knowledge changes animate the triangle and display a short text reaction in Remote and TRC-AI. Emotional reactions are simulated.
 
-The default address `http://addon_trc_ai_next:8099` is an internal Home Assistant add-on-network address. `addon_trc_ai_next` identifies the TRC-AI DEV container; `8099` is its internal listener port, not a host port. It does not conflict with a host or another add-on using port 8099 in its own network namespace. The Stable alias is `http://addon_trc_ai:8099`.
+Home Assistant Supervisor derives app DNS names from the add-on slug, replacing underscores with hyphens, and uses the `local.hass.io` DNS suffix. Port `8099` is the internal TRC-AI listener port, not a HAOS host-port mapping. See the [Supervisor app DNS implementation](https://github.com/home-assistant/supervisor/blob/main/supervisor/apps/app.py) and [DNS suffix](https://github.com/home-assistant/supervisor/blob/main/supervisor/const.py).
 
 The red action deletes only selected Reward-Wissen and records an audit reason. It does not modify protected memories or deduct invented points. Emotion and visual reactions are simulated and make no claim of actual subjective experience. Current TRC-AI DEV does not yet implement a knowledge-budget grant or a running Dream worker. Missing resource measurements remain unknown rather than being shown as healthy.
 
