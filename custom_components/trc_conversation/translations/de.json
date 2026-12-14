@@ -1,0 +1,46 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "TRC AI verbinden",
+        "description": "Gib die direkt erreichbare Add-on-Adresse und einen TRC-Chat-Token ein.",
+        "data": {
+          "url": "TRC-URL",
+          "api_key": "Chat-Token",
+          "profile": "Assistent",
+          "mode": "Wissensmodus"
+        }
+      },
+      "reauth_confirm": {
+        "title": "TRC AI verbinden",
+        "description": "Gib die direkt erreichbare Add-on-Adresse und einen TRC-Chat-Token ein.",
+        "data": {
+          "url": "TRC-URL",
+          "api_key": "Chat-Token",
+          "profile": "Assistent",
+          "mode": "Wissensmodus"
+        }
+      },
+      "reconfigure": {
+        "title": "TRC AI verbinden",
+        "description": "Gib die direkt erreichbare Add-on-Adresse und einen TRC-Chat-Token ein.",
+        "data": {
+          "url": "TRC-URL",
+          "api_key": "Chat-Token",
+          "profile": "Assistent",
+          "mode": "Wissensmodus"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Gib eine gültige HTTP- oder HTTPS-Adresse ein.",
+      "invalid_auth": "Das Add-on benötigt einen gültigen Chat-Token.",
+      "cannot_connect": "Der TRC-Chat ist nicht erreichbar. Prüfe URL und Add-on."
+    },
+    "abort": {
+      "already_configured": "Dieser Assistent ist bereits eingerichtet.",
+      "reauth_successful": "Der Chat-Token wurde aktualisiert.",
+      "reconfigure_successful": "Die Integration wurde aktualisiert."
+    }
+  }
+}

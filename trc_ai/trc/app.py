@@ -1,3 +1,5 @@
+from asyncio import Semaphore, gather
+import sqlite3
 from contextlib import asynccontextmanager
 from datetime import timezone
 from enum import StrEnum
@@ -6,12 +8,14 @@ import json
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 from urllib.error import URLError
 from urllib.request import ProxyHandler, build_opener
+from typing import Annotated
 from uuid import UUID
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -19,11 +23,17 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, Val
 import psycopg
 from starlette.concurrency import run_in_threadpool
 
-from . import settings, storage
+from .backup import api as backup_api, gate as backup_gate, service as backup_service
+from . import network, settings, storage
+from .rag import config as knowledge_config
+from .rag import http as knowledge_http
+from .obsidian import api as obsidian_http
+from .intelligence import api as intelligence_http, store as intelligence_store
 
-VERSION = "0.1.0"
+VERSION = "0.8.0"
 MAX_BODY = 512 * 1024
 STATIC = Path(__file__).parent / "static"
+SUPERVISOR_PEER = "172.30.32.2"
 logger = logging.getLogger(__name__)
 bearer = HTTPBearer(auto_error=False)
 local_http = build_opener(ProxyHandler({}))
@@ -84,12 +94,36 @@ class ApiError(Exception):
 
 @asynccontextmanager
 async def lifespan(app):
+    await run_in_threadpool(backup_service.recover)
     app.state.tokens = settings.load_tokens()
+    app.state.network_startup = network.load_startup()
     app.state.schema_ready = False
-    yield
+    app.state.knowledge_config = knowledge_config.load()
+    app.state.upload_limit = Semaphore(1)
+    app.state.query_limit = Semaphore(1)
+    app.state.chat_tasks = {}
+    app.state.chat_streams = {}
+    try:
+        intelligence_store.initialize()
+        app.state.chat_ready = True
+    except (OSError, sqlite3.Error, RuntimeError):
+        logger.error("Chat-Speicher konnte nicht gestartet werden.")
+        app.state.chat_ready = False
+    await app.state.backup_startup()
+    try:
+        yield
+    finally:
+        await app.state.backup_shutdown()
+        tasks = list(app.state.chat_tasks.values())
+        for task in tasks:
+            task.cancel()
+        await gather(*tasks, return_exceptions=True)
 
 
-app = FastAPI(version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(version=VERSION, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+
+
+app.add_middleware(backup_gate.Maintenance)
 
 
 @app.middleware("http")
@@ -124,9 +158,23 @@ async def validation_error(request, exc):
 async def authorize(request, *roles):
     credentials: HTTPAuthorizationCredentials | None = await bearer(request)
     if credentials and settings.TOKEN_PATTERN.fullmatch(credentials.credentials):
-        for role, secret in zip(("admin", "workflow"), request.app.state.tokens, strict=True):
+        for role, secret in zip(("admin", "workflow", "chat"), request.app.state.tokens, strict=True):
             if role in roles and secret and hmac.compare_digest(credentials.credentials, secret):
-                return
+                request.state.auth_method = "token"
+                return role
+    # Supervisor 2026.11 strips client-supplied identity headers and sets its own
+    # after validating the Ingress session. Forwarded IPs never indicate this peer.
+    if ("admin" in roles and "authorization" not in request.headers
+            and request.scope.get("trc_socket_peer") == SUPERVISOR_PEER
+            and request.headers.getlist("x-trc-ui") == ["1"]
+            and request.headers.get("sec-fetch-site") in (None, "same-origin")):
+        users = request.headers.getlist("x-remote-user-id")
+        groups = request.headers.getlist("x-remote-user-groups")
+        if (len(users) == len(groups) == 1 and re.fullmatch(r"[0-9a-f]{32}", users[0])
+                and "system-admin" in groups[0].split(",")):
+            request.state.auth_method = "home_assistant"
+            request.state.home_actor = users[0]
+            return "admin"
     raise ApiError(401, "unauthorized", "Ein gültiges Zugriffstoken ist erforderlich.")
 
 
@@ -162,6 +210,21 @@ def control_center():
 @app.get("/ui/app.js")
 def script():
     return FileResponse(STATIC / "app.js", media_type="text/javascript")
+
+
+@app.get("/ui/intelligence.js")
+def intelligence_script():
+    return FileResponse(STATIC / "intelligence.js", media_type="text/javascript")
+
+
+@app.get("/ui/obsidian.js")
+def obsidian_script():
+    return FileResponse(STATIC / "obsidian.js", media_type="text/javascript")
+
+
+@app.get("/ui/components.js")
+def components_script():
+    return FileResponse(STATIC / "components.js", media_type="text/javascript")
 
 
 @app.get("/ui/style.css")
@@ -252,3 +315,64 @@ async def workflow_records(request: Request, area: Area):
         raise ApiError(422, "invalid_request", "Der Anfrageinhalt ist ungültig.") from exc
     except psycopg.Error as exc:
         raise ApiError(503, "database_unavailable", "Der Import ist vorübergehend nicht verfügbar.") from exc
+
+@app.get("/api/v1/admin/network")
+async def network_dashboard(request: Request):
+    await authorize(request, "admin")
+    context = {"scheme": request.scope["scheme"], "trusted_proxy": request.scope.get("trc_trusted_proxy", False),
+               "forwarded_host": request.scope.get("trc_forwarded_host")}
+    try:
+        return await run_in_threadpool(network.dashboard, app.state.network_startup, context)
+    except (OSError, ValueError) as exc:
+        raise ApiError(503, "network_settings_unavailable", "Netzwerkeinstellungen konnten nicht geladen werden.") from exc
+
+
+@app.put("/api/v1/admin/network/services/{service}")
+async def network_update(request: Request, service: str):
+    await authorize(request, "admin")
+    command = await read_model(request, network.IntegrationUpdate)
+    try:
+        return await run_in_threadpool(network.update, service, command, app.state.network_startup)
+    except ValueError as exc:
+        raise ApiError(422, "invalid_network_settings", str(exc)[:240]) from exc
+    except OSError as exc:
+        raise ApiError(503, "network_settings_unavailable", "Netzwerkeinstellungen konnten nicht gespeichert werden.") from exc
+
+
+@app.post("/api/v1/admin/network/services/{service}/test")
+async def network_test(request: Request, service: str):
+    await authorize(request, "admin")
+    try:
+        return await run_in_threadpool(network.probe, service, app.state.network_startup)
+    except ValueError as exc:
+        raise ApiError(422, "invalid_network_settings", str(exc)[:240]) from exc
+    except OSError as exc:
+        raise ApiError(503, "network_settings_unavailable", "Prüfung konnte nicht gespeichert werden.") from exc
+
+
+
+@app.get("/api/v1/workflow/records/{area}")
+async def workflow_read(
+    request: Request,
+    area: Area,
+    source: Annotated[str | None, Query(pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$")] = None,
+    cursor: Annotated[str, Query(max_length=2200)] = "",
+    limit: Annotated[int, Query(ge=1, le=50)] = 25,
+):
+    await authorize(request, "admin")
+    await run_in_threadpool(require_database)
+    try:
+        return await run_in_threadpool(storage.list_records, area, source, cursor, limit)
+    except ValueError as error:
+        raise ApiError(422, "invalid_cursor", "Ungültiger Lesecursor.") from error
+    except psycopg.Error as error:
+        raise ApiError(503, "database_unavailable", "PostgreSQL ist zurzeit nicht verfügbar.") from error
+
+
+knowledge_http.install(app, authorize, read_model, require_database, ApiError)
+
+intelligence_http.install(app, authorize, read_model, require_database, ApiError)
+
+obsidian_http.install(app, authorize, read_model, require_database, ApiError)
+
+backup_api.install(app, authorize, read_model, require_database, ApiError)

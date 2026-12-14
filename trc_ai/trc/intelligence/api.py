@@ -1,0 +1,475 @@
+"""Chat API with independent roles and actionable confirmations."""
+import asyncio
+from contextlib import suppress
+import hashlib
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+from time import perf_counter
+from typing import Annotated, Literal
+from uuid import UUID
+
+import httpx
+import psycopg
+from fastapi import Query, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field
+
+from ..rag.config import UPLOADS
+from ..rag.extract import Rejected
+from ..rag.providers import Temporary
+from ..rag.store import Store, relative
+from ..rag.upload import QuotaReached, filename, publish
+from . import home, market, routing, speech, store
+from .streaming import Generation, event
+from .components import COMPONENTS, History, Market, Period
+
+Mode = Literal["auto","general","knowledge","documents","market","home","hermes"]
+ProfileId = Literal["general","jarvis","friday"]
+
+
+class Command(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Chat(Command):
+    profile: ProfileId = "general"
+    mode: Mode = "auto"
+    document: str = Field(default="",max_length=1500)
+
+
+class Edit(Command):
+    title: str | None = Field(default=None,min_length=1,max_length=100)
+    mode: Mode | None = None
+    profile: ProfileId | None = None
+    archived: bool | None = None
+
+
+class Message(Command):
+    request_id: UUID
+    text: str = Field(max_length=3000)
+    attachments: list[UUID] = Field(default_factory=list,max_length=4)
+    channel: Literal["chat","voice"] = "chat"
+    timezone: str = Field(default="Europe/Berlin",max_length=64,pattern=r"^[A-Za-z0-9_+/-]+$")
+    expected_profile: ProfileId | None = None
+    expected_mode: Literal["auto","knowledge"] | None = None
+    home_proof: str | None = Field(default=None,pattern=r"^[A-Za-z0-9_-]{32}$")
+
+
+class RouteTest(Command):
+    text: str = Field(min_length=3,max_length=1200)
+    mode: Mode = "auto"
+
+
+class Confirm(Command):
+    confirmed: Literal[True]
+
+
+def install(app, authorize, read_model, require_database, ApiError):
+    def restricted(call,*args):
+        if not app.state.chat_ready:
+            raise ApiError(503,"chat_unavailable","Der Chat-Speicher ist nicht verfügbar.")
+        try:
+            return call(*args)
+        except store.Missing:
+            raise ApiError(404,"chat_record","Eintrag nicht gefunden.") from None
+        except store.Busy:
+            raise ApiError(409,"chat_busy","Der Auftrag ist belegt oder das Chatlimit ist erreicht.") from None
+        except store.AttachmentScope:
+            raise ApiError(422,"chat_attachment_scope","Für neue Anhänge den Wissensmodus Alle wählen.") from None
+        except sqlite3.Error:
+            raise ApiError(503,"chat_storage","Der Chat-Speicher ist zurzeit nicht erreichbar.") from None
+
+    async def operator(request):
+        return await authorize(request,"admin","chat")
+
+    def config():
+        return restricted(routing.policy)
+
+    def present(value):
+        availability = {
+            "auto": True, "general": routing.enabled("ollama"), "knowledge": True, "documents": True,
+            "market": True, "home": routing.enabled("home-assistant"),
+            "hermes": routing.enabled("hermes") and any("hermes" in p.tools for p in value.profiles.values()),
+        }
+        return {"profiles":{k:{"name":p.name,"description":p.description} for k,p in value.profiles.items()},
+                "modes":availability}
+
+    @app.get("/api/v1/intelligence/session")
+    async def session(request: Request):
+        role = await operator(request)
+        info = present(config()) if app.state.chat_ready else {"profiles":{},"modes":{}}
+        return {**info,"role":role,"chat_available":app.state.chat_ready,
+                "auth_method":request.state.auth_method,"message_polling":True,"message_streaming":True}
+
+    @app.get("/api/v1/admin/intelligence")
+    async def admin_settings(request: Request):
+        await authorize(request,"admin")
+        value = config()
+        return {"policy":value.model_dump(),"recent":restricted(store.recent_routes),
+                "home":await home.inventory(),**present(value)}
+
+    @app.put("/api/v1/admin/intelligence")
+    async def admin_update(request: Request):
+        await authorize(request,"admin")
+        value = await read_model(request,routing.Policy)
+        if not routing.check_policy(value):
+            raise ApiError(422,"chat_policy","Profile, Werkzeugfreigaben und Entitätslisten prüfen.")
+        restricted(store.save_config,"policy",value.model_dump())
+        return {"saved":True}
+
+    @app.post("/api/v1/admin/intelligence/test-routing")
+    async def test_routing(request: Request):
+        await authorize(request,"admin")
+        payload=await read_model(request,RouteTest)
+        routes=routing.plan(payload.text,payload.mode,[{"id":"","role":"user","body":payload.text}],[],config())
+        route = "general" if routes[0] == "probe" else "combined" if len(routes) > 1 else routes[0]
+        return {"route":route,"routes":routes}
+
+    @app.get("/api/v1/intelligence/chats")
+    async def chats(request: Request, q: Annotated[str,Query(max_length=150)]="", archived: bool=False,
+                    offset: Annotated[int,Query(ge=0,le=10000)]=0):
+        await operator(request)
+        rows=restricted(store.list_chats,q.strip(),archived,offset)
+        return {"chats":rows[:100],"more":len(rows)>100}
+
+    @app.post("/api/v1/intelligence/chats",status_code=201)
+    async def new(request: Request):
+        await operator(request)
+        command=await read_model(request,Chat)
+        try:
+            target = relative(command.document) if command.document else ""
+        except Rejected:
+            raise ApiError(422,"chat_document","Der Dokumentpfad ist ungültig.") from None
+        return restricted(store.new_chat,command.profile,command.mode,target)
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}")
+    async def show(request: Request,chat_id: UUID, offset: Annotated[int,Query(ge=0,le=2000)]=0):
+        await operator(request)
+        result=restricted(store.show,chat_id.hex,offset)
+        result["modes"]=present(config())["modes"]
+        for message in result["messages"]:
+            if message["state"]=="running":
+                if (active := app.state.chat_streams.get(message["id"])):
+                    message["body"] = active.text
+        return result
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}/market-history",response_model=History)
+    async def market_history(request: Request, chat_id: UUID, message: UUID,
+                             component: Annotated[int,Query(ge=0,lt=16)], period: Period = "1m"):
+        await operator(request)
+        conversation, raw = restricted(store.message_components,chat_id.hex,message.hex)
+        profile = config().profiles[conversation["profile"]]
+        if conversation["mode"] == "knowledge" or "market" not in profile.tools:
+            raise ApiError(403,"market_access","Für Kursverläufe sind der Modus Alle und die Marktdaten-Freigabe nötig.")
+        blocks = COMPONENTS.validate_python(raw)
+        if component >= len(blocks) or not isinstance(blocks[component], Market) or blocks[component].history is None:
+            raise ApiError(404,"market_history","Für diese Antwort ist kein Kursverlauf verfügbar.")
+        card = blocks[component]
+        if app.state.query_limit.locked():
+            raise ApiError(429,"market_busy","Die Datensuche ist ausgelastet. Versuche es erneut.")
+        async with app.state.query_limit:
+            try:
+                return await asyncio.to_thread(market.read_history,card.history,card.observed_at,period)
+            except psycopg.Error:
+                raise ApiError(503,"market_unavailable","Der Kursverlauf ist zurzeit nicht erreichbar.") from None
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}")
+    async def assistant_message(request: Request, chat_id: UUID, message: UUID):
+        await operator(request)
+        return restricted(store.assistant_message,chat_id.hex,message.hex)
+
+    @app.get("/api/v1/intelligence/chats/{chat_id}/messages/{message}/events")
+    async def message_events(request: Request, chat_id: UUID, message: UUID):
+        await operator(request)
+        chat_key, message_key = chat_id.hex, message.hex
+        first = restricted(store.assistant_message, chat_key, message_key)
+
+        async def stream():
+            snapshot = None
+            row = first
+            while row["state"] == "running":
+                active = app.state.chat_streams.get(message_key)
+                if active is None:
+                    row = restricted(store.assistant_message, chat_key, message_key)
+                    break
+                changed = active.changed
+                current = (active.text, active.speech)
+                if current != snapshot:
+                    snapshot = current
+                    yield event("update", {"text":current[0], "speech":current[1]})
+                try:
+                    await asyncio.wait_for(changed.wait(), 6)
+                except TimeoutError:
+                    yield ": heartbeat\n\n"
+                if app.state.chat_streams.get(message_key) is not active:
+                    row = restricted(store.assistant_message, chat_key, message_key)
+                    break
+            yield event("done", row)
+
+        return StreamingResponse(stream(), media_type="text/event-stream",
+                                 headers={"X-Accel-Buffering":"no","Cache-Control":"no-store"})
+
+    @app.patch("/api/v1/intelligence/chats/{chat_id}")
+    async def edit(request: Request,chat_id: UUID):
+        await operator(request)
+        command=await read_model(request,Edit)
+        changes=command.model_dump(exclude_none=True)
+        if "title" in changes and not changes["title"].strip():
+            raise ApiError(422,"chat_title","Der Titel darf nicht leer sein.")
+        return restricted(store.update_chat,chat_id.hex,changes)
+
+    @app.delete("/api/v1/intelligence/chats/{chat_id}")
+    async def remove(request: Request,chat_id: UUID):
+        await operator(request)
+        restricted(store.delete_chat,chat_id.hex)
+        return {"deleted":True}
+
+    def save_global(data,name,digest):
+        require_database()
+        cfg=app.state.knowledge_config
+        with tempfile.NamedTemporaryFile(dir=UPLOADS, prefix=".incoming-",delete=False) as f:
+            staged=Path(f.name)
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+        try:
+            return publish(Store(cfg,None),staged,digest[:20]+"-"+name,digest,len(data),
+                           cfg.rag_upload_quota_mib*1024**2)["path"]
+        finally:
+            staged.unlink(missing_ok=True)
+
+    async def parse_attachment(data,name):
+        cfg=app.state.knowledge_config
+        child=await asyncio.create_subprocess_exec(
+            sys.executable,"-m","trc.rag.parse_worker",Path(name).suffix.lower(),cfg.rag_ocr_language,
+            "docling" if cfg.rag_docling else "native",
+            stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL,
+            start_new_session=True
+        )
+        try:
+            async with asyncio.timeout(215):
+                awaitable,_=await child.communicate(data)
+            if child.returncode or not awaitable:
+                raise Rejected("parser")
+            payload=json.loads(awaitable)
+            chunks=payload.get("chunks")
+            if not chunks or sum(len(row["text"]) for row in chunks)>240000:
+                raise Rejected("attachment_size")
+            return [{"text":row["text"],"location":row["location"]} for row in chunks]
+        finally:
+            if child.returncode is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(child.pid,9)
+                await child.wait()
+
+    @app.put("/api/v1/intelligence/chats/{chat_id}/attachments/{name}",status_code=201)
+    async def upload(request: Request,chat_id: UUID,name: str, kind: Literal["private","global"]="private"):
+        role=await operator(request)
+        if kind=="global" and role!="admin":
+            raise ApiError(403,"global_document","Die dauerhafte Ablage benötigt Administrationsrechte.")
+        restricted(store.show,chat_id.hex)
+        try:
+            filename(name)
+            if len(name.encode())>190:
+                raise Rejected("name")
+        except Rejected:
+            raise ApiError(422,"attachment_name","Dateiname oder Format ist ungültig.") from None
+        if request.headers.get("content-type","").split(";")[0].strip().lower()!="application/octet-stream":
+            raise ApiError(415,"attachment_type","application/octet-stream ist erforderlich.")
+        if app.state.upload_limit.locked():
+            raise ApiError(429,"attachment_busy","Eine Datei wird gerade verarbeitet.")
+        async with app.state.upload_limit:
+            try:
+                async with asyncio.timeout(90):
+                    data=bytearray()
+                    async for part in request.stream():
+                        data.extend(part)
+                        if len(data)>app.state.knowledge_config.rag_upload_mib*1024**2:
+                            raise ApiError(413,"attachment_size","Die Datei ist zu groß.")
+                if not data:
+                    raise ApiError(422,"attachment_empty","Die Datei ist leer.")
+                digest=hashlib.sha256(data).hexdigest()
+                path=await asyncio.to_thread(save_global,data,name,digest) if kind=="global" else None
+                chunks=await parse_attachment(data,name) if kind=="private" else []
+                return restricted(store.pending_attachment,chat_id.hex,name,len(data),kind,digest,chunks,path)
+            except QuotaReached:
+                raise ApiError(413,"attachment_quota","Die Dokumentablage hat ihr Speicherlimit erreicht.") from None
+            except (Rejected,TimeoutError,ValueError):
+                raise ApiError(422,"attachment_parse","Die Datei konnte nicht innerhalb der Verarbeitungsgrenzen gelesen werden.") from None
+            except (OSError,psycopg.Error):
+                raise ApiError(503,"attachment_storage","Die Dokumentablage ist nicht erreichbar.") from None
+
+    @app.delete("/api/v1/intelligence/chats/{chat_id}/attachments/{attachment}")
+    async def detach(request: Request,chat_id: UUID,attachment: UUID):
+        await operator(request)
+        restricted(store.detach,chat_id.hex,attachment.hex)
+        return {"removed":True}
+
+    async def generate(chat_id, message, active, credentials):
+        value = active.policy
+        try:
+            started = perf_counter()
+            session_data,context,files,settings = restricted(store.generation,chat_id,message,value.turns)
+            active.measure("chat_storage", started)
+            profile = value.profiles[session_data["profile"]]
+            question = context[-1]["body"]
+            voice = settings.get("channel") == "voice"
+            started = perf_counter()
+            direct = None
+            if (value.fast_path and session_data["mode"] in {"auto","general"}
+                    and "general" in profile.tools and not files and not session_data["document"]
+                    and profile.preferred in {"auto","general"}):
+                direct = speech.fast_answer(question, settings.get("timezone", "Europe/Berlin"))
+            routes = ("fast",) if direct else routing.plan(question,session_data["mode"],context,files,value,session_data["document"])
+            active.route = "general" if routes[0] == "probe" else routes[0]
+            active.measure("routing", started)
+
+            def progress(partial):
+                active.first("first_llm_text")
+                if not value.streaming:
+                    return
+                if voice:
+                    candidate = speech.prefix(partial, active.speech, value.speech_length)
+                    if candidate:
+                        active.first("first_spoken_sentence")
+                    active.speech = candidate
+                active.text = partial
+                active.notify()
+
+            if direct:
+                state, body, extra = "done", direct, {}
+            else:
+                native = None
+                async with asyncio.timeout(value.timeout):
+                    if (value.fast_path and routing.enabled("home-assistant") and "home" in profile.tools
+                            and session_data["mode"] in {"auto","home"} and routes[0] in {"probe","general","home","ha_action"}
+                            and not files and not session_data["document"]):
+                        hinted = routes[0] in {"home","ha_action"} or routing.has(
+                            question,r"^(?:schalt|dimm|entriegel|verriegel|öffn|schließ|aktivier)\w*\b"
+                        )
+                        if restricted(store.reserve_home,chat_id,message):
+                            planned_route = active.route
+                            active.route = "ha_native"
+                            native = await home.resolve(question,session_data,message,credentials,profile,value,active,hinted)
+                            active.route = planned_route
+                    if native:
+                        active.route,state,body,extra = native
+                    else:
+                        active.route,state,body,extra = await routing.answer_plan(
+                            routes,question,context,files,profile,value,app.state.knowledge_config,
+                            session_data["document"],progress,active,voice and value.speech_optimization)
+            blocks = COMPONENTS.validate_python(extra.get("components", []))
+            if blocks:
+                extra["components"] = COMPONENTS.dump_python(blocks,mode="json")
+            if voice and (state == "done" or (state == "failed" and active.route in {"home","ha_native","ha_action"})):
+                spoken = speech.bounded(speech.facts(body,blocks,question,active.route),value.speech_length)
+                # A speech prefix already sent to Assist cannot be revised.
+                extra["speech"] = spoken if spoken.startswith(active.speech) else active.speech
+                if extra["speech"]:
+                    active.first("first_spoken_sentence")
+            finish(chat_id,message,active,state,body,extra)
+        except asyncio.CancelledError:
+            finish(chat_id,message,active,"cancelled",active.text or "Antwort abgebrochen.",{})
+            raise
+        except (routing.Unavailable,Temporary,Rejected,psycopg.Error,TimeoutError,OSError,httpx.HTTPError,
+                KeyError,IndexError,ValueError,TypeError,ApiError) as exc:
+            timed_out = isinstance(exc, TimeoutError)
+            reason = "Zeitlimit erreicht." if timed_out else "Diese Route ist zurzeit nicht verfügbar."
+            finish(chat_id,message,active,"failed",active.text or reason,
+                   {"retryable":True,"error":reason,"failure":"timeout" if timed_out else "unavailable"})
+
+    def finish(chat_id, message, active, state, body, extra):
+        if active:
+            active.first("total")
+            if active.policy.diagnostics:
+                extra["timings"] = dict(active.timings)
+        return restricted(store.finish,chat_id,message,state,body,active.route if active else "",extra)
+
+    def start(chat_id,message,value,credentials):
+        active = Generation(value)
+        app.state.chat_streams[message] = active
+        task = asyncio.create_task(generate(chat_id,message,active,credentials))
+        app.state.chat_tasks[message] = task
+
+        def completed(_):
+            app.state.chat_tasks.pop(message,None)
+            app.state.chat_streams.pop(message,None)
+            active.notify()
+
+        task.add_done_callback(completed)
+
+    @app.post("/api/v1/intelligence/chats/{chat_id}/messages",status_code=202)
+    async def send(request: Request,chat_id: UUID):
+        await operator(request)
+        command=await read_model(request,Message)
+        text=command.text.strip()
+        files=[value.hex for value in command.attachments]
+        if len(set(files))!=len(files) or not text and not files:
+            raise ApiError(422,"chat_message","Text oder einen Anhang hinzufügen.")
+        if app.state.chat_tasks:
+            raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
+        value = config()
+        message,created=restricted(store.begin,chat_id.hex,text or "Fasse diese Anhänge zusammen.",files,
+                                   command.request_id.hex,command.channel,command.timezone,
+                                   command.expected_profile, command.expected_mode)
+        if created:
+            credentials = {"web_actor":getattr(request.state,"home_actor",None),
+                           "voice_ticket":command.home_proof if command.channel == "voice" else None}
+            start(chat_id.hex,message,value,credentials)
+        return {"id":message}
+
+    @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/retry",status_code=202)
+    async def retry(request: Request,chat_id: UUID,message: UUID):
+        await operator(request)
+        if app.state.chat_tasks:
+            raise ApiError(429,"chat_generation_busy","Eine Antwort wird bereits erzeugt.")
+        value = config()
+        restricted(store.retry,chat_id.hex,message.hex)
+        start(chat_id.hex,message.hex,value,{})
+        return {"id":message.hex}
+
+    @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/cancel")
+    async def cancel(request: Request,chat_id: UUID,message: UUID):
+        await operator(request)
+        active = app.state.chat_streams.get(message.hex)
+        if active and active.route == "ha_native":
+            return {"cancelled":False}
+        stopped = finish(chat_id.hex,message.hex,active,"cancelled",
+                         (active.text if active else "") or "Antwort abgebrochen.",{})
+        if stopped and (task:=app.state.chat_tasks.get(message.hex)):
+            task.cancel()
+        return {"cancelled":stopped}
+
+    @app.post("/api/v1/intelligence/chats/{chat_id}/messages/{message}/confirm")
+    async def confirm(request: Request,chat_id: UUID,message: UUID):
+        await operator(request)
+        await read_model(request,Confirm)
+        value=config()
+        actor = getattr(request.state,"home_actor",None)
+        route,data,profile_id=restricted(store.action_claim,chat_id.hex,message.hex,actor is not None)
+        try:
+            async with asyncio.timeout(value.timeout):
+                profile = value.profiles[profile_id]
+                if route == "ha_action":
+                    if not actor or "ha_action" not in profile.tools or "home" not in profile.tools or not isinstance(data.get("native"),str):
+                        raise routing.Unavailable
+                    response = await home.request(
+                        {"op":"confirm","id":message.hex,"web_actor":actor,"confirmation":data["native"],
+                         "restricted":value.protected_home_entities}, min(7,value.timeout))
+                    state = "done" if response.get("state") == "done" and response.get("acted") else "failed"
+                    output = response.get("text") or home.UNCERTAIN
+                else:
+                    output=await routing.apply_action(route,data,value,profile)
+                    state="done"
+        except (routing.Unavailable,ValueError,TimeoutError,httpx.HTTPError,OSError):
+            state="failed"
+            output="Der Dienstaufruf konnte nicht bestätigt werden. Prüfe den Dienst vor einem weiteren Versuch."
+        finally:
+            # Claim remains non-repeatable after a lost client connection.
+            restricted(store.finish,chat_id.hex,message.hex,locals().get("state","interrupted"),
+                       locals().get("output","Ausführungsstatus unbekannt."),route,{},"acting")
+        return {"state":state,"text":output}

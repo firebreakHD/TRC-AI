@@ -1,26 +1,40 @@
+FROM ghcr.io/vrtmrz/livesync-cli@sha256:7280d16ece41842bde0475891d38eb0989f54c6781538a016ea58e3ba3012d3d AS livesync
+FROM livesync AS setup-decoder
+WORKDIR /decoder
+COPY trc/obsidian/upstream/ ./
+RUN npm ci --no-audit --no-fund && npm run build
 FROM qdrant/qdrant:v1.18.0 AS vector_store
 FROM postgres:18-trixie
 LABEL org.opencontainers.image.source="https://github.com/firebreakHD/TRC-AI" \
-      org.opencontainers.image.version="0.1.0"
+      org.opencontainers.image.version="0.8.0"
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends python3 python3-venv supervisor tini libunwind8 libgomp1 \
+    && apt-get install -y --no-install-recommends python3 python3-venv supervisor tini libunwind8 libgomp1 poppler-utils \
+       tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --no-create-home trc \
     && useradd --system --no-create-home qdrant
 WORKDIR /opt/trc
-COPY requirements.lock .
-RUN --mount=type=secret,id=pip_ca,target=/run/secrets/pip_ca \
+RUN --mount=type=bind,source=.,target=/tmp/backend \
+    --mount=type=bind,from=vector_store,source=/qdrant,target=/tmp/vector_store \
+    --mount=type=secret,id=pip_ca,target=/run/secrets/pip_ca \
     if [ -f /run/secrets/pip_ca ]; then export PIP_CERT=/run/secrets/pip_ca; fi \
     && python3 -m venv /opt/venv \
-    && /opt/venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements.lock
-COPY --from=vector_store /qdrant/qdrant /usr/local/bin/qdrant
-COPY --from=vector_store /qdrant/qdrant.spdx.json /usr/share/doc/qdrant/qdrant.spdx.json
-COPY qdrant.LICENSE /usr/share/doc/qdrant/LICENSE
-RUN qdrant --version
-COPY trc trc
-COPY migrations migrations
-COPY supervisord.conf qdrant.yaml run.sh ./
-RUN chmod -R a+rX /opt/trc
+    && /opt/venv/bin/pip install --no-cache-dir --require-hashes --only-binary=:all: -r /tmp/backend/requirements.lock \
+    && install -m 755 /tmp/vector_store/qdrant /usr/local/bin/qdrant \
+    && install -Dm644 /tmp/vector_store/qdrant.spdx.json /usr/share/doc/qdrant/qdrant.spdx.json \
+    && install -m 644 /tmp/backend/qdrant.LICENSE /usr/share/doc/qdrant/LICENSE \
+    && cp -R /tmp/backend/trc /tmp/backend/migrations /opt/trc/ \
+    && install -m 644 /tmp/backend/supervisord.conf /tmp/backend/qdrant.yaml /tmp/backend/run.sh /opt/trc/ \
+    && chmod -R a+rX /opt/trc \
+    && qdrant --version
+COPY --from=livesync /usr/local/bin/node /usr/local/bin/node
+COPY --from=livesync /app/ /opt/livesync/
+COPY --from=setup-decoder /decoder/setup-decoder.cjs /opt/livesync/setup-decoder.cjs
+COPY --from=setup-decoder /decoder/node_modules/@vrtmrz/livesync-commonlib/LICENSE /usr/share/doc/livesync/LICENSE.commonlib
+COPY livesync.LICENSE /usr/share/doc/livesync/LICENSE
+COPY node.LICENSE /usr/share/doc/livesync/LICENSE.node
+RUN node --version && node /opt/livesync/dist/index.cjs --help >/dev/null
+ENV TRC_RELEASE_CHANNEL="stable" TRC_RELEASE_VERSION="0.8.0"
 ENV PATH="/opt/venv/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 EXPOSE 8099
 STOPSIGNAL SIGTERM

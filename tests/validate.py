@@ -24,6 +24,8 @@ assert repo["url"] == config["url"]
 assert config["arch"] == ["amd64"]
 assert config["backup"] == "cold"
 assert config["ports"] == {f'{config["ingress_port"]}/tcp': None}
+if (manifest_path := root / "custom_components/trc_conversation/manifest.json").is_file():
+    assert json.loads(manifest_path.read_text())["version"] == version
 
 validate(contract)
 schema = {"$ref": "#/components/schemas/Batch", "components": contract["components"]}
