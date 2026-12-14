@@ -26,7 +26,7 @@ cleanup() {
     rm -rf -- "$fixture"
 }
 trap cleanup EXIT
-trap 'docker logs --tail=100 "$instance" >&2 || true' ERR
+trap 'smoke_exit=$?; printf "Smoke run failed in tests/smoke.sh at line %s (exit %s).\n" "${BASH_LINENO[0]}" "$smoke_exit" >&2; docker logs --tail=100 "$instance" >&2 || true' ERR
 
 for volume in "$data" "$archive" "$restored"; do
     docker volume create "$volume" >/dev/null
