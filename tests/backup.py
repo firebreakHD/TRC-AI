@@ -101,7 +101,9 @@ def reward_restore():
     # newer local deletions. Otherwise another old restore could resurrect data.
     after = job("/create", {"areas":["agent"],"password":PASS})
     sql("DELETE FROM tau_reward_tombstones")
+    sql("SELECT setval('tau_events_id_seq',1,false)")
     restore(after["id"])
+    request("POST", "api/v1/admin/tau/reward", {"confirmed":True})
     assert sql(f"SELECT count(*) FROM tau_reward_tombstones WHERE memory_id='{identity}'") == "1"
     restore(before["id"])
     assert sql(f"SELECT count(*) FROM tau_reward_memory WHERE id='{identity}'") == "0"

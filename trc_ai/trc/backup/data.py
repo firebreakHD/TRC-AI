@@ -450,6 +450,18 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
                 copy.write(block)
         if conn.execute(sql.SQL("SELECT count(*) FROM {}").format(sql.Identifier("public", table))).fetchone()[0] != manifest["counts"][table]:
             raise archive.Invalid("Die importierte Datensatzanzahl stimmt nicht.")
+    sequences = conn.execute("""SELECT c.relname,a.attname,
+        pg_get_serial_sequence(quote_ident(n.nspname)||'.'||quote_ident(c.relname),a.attname)
+        FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+        JOIN pg_attribute a ON a.attrelid=c.oid
+        WHERE n.nspname='public' AND c.relname=ANY(%s) AND a.attnum>0 AND NOT a.attisdropped""",
+        (tables,)).fetchall()
+    for table, field, sequence in sequences:
+        if sequence:
+            conn.execute(sql.SQL("""SELECT setval(%s::regclass,
+                GREATEST(COALESCE((SELECT max({}) FROM {}),0),
+                         COALESCE(pg_sequence_last_value(%s::regclass),0),1),true)""").format(
+                    sql.Identifier(field), sql.Identifier("public", table)), (sequence, sequence))
     if "knowledge" in areas:
         conn.execute("UPDATE rag_jobs SET state='pending', lease_until=NULL, lease_token=NULL WHERE state='running'")
         conn.execute("""INSERT INTO rag_worker (phase,repair_requested) VALUES ('starting',true)

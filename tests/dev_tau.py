@@ -101,6 +101,15 @@ def main():
                         break
             else:
                 raise AssertionError("Live reward event did not arrive")
+            # A permanent visual stream must not block the exclusive backup gate.
+            job = call("POST", "api/v1/admin/backup/create", {"areas":["preferences"]}, status=202)
+            deadline = monotonic() + 20
+            while monotonic() < deadline:
+                state = call("GET", "api/v1/admin/backup/jobs/" + job["job"])
+                if state["state"] not in {"queued", "running"}:
+                    break
+                sleep(.1)
+            assert state["state"] == "done", state
         session_id = str(uuid4())
         assert call("POST", "api/v1/admin/tau/presentation", {"session_id":session_id,"state":"loss"})["started"]
         deletion = {

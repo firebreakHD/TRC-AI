@@ -25,6 +25,7 @@ from ..rag.extract import Rejected
 from ..rag.providers import Temporary
 from ..rag.store import Store, relative
 from ..rag.upload import QuotaReached, filename, publish
+from ..backup import gate
 from . import home, market, repository, routing, speech, store
 from .engine import EngineError, Request as EngineRequest, build_registry, permissions
 from .streaming import Generation, event
@@ -164,6 +165,13 @@ def install(app, authorize, read_model, require_database, ApiError):
         except psycopg.Error as exc:
             raise ApiError(503, "database_unavailable", "PostgreSQL ist zurzeit nicht verfügbar.") from exc
 
+    async def display_read(call, *args):
+        def guarded():
+            with gate.lock():
+                require_database()
+                return call(*args)
+        return await asyncio.to_thread(guarded)
+
     def config():
         return restricted(routing.policy)
 
@@ -256,26 +264,36 @@ def install(app, authorize, read_model, require_database, ApiError):
             raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
         async def frames():
             cursor = after_id
-            snapshot = await database_task(repository.tau_display_snapshot)
-            cursor = max(cursor, snapshot.get("cursor", 0))
-            yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
+            snapshot_sent = False
             heartbeat = asyncio.get_running_loop().time()
             while not await request.is_disconnected():
-                rows = await database_task(repository.tau_display_events, cursor)
-                for row in rows:
-                    cursor = row["id"]
-                    payload = row["payload"] if isinstance(row["payload"], dict) else {}
-                    event = {"event_type": row["event_type"], "visual_state": payload.get("visual_state", "standby"),
-                             "intensity": payload.get("intensity", 1), "reaction": payload.get("reaction", ""),
-                             "spoken_text": payload.get("spoken_text", ""), "session_id": payload.get("session_id")}
-                    yield f"id: {cursor}\nevent: presentation\ndata: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
-                now = asyncio.get_running_loop().time()
-                if now - heartbeat >= 15:
-                    snapshot = await database_task(repository.tau_display_snapshot)
-                    cursor = max(cursor, snapshot.get("cursor", 0))
-                    yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
-                    yield ": heartbeat\n\n"
-                    heartbeat = now
+                try:
+                    if not snapshot_sent:
+                        snapshot = await display_read(repository.tau_display_snapshot)
+                        cursor = max(cursor, snapshot.get("cursor", 0))
+                        yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
+                        snapshot_sent = True
+                    rows = await display_read(repository.tau_display_events, cursor)
+                    for row in rows:
+                        cursor = row["id"]
+                        payload = row["payload"] if isinstance(row["payload"], dict) else {}
+                        event = {"event_type": row["event_type"], "visual_state": payload.get("visual_state", "standby"),
+                                 "intensity": payload.get("intensity", 1), "reaction": payload.get("reaction", ""),
+                                 "spoken_text": payload.get("spoken_text", ""), "session_id": payload.get("session_id")}
+                        yield f"id: {cursor}\nevent: presentation\ndata: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+                    now = asyncio.get_running_loop().time()
+                    if now - heartbeat >= 15:
+                        snapshot = await display_read(repository.tau_display_snapshot)
+                        cursor = max(cursor, snapshot.get("cursor", 0))
+                        yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
+                        yield ": heartbeat\n\n"
+                        heartbeat = now
+                except gate.Busy:
+                    snapshot_sent = False
+                    now = asyncio.get_running_loop().time()
+                    if now - heartbeat >= 15:
+                        yield ": maintenance\n\n"
+                        heartbeat = now
                 await asyncio.sleep(.5)
         return StreamingResponse(frames(), media_type="text/event-stream", headers={
             "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"})

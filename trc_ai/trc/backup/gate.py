@@ -37,7 +37,10 @@ class Maintenance:
     async def __call__(self, scope, receive, send):
         path = scope.get("path", "")
         if (scope["type"] != "http" or not path.startswith("/api/v1/")
-                or path.startswith("/api/v1/admin/backup")):
+                or path.startswith("/api/v1/admin/backup")
+                or path == "/api/v1/admin/tau/events/stream"):
+            # The persistent read-only TAU stream locks each database read,
+            # rather than retaining a shared maintenance lock for its lifetime.
             await self.app(scope, receive, send)
             return
         try:
