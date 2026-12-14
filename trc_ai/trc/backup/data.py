@@ -24,9 +24,11 @@ PG = {
     "knowledge": ("rag_index", "rag_documents", "rag_chunks", "rag_jobs", "rag_worker"),
     "agent": ("intelligence_memory", "intelligence_observations", "intelligence_jobs", "tau_state",
               "tau_reward_memory", "tau_reward_tombstones", "tau_events", "tau_adaptive_strategies",
-              "tau_skills", "tau_resource_samples", "tau_autonomy_config"),
+              "tau_skills", "tau_resource_samples", "tau_autonomy_config", "tau_presentation"),
     "briefing": ("briefing_drafts", "briefing_done_mail"),
 }
+PG_INTRODUCED = {table: "006_autonomy.sql" for table in PG["agent"] if table.startswith("tau_")}
+PG_INTRODUCED["tau_presentation"] = "008_tau_presentation.sql"
 CHAT = ("chats", "messages", "attachments")
 JSON = {
     "preferences": "settings/preferences.json",
@@ -80,6 +82,15 @@ def pg_layout(conn):
 
 def expected_migrations():
     return {file.name: sha256(file.read_bytes()).hexdigest() for file in sorted(storage.MIGRATIONS.glob("*.sql"))}
+
+
+def manifest_pg_tables(manifest, areas):
+    schema = manifest.get("schema")
+    if not isinstance(schema, dict) or not isinstance(schema.get("postgres_migrations"), dict):
+        raise archive.Invalid("Die PostgreSQL-Migrationsliste ist ungültig.")
+    migrations = schema["postgres_migrations"]
+    return [table for area in areas for table in PG.get(area, ())
+            if table not in PG_INTRODUCED or PG_INTRODUCED[table] in migrations]
 
 
 def channel():
@@ -382,8 +393,8 @@ def expected_members(manifest):
     if not isinstance(counts, dict) or any(type(value) is not int or value < 0 for value in counts.values()):
         raise archive.Invalid("Das Manifest enthält ungültige Datensatzanzahlen.")
     needed = {JSON[area] for area in areas if area in JSON}
-    for area in areas:
-        needed.update(f"pg/{table}.csv" for table in PG.get(area, ()))
+    pg_tables = manifest_pg_tables(manifest, areas)
+    needed.update(f"pg/{table}.csv" for table in pg_tables)
     if "market" in areas:
         needed.add("pg/market.csv")
     if "chats" in areas:
@@ -400,7 +411,7 @@ def expected_members(manifest):
                   or (len(parts) >= 6 and parts[3] == "snapshots" and VAULT.fullmatch(parts[4]))))
         ):
             raise archive.Invalid("Der Datenpfad gehört zu keinem gesicherten Bereich.")
-    valid_counts = {table for area in areas for table in PG.get(area, ())}
+    valid_counts = set(pg_tables)
     if "market" in areas:
         valid_counts.add("market")
     if "chats" in areas:
@@ -414,7 +425,7 @@ def expected_members(manifest):
 
 
 def pg_restore(conn, zipfile, manifest, areas, cross):
-    tables = [table for area in areas for table in PG.get(area, ())]
+    tables = manifest_pg_tables(manifest, areas)
     # Deletion tombstones outlive any imported snapshot. Restoring an older agent
     # archive must never resurrect explicitly deleted reward knowledge.
     preserve_tables = {"tau_reward_tombstones"} if "agent" in areas and "tau_reward_tombstones" in tables else set()
@@ -430,12 +441,10 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
             raise KeyError
     except (KeyError, TypeError) as exc:
         raise archive.Invalid("Die Tabellenspalten passen nicht zum Zielschema.") from exc
-    reset_tables = [table for table in tables if table not in preserve_tables]
+    reset_tables = tables
     if reset_tables:
         conn.execute(sql.SQL("TRUNCATE {}").format(sql.SQL(",").join(sql.Identifier("public", table) for table in reset_tables)))
     for table in tables:
-        if table in preserve_tables:
-            continue
         with zipfile.open(f"pg/{table}.csv") as stream, conn.cursor().copy(copy_query(table, layout[table], "in")) as copy:
             while block := stream.read(archive.BLOCK):
                 copy.write(block)
@@ -446,10 +455,22 @@ def pg_restore(conn, zipfile, manifest, areas, cross):
         conn.execute("""INSERT INTO rag_worker (phase,repair_requested) VALUES ('starting',true)
                      ON CONFLICT (singleton) DO UPDATE SET repair_requested=true""")
     if "agent" in areas:
-        conn.execute("""INSERT INTO tau_reward_tombstones SELECT * FROM tau_restore_tombstones
-                     ON CONFLICT (request_id) DO NOTHING""")
+        if preserve_tables:
+            conn.execute("""INSERT INTO tau_reward_tombstones SELECT * FROM tau_restore_tombstones
+                         ON CONFLICT (request_id) DO NOTHING""")
+        conn.execute("""INSERT INTO tau_reward_tombstones(id,actor,memory_id,deleted_at,reason,request_id)
+            SELECT md5('legacy-tombstone:' || actor || ':' || id::text)::uuid,
+                   actor,id,deleted_at,'legacy_soft_deleted_reward_memory',
+                   md5('legacy-request:' || actor || ':' || id::text)::uuid
+            FROM tau_reward_memory m WHERE deleted_at IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM tau_reward_tombstones t WHERE t.actor=m.actor AND t.memory_id=m.id)
+            ON CONFLICT(request_id) DO NOTHING""")
         conn.execute("""DELETE FROM tau_reward_memory m USING tau_reward_tombstones t
                      WHERE m.id=t.memory_id AND m.actor=t.actor""")
+        conn.execute("DELETE FROM tau_reward_memory WHERE deleted_at IS NOT NULL")
+        # A restore never resumes a phone hold gesture from an old snapshot.
+        conn.execute("""UPDATE tau_presentation SET session_id=NULL,visual_state='standby',
+                     intensity=0,reaction='',updated_at=now() WHERE singleton=true""")
         if cross or channel()[0] == "dev":
             conn.execute("UPDATE intelligence_jobs SET state='cancelled',lease_until=NULL WHERE state IN ('queued','running')")
     if "briefing" in areas:

@@ -77,6 +77,59 @@ def sql(query):
     return docker("exec", "-u", "trc", NAME, "psql", "-Aqt", "-h", "/run/postgresql", "trc", "-c", query)
 
 
+def reward_restore():
+    memory = "api/v1/admin/tau/knowledge"
+    request("PUT", "api/v1/intelligence/memory", {"name":"Backup-Protected", "value":"behalten", "scope":"tau"})
+    granted = request("POST", memory, {"category":"test", "title":"Backup-Reward", "content":"Nur löschbares Testwissen."}, status=201)
+    identity = granted["id"]
+    request("POST", "api/v1/admin/tau/presentation", {"session_id":str(uuid4()), "state":"loss"})
+    before = job("/create", {"areas":["agent"], "password":PASS})
+    request("POST", memory + "/delete", {"memory_id":identity, "request_id":str(uuid4()), "confirmed":True, "reason":"Backup-Löschtest"})
+
+    def restore(key):
+        route = "/archives/" + key
+        plan = job(route + "/prepare", {"password":PASS,"safety_password":PASS,"areas":["agent"]})
+        job(route + "/restore", {"password":PASS,"safety_password":PASS,"code":plan["code"]})
+
+    restore(before["id"])
+    assert sql(f"SELECT count(*) FROM tau_reward_memory WHERE id='{identity}'") == "0"
+    assert sql(f"SELECT count(*) FROM tau_reward_tombstones WHERE memory_id='{identity}'") == "1"
+    assert sql("SELECT visual_state||':'||coalesce(session_id::text,'none') FROM tau_presentation WHERE singleton") == "standby:none"
+    assert any(row["name"] == "Backup-Protected" for row in request("GET", "api/v1/intelligence/memory?profile=tau")["memories"])
+
+    # A fresh target must import the ledger from the archive as well as retain
+    # newer local deletions. Otherwise another old restore could resurrect data.
+    after = job("/create", {"areas":["agent"],"password":PASS})
+    sql("DELETE FROM tau_reward_tombstones")
+    restore(after["id"])
+    assert sql(f"SELECT count(*) FROM tau_reward_tombstones WHERE memory_id='{identity}'") == "1"
+    restore(before["id"])
+    assert sql(f"SELECT count(*) FROM tau_reward_memory WHERE id='{identity}'") == "0"
+
+    # Validate genuine pre-presentation/pre-autonomy archive layouts without
+    # treating tables introduced later as missing/corrupted payloads.
+    script = """
+from trc.backup import data
+for cutoff in ('008_tau_presentation.sql','006_autonomy.sql'):
+    migrations = data.expected_migrations()
+    for name in list(migrations):
+        if name >= cutoff:
+            del migrations[name]
+    manifest = {'areas':['agent'],'secrets':False,'encrypted':True,
+                'schema':{'postgres_migrations':migrations},'entries':{},'counts':{}}
+    tables = data.manifest_pg_tables(manifest,['agent'])
+    manifest['entries'] = {'pg/' + table + '.csv':{} for table in tables}
+    manifest['counts'] = {table:0 for table in tables}
+    data.expected_members(manifest)
+    assert 'tau_presentation' not in tables
+    if cutoff == '006_autonomy.sql':
+        assert not any(table.startswith('tau_') for table in tables)
+print('legacy archive table layouts accepted')
+"""
+    assert "accepted" in docker("exec", "-i", "-u", "trc", NAME, "python", "-", input=script)
+    print("Reward-Restore: lokale und archivierte Löschbelege erhalten, alte Inhalte nicht reaktiviert, Haltegeste beendet, geschützte Erinnerung erhalten.")
+
+
 def incompatible_backup():
     source = job("/create", {"areas":["preferences"]})
     raw = download(source["id"])
@@ -323,6 +376,7 @@ def main():
         assert sql("SELECT count(*) FROM workflow_records WHERE external_id='market-probe'") == "1"
         check_projection()
         print("Original, Qdrant-Projektion, Chat-Anhang und Marktdatensatz nach vollständigem Restore geprüft.")
+        reward_restore()
         request("DELETE", BASE + "/archives/" + broken["id"])
         if os.environ.get("TRC_BACKUP_EXTENDED") == "1":
             rollback(route, upload["id"])

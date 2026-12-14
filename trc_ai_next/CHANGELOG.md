@@ -5,6 +5,7 @@
 - Wissenslöschung und Live-Zustandsstream lesen PostgreSQL-Daten korrekt aus. Die bisherigen Fehler konnten Löschungen zurückrollen und den Stream unterbrechen.
 - Eine bestätigte Löschung entfernt weiterhin nur Belohnungswissen und schreibt ihren Auditbeleg atomar; die gemeinsame Verlustintensität wird innerhalb der Transaktion gesperrt und erhöht.
 - Nach der Image-Veröffentlichung werden Version, Konfiguration und Changelog automatisch in den bisherigen HAOS-Store-Katalog übernommen.
+- Die portable Sicherung berücksichtigt die neue Präsentationstabelle; ältere Agentenarchive bleiben anhand ihrer Migrationen lesbar. Ein Restore setzt alte Haltegesten zurück und erhält bestehende Lösch-Tombstones.
 - Die DEV-Browserprüfung kontrolliert die volle TAU-Menüzeile über der Chatsuche und prüft den tatsächlichen Ereignisstream.
 
 ## 0.5.19
