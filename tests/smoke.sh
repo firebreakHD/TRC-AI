@@ -112,7 +112,8 @@ if [[ -n "${TRC_TEST_UPGRADE_SEEDED:-}" ]]; then
 fi
 docker exec -i "$instance" python - fresh < tests/vector_store.py
 python3 tests/smoke.py fresh
-test "$(check_database 'SELECT count(*) FROM schema_migrations')" = 8
+expected_migrations=$(find trc_ai/migrations -maxdepth 1 -type f -name '*.sql' | wc -l)
+test "$(check_database 'SELECT count(*) FROM schema_migrations')" = "$expected_migrations"
 test "$(check_database 'SELECT count(*) FROM workflow_records')" = 3
 docker exec -i "$instance" python - /tmp/trc-fake-documents < tests/rag_fixtures.py
 docker cp "$instance:/tmp/trc-fake-documents" "$fixture/"
