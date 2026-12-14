@@ -1,5 +1,10 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.17
+
+- TAU Remote nutzt jetzt die vorhandene TRC-AI-Admin-API für einen dauerhaft protokollierten Belohnungsklick.
+- Die Fernbedienung ist auf zwei Haltebuttons reduziert: Belohnen und Bestrafen. Die rote Aktion löscht pro drei Sekunden einen Reward-Wissen-Eintrag.
+
 ## 0.5.16
 
 - TAU Remote wird ausschließlich im eigenständigen Repository `https://github.com/firebreakHD/TAU-Remote` angeboten und unabhängig aktualisiert.

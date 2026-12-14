@@ -38,6 +38,16 @@ def record_tau_event(actor, event_type, payload):
                      (actor, event_type, Jsonb(payload)))
 
 
+def record_tau_reward(actor):
+    """Persist an administrator reward signal and its simulated positive state."""
+    with storage.connect() as conn:
+        conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
+        conn.execute("UPDATE tau_state SET emotion='satisfied',updated_at=now() WHERE actor=%s", (actor,))
+        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'admin_reward',%s)",
+                     (actor, Jsonb({"source": "tau_remote"})))
+    return True
+
+
 def grant_reward_memory(actor, category, title, content, source="user", provenance=None):
     memory_id = uuid4()
     with storage.connect() as conn:

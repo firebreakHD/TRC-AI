@@ -13,7 +13,9 @@ For TRC-AI DEV, the default backend URL is `http://addon_trc_ai_next:8099`. Use 
 
 ## Functions and limits
 
-TAU Remote shows backend state, motivation, tasks, events, and available system measurements. It can grant, search, and delete Reward-Wissen entries; deletion requires holding the control for 3 seconds per entry and stops when released. Confirmed grant and deletion events animate the triangle with green and red simulated feedback. The TRC-AI chat and TAU visual also show a short text reaction when the event feed observes those changes.
+TAU Remote is a single screen with two hold buttons: green **Belohnen** writes a persistent administrator reward event; red **Bestrafen** deletes one Reward-Wissen entry every three seconds until release. Confirmed knowledge changes animate the triangle and display a short text reaction in Remote and TRC-AI. Emotional reactions are simulated.
+
+The default address `http://addon_trc_ai_next:8099` is an internal Home Assistant add-on-network address. `addon_trc_ai_next` identifies the TRC-AI DEV container; `8099` is its internal listener port, not a host port. It does not conflict with a host or another add-on using port 8099 in its own network namespace. The Stable alias is `http://addon_trc_ai:8099`.
 
 The red action deletes only selected Reward-Wissen and records an audit reason. It does not modify protected memories or deduct invented points. Emotion and visual reactions are simulated and make no claim of actual subjective experience. Current TRC-AI DEV does not yet implement a knowledge-budget grant or a running Dream worker. Missing resource measurements remain unknown rather than being shown as healthy.
 
