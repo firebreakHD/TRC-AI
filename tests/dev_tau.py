@@ -119,6 +119,11 @@ def main():
         events = call("GET", "api/v1/admin/tau/events?limit=30")["events"]
         assert any(row["event_type"] == "knowledge_granted" for row in events), events
         assert sum(row["event_type"] == "knowledge_deleted" for row in events) == 1, events
+        sql("UPDATE tau_presentation SET updated_at=now()-interval '31 seconds' WHERE singleton=true")
+        with urlopen(stream_request, timeout=5) as stream:
+            assert stream.readline().decode().strip() == "event: snapshot"
+            expired = json.loads(stream.readline().decode().removeprefix("data: "))
+            assert expired["visual_state"] == "standby", expired
         print("DEV API: einziges Profil TAU, keine JARVIS/FRIDAY-Erstellung, neuer Chat standardmäßig TAU.")
 
         if os.environ.get("TRC_DEV_TAU_BROWSER") == "1":
@@ -153,7 +158,8 @@ def main():
                     tau_entry.click()
                     expect(page.locator("#tau-view")).to_be_visible()
                     expect(page.locator("#chat")).to_be_hidden()
-                    expect(page.locator("#tau-stage-visual .tau-trace")).to_be_visible()
+                    expect(page.locator("#tau-stage-visual .tau-geometry")).to_be_visible()
+                    expect(page.locator("#tau-stage-visual .tau-outer")).to_be_visible()
                     expect(page.locator("#tau-view-status")).to_have_text("TAU · Bereit")
                     screenshot_dir = os.environ.get("TRC_TEST_SCREENSHOTS")
                     if screenshot_dir:
