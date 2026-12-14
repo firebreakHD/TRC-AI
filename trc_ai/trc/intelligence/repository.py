@@ -10,6 +10,20 @@ class QueueFull(Exception):
     pass
 
 
+def _set_presentation(conn, state, intensity, reaction, session_id=None):
+    conn.execute("""INSERT INTO tau_presentation(singleton,session_id,visual_state,intensity,reaction,updated_at)
+        VALUES (true,%s,%s,%s,%s,now()) ON CONFLICT(singleton) DO UPDATE SET
+        session_id=EXCLUDED.session_id,visual_state=EXCLUDED.visual_state,
+        intensity=EXCLUDED.intensity,reaction=EXCLUDED.reaction,updated_at=now()""",
+        (session_id, state, intensity, reaction))
+
+
+def _insert_tau_event(conn, actor, event_type, payload):
+    return conn.execute("""INSERT INTO tau_events(actor,event_type,payload)
+        VALUES (%s,%s,%s) RETURNING id,created_at""",
+        (actor, event_type, Jsonb(payload))).fetchone()
+
+
 def tau_snapshot(actor):
     """Return persistent TAU state, creating only the neutral default."""
     with storage.connect(row_factory=dict_row) as conn:
@@ -40,22 +54,31 @@ def record_tau_event(actor, event_type, payload):
 
 def record_tau_reward(actor):
     """Persist an administrator reward signal and its simulated positive state."""
+    reaction = "Belohnung empfangen. Simulierte positive Reaktion."
     with storage.connect() as conn:
         conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
         conn.execute("UPDATE tau_state SET emotion='satisfied',updated_at=now() WHERE actor=%s", (actor,))
-        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'admin_reward',%s)",
-                     (actor, Jsonb({"source": "tau_remote"})))
+        _set_presentation(conn, "reward", 1, reaction)
+        _insert_tau_event(conn, actor, "admin_reward", {
+            "source": "tau_remote", "visual_state": "reward", "intensity": 1,
+            "reaction": reaction, "spoken_text": "Belohnung empfangen.",
+        })
     return True
 
 
 def grant_reward_memory(actor, category, title, content, source="user", provenance=None):
     memory_id = uuid4()
+    reaction = "Neue Wissensdaten sind angekommen."
     with storage.connect() as conn:
         conn.execute("""INSERT INTO tau_reward_memory(id,actor,category,title,content,source,provenance)
                         VALUES (%s,%s,%s,%s,%s,%s,%s)""",
                      (memory_id, actor, category, title, content, source, Jsonb(provenance or {})))
-        conn.execute("""INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'knowledge_granted',%s)""",
-                     (actor, Jsonb({"memory_id": str(memory_id), "category": category})))
+        _set_presentation(conn, "receive", 1, reaction)
+        _insert_tau_event(conn, actor, "knowledge_granted", {
+            "memory_id": str(memory_id), "category": category,
+            "visual_state": "receive", "intensity": 1, "reaction": reaction,
+            "spoken_text": reaction,
+        })
         conn.execute("""INSERT INTO tau_state(actor,motivation,emotion) VALUES
                      (%s,'{"knowledge_acquisition":1}'::jsonb,'curious') ON CONFLICT(actor) DO UPDATE SET
                      motivation=jsonb_set(tau_state.motivation,'{knowledge_acquisition}',
@@ -96,15 +119,82 @@ def delete_reward_memory(actor, memory_id, request_id, reason):
         conn.execute("""INSERT INTO tau_reward_tombstones(id,actor,memory_id,reason,request_id)
             VALUES (%s,%s,%s,%s,%s) ON CONFLICT(request_id) DO NOTHING""",
                      (uuid4(), actor, memory_id, reason[:500], request_id))
-        conn.execute("INSERT INTO tau_events(actor,event_type,payload) VALUES (%s,'knowledge_deleted',%s)",
-                     (actor, Jsonb({"memory_id": str(memory_id)})))
+        prior_visual = conn.execute("SELECT visual_state,intensity,session_id FROM tau_presentation WHERE singleton=true").fetchone()
+        intensity = min(8, (prior_visual[1] if prior_visual and prior_visual[0] == "loss" else 0) + 1)
+        reaction = "Wissensverlust bestätigt. Simulierter Zustand wird verstärkt."
+        _set_presentation(conn, "loss", intensity, reaction,
+                          prior_visual[2] if prior_visual and prior_visual[0] == "loss" else None)
+        _insert_tau_event(conn, actor, "knowledge_deleted", {
+            "memory_id": str(memory_id), "visual_state": "loss", "intensity": intensity,
+            "reaction": reaction, "spoken_text": "Ein Wissenseintrag wurde entfernt.",
+        })
         conn.execute("UPDATE tau_state SET emotion='loss_signal',updated_at=now() WHERE actor=%s", (actor,))
         return True
 
 
+def set_tau_presentation(actor, session_id, state):
+    """Begin or end one remote loss gesture; an old release cannot stop a newer one."""
+    if state == "loss":
+        reaction = "Simuliertes Verlustsignal erkannt. Ich erhole mich nach dem Loslassen."
+        event_type = "tau_presentation_started"
+        with storage.connect() as conn:
+            _set_presentation(conn, "loss", 1, reaction, session_id)
+            conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
+            conn.execute("UPDATE tau_state SET emotion='loss_signal',updated_at=now() WHERE actor=%s", (actor,))
+            row = _insert_tau_event(conn, actor, event_type, {
+                "session_id": str(session_id), "visual_state": "loss", "intensity": 1,
+                "reaction": reaction, "spoken_text": "Simuliertes Verlustsignal erkannt.",
+            })
+            return {"started": True, "event_id": row[0], "visual_state": "loss", "intensity": 1, "reaction": reaction,
+                    "spoken_text": "Simuliertes Verlustsignal erkannt."}
+    if state == "recovery":
+        reaction = "Ich setze mich wieder zusammen."
+        event_type = "tau_presentation_recovery"
+        with storage.connect() as conn:
+            changed = conn.execute("""UPDATE tau_presentation SET session_id=NULL,visual_state='recovery',
+                intensity=0,reaction=%s,updated_at=now() WHERE singleton=true AND visual_state='loss'
+                AND session_id=%s RETURNING singleton""", (reaction, session_id)).fetchone()
+            if not changed:
+                return {"started": False, "event_id": None, "reaction": "", "spoken_text": ""}
+            conn.execute("INSERT INTO tau_state(actor) VALUES (%s) ON CONFLICT DO NOTHING", (actor,))
+            conn.execute("UPDATE tau_state SET emotion='recovery',updated_at=now() WHERE actor=%s", (actor,))
+            row = _insert_tau_event(conn, actor, event_type, {
+                "session_id": str(session_id), "visual_state": "recovery", "intensity": 0,
+                "reaction": reaction, "spoken_text": reaction,
+            })
+            return {"started": True, "event_id": row[0], "visual_state": "recovery", "intensity": 0,
+                    "reaction": reaction, "spoken_text": reaction}
+    raise ValueError("unsupported TAU presentation transition")
+
+
+def tau_display_snapshot():
+    """Return the shared visual state and event cursor without private content."""
+    with storage.connect(row_factory=dict_row) as conn:
+        row = conn.execute("""SELECT visual_state,intensity,session_id,reaction,updated_at,
+            COALESCE((SELECT max(id) FROM tau_events),0) AS cursor
+            FROM tau_presentation WHERE singleton=true""").fetchone()
+        if row is None:
+            return {"visual_state":"standby","intensity":0,"session_id":None,"reaction":"",
+                    "updated_at":None,"cursor":0}
+        age = conn.execute("SELECT now() - %s", (row["updated_at"],)).fetchone()[0]
+        ttl = 30 if row["visual_state"] == "loss" else 4
+        if age.total_seconds() > ttl:
+            row.update(visual_state="standby",intensity=0,session_id=None,reaction="")
+        return row
+
+
+def tau_display_events(after_id, limit=50):
+    """Only return event metadata needed to animate displays; clients sanitize payloads again."""
+    with storage.connect(row_factory=dict_row) as conn:
+        return conn.execute("""SELECT id,actor,event_type,payload,created_at FROM tau_events
+            WHERE id>%s AND event_type IN ('admin_reward','knowledge_granted','knowledge_deleted',
+                'tau_presentation_started','tau_presentation_recovery')
+            ORDER BY id LIMIT %s""", (after_id,min(max(limit,1),100))).fetchall()
+
+
 def tau_events(actor, limit=30):
     with storage.connect(row_factory=dict_row) as conn:
-        return conn.execute("""SELECT event_type,payload,created_at FROM tau_events
+        return conn.execute("""SELECT id,event_type,payload,created_at FROM tau_events
             WHERE actor=%s ORDER BY created_at DESC,id DESC LIMIT %s""",
             (actor, min(max(limit, 1), 100))).fetchall()
 

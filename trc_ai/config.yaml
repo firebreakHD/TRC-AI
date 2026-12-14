@@ -29,6 +29,7 @@ options:
   admin_token: ""
   workflow_token: ""
   chat_token: ""
+  tau_voice_script: ""
   network_public_url: ""
   network_internal_url: ""
   network_proxy_mode: direct
@@ -55,6 +56,7 @@ schema:
   admin_token: password
   workflow_token: password
   chat_token: password
+  tau_voice_script: str?
   network_public_url: str?
   network_internal_url: str?
   network_proxy_mode: list(direct|trusted_proxy)

@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sqlite3
 import sys
 import tempfile
@@ -117,6 +118,11 @@ class Confirm(Command):
     confirmed: Literal[True]
 
 
+class TauPresentation(Command):
+    session_id: UUID
+    state: Literal["loss", "recovery"]
+
+
 class RewardDelete(Command):
     memory_id: UUID
     request_id: UUID
@@ -217,7 +223,9 @@ def install(app, authorize, read_model, require_database, ApiError):
         if role != "admin":
             raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
         await read_model(request, Confirm)
-        return {"recorded": await database_task(repository.record_tau_reward, store.ACTOR.get())}
+        recorded = await database_task(repository.record_tau_reward, store.ACTOR.get())
+        asyncio.create_task(speak_tau("Belohnung empfangen."))
+        return {"recorded": recorded}
 
     @app.get("/api/v1/admin/tau/events")
     async def tau_events(request: Request, limit: int = Query(default=30, ge=1, le=100)):
@@ -225,6 +233,63 @@ def install(app, authorize, read_model, require_database, ApiError):
         if role != "admin":
             raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
         return {"events": await database_task(repository.tau_events, store.ACTOR.get(), limit)}
+
+    async def speak_tau(text: str):
+        """Use only the explicitly configured HA script; script owns TTS and its target."""
+        if not routing.enabled("home-assistant"):
+            return False
+        try:
+            options = json.loads(Path("/run/trc/options.json").read_text())
+            entity_id = options.get("tau_voice_script", "")
+            if not isinstance(entity_id, str) or not re.fullmatch(r"script\.[a-z0-9_]+", entity_id):
+                return False
+            await routing.upstream("home-assistant", "POST", "/api/services/script/turn_on", 8,
+                                  body={"entity_id": entity_id, "variables": {"message": text[:240]}})
+            return True
+        except (OSError, ValueError, routing.Unavailable, httpx.HTTPError):
+            return False
+
+    @app.get("/api/v1/admin/tau/events/stream")
+    async def tau_event_stream(request: Request, after_id: int = Query(default=0, ge=0)):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        async def frames():
+            cursor = after_id
+            snapshot = await database_task(repository.tau_display_snapshot)
+            cursor = max(cursor, snapshot.get("cursor", 0))
+            yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
+            heartbeat = asyncio.get_running_loop().time()
+            while not await request.is_disconnected():
+                rows = await database_task(repository.tau_display_events, cursor)
+                for row in rows:
+                    cursor = row["id"]
+                    payload = row["payload"] if isinstance(row["payload"], dict) else {}
+                    event = {"event_type": row["event_type"], "visual_state": payload.get("visual_state", "standby"),
+                             "intensity": payload.get("intensity", 1), "reaction": payload.get("reaction", ""),
+                             "spoken_text": payload.get("spoken_text", ""), "session_id": payload.get("session_id")}
+                    yield f"id: {cursor}\nevent: presentation\ndata: {json.dumps(event, ensure_ascii=False, default=str)}\n\n"
+                now = asyncio.get_running_loop().time()
+                if now - heartbeat >= 15:
+                    snapshot = await database_task(repository.tau_display_snapshot)
+                    cursor = max(cursor, snapshot.get("cursor", 0))
+                    yield "event: snapshot\ndata: " + json.dumps(snapshot, ensure_ascii=False, default=str) + "\n\n"
+                    yield ": heartbeat\n\n"
+                    heartbeat = now
+                await asyncio.sleep(.5)
+        return StreamingResponse(frames(), media_type="text/event-stream", headers={
+            "Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"})
+
+    @app.post("/api/v1/admin/tau/presentation")
+    async def tau_presentation(request: Request):
+        role = await operator(request)
+        if role != "admin":
+            raise ApiError(403, "admin_required", "Administratorrechte erforderlich.")
+        item = await read_model(request, TauPresentation)
+        result = await database_task(repository.set_tau_presentation, store.ACTOR.get(), item.session_id, item.state)
+        if result["started"] and result.get("spoken_text"):
+            asyncio.create_task(speak_tau(result["spoken_text"]))
+        return result
 
     @app.get("/api/v1/admin/tau/knowledge")
     async def tau_knowledge(request: Request, query: str = "", category: str | None = None):
@@ -242,6 +307,7 @@ def install(app, authorize, read_model, require_database, ApiError):
         item = await read_model(request, RewardGrant)
         memory_id = await database_task(repository.grant_reward_memory, store.ACTOR.get(), item.category,
                                         item.title, item.content)
+        asyncio.create_task(speak_tau("Neue Wissensdaten sind angekommen."))
         return {"granted": True, "id": memory_id}
 
     @app.post("/api/v1/admin/tau/knowledge/delete")
@@ -252,6 +318,8 @@ def install(app, authorize, read_model, require_database, ApiError):
         item = await read_model(request, RewardDelete)
         deleted = await database_task(repository.delete_reward_memory, store.ACTOR.get(), item.memory_id,
                                       item.request_id, item.reason)
+        if deleted:
+            asyncio.create_task(speak_tau("Ein Belohnungswissen-Eintrag wurde entfernt."))
         return {"deleted": deleted, "verified": deleted}
 
     @app.put("/api/v1/admin/tau/control")

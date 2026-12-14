@@ -1,5 +1,11 @@
 # Änderungsverlauf · TRC-AI DEV
 
+## 0.5.18
+
+- TAU Remote und die TRC-TAU-Ansicht teilen jetzt einen authentifizierten Live-Präsentationsstream für Belohnung, Wissenseingang, Verlust und Erholung.
+- Verlustgesten starten serverseitig sofort; bestätigte Löschungen verstärken den sichtbaren Zustand und veraltete Loslassmeldungen beenden keine neuere Geste.
+- Optionales HA-Skript `tau_voice_script` erhält TAUs Reaktion als Variable `message`; das Skript bestimmt Piper/Voice Incubator und den Ziel-Lautsprecher.
+
 ## 0.5.17
 
 - TAU Remote nutzt jetzt die vorhandene TRC-AI-Admin-API für einen dauerhaft protokollierten Belohnungsklick.

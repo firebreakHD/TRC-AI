@@ -36,9 +36,9 @@
   let tauFeedbackState = "", tauFeedbackUntil = 0, tauEventCursor = "", tauEventInitialized = false;
   const messageNodes = new Map();
 
-  function signalTauFeedback(kind, message) {
+  function signalTauFeedback(kind, message, intensity=1) {
     tauFeedbackState = kind;
-    tauFeedbackUntil = Date.now() + 5200;
+    tauFeedbackUntil = Date.now() + (kind === "knowledge-loss" ? 3600000 : 5200);
     const banner = byId("chat-tau-feedback");
     banner.dataset.state = kind;
     banner.textContent = message;
@@ -46,10 +46,11 @@
     document.querySelectorAll(".tau-message-avatar").forEach(avatar => { avatar.dataset.state = kind; });
     const stage = byId("tau-stage-visual");
     stage.dataset.state = kind;
+    stage.style.setProperty("--tau-intensity", String(Math.max(1,Math.min(8,intensity))));
     const reaction = byId("tau-stage-reaction");
     reaction.textContent = message;
     reaction.hidden = false;
-    byId("tau-view-status").textContent = "TAU · " + (kind === "knowledge-loss" ? "Verlustsignal" : "Neue Daten empfangen");
+    byId("tau-view-status").textContent = "TAU · " + ({"knowledge-loss":"Verlustsignal","knowledge-received":"Neue Daten empfangen",recovery:"Erholung"}[kind] || "Bereit");
     byId("tau-stage-art").setAttribute("aria-label", "TAU visuelle Anzeige: " + message);
     window.setTimeout(() => {
       if (Date.now() < tauFeedbackUntil) return;
@@ -60,25 +61,47 @@
     }, 5250);
   }
 
-  async function pollTauFeedback() {
-    if (!identity || document.visibilityState === "hidden") return;
-    try {
-      const {events=[]} = await api("admin/tau/events?limit=30");
-      const key = row => `${row.event_type}|${row.created_at}`;
-      if (!tauEventInitialized) {
-        tauEventInitialized = true;
-      } else {
-        const cursorIndex = events.findIndex(row => key(row) === tauEventCursor);
-        const fresh = cursorIndex >= 0 ? events.slice(0,cursorIndex) : tauEventCursor ? [] : events;
-        for (const row of fresh.reverse()) {
-          if (row.event_type === "knowledge_granted") signalTauFeedback("knowledge-received", "Neue Wissensdaten wurden gespeichert. TAU zeigt eine simulierte positive Reaktion.");
-          if (row.event_type === "knowledge_deleted") signalTauFeedback("knowledge-loss", "Ein Belohnungswissen-Eintrag wurde gelöscht. TAU vermerkt ein simuliertes Verlustsignal.");
-        }
-      }
-      if (events[0]) tauEventCursor = key(events[0]);
-    } catch { /* Admin event feed is optional for non-admin sessions. */ }
+  function applyTauDisplayState(state) {
+    const kind = state.visual_state === "loss" ? "knowledge-loss"
+      : ["reward","receive"].includes(state.visual_state) ? "knowledge-received"
+      : state.visual_state === "recovery" ? "recovery" : "";
+    if (kind) signalTauFeedback(kind,state.reaction||"TAU-Zustand aktualisiert.",state.intensity);
+    else {
+      tauFeedbackUntil=0;tauFeedbackState="";
+      byId("chat-tau-feedback").hidden=true;byId("tau-stage-reaction").hidden=true;
+      document.querySelectorAll(".tau-message-avatar").forEach(avatar=>{delete avatar.dataset.state;});
+      render();
+    }
   }
-  window.setInterval(pollTauFeedback, 30000);
+
+  async function streamTauFeedback() {
+    if (!identity || identity.role !== "admin" || session.signal.aborted) return;
+    while (identity?.role === "admin" && !session.signal.aborted) {
+      try {
+        const response = await fetch(new URL(`./api/v1/admin/tau/events/stream?after_id=${tauEventCursor || 0}`,document.baseURI),
+          {headers:{...uiHeaders(),Accept:"text/event-stream"},cache:"no-store",signal:session.signal});
+        if (!response.ok || !response.body) throw Error("TAU-Ereignisstream nicht verfügbar");
+        const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="";
+        while (!session.signal.aborted) {
+          const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let boundary;
+          while ((boundary=buffer.indexOf("\n\n"))>=0) {
+            const block=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);let event="message",data="",id="";
+            for(const line of block.split(/\r?\n/)){if(line.startsWith("id:"))id=line.slice(3).trim();else if(line.startsWith("event:"))event=line.slice(6).trim();else if(line.startsWith("data:"))data+=line.slice(5).trim();}
+            if(id&&/^\d+$/.test(id))tauEventCursor=id;
+            if(!data)continue;const state=JSON.parse(data);
+            if(event==="snapshot"){
+              if(state.cursor)tauEventCursor=String(state.cursor);
+              applyTauDisplayState(state);
+              continue;
+            }
+            if(event!=="presentation")continue;
+            applyTauDisplayState(state);
+          }
+        }
+      } catch { if(session.signal.aborted)return; }
+      await new Promise(resolve=>setTimeout(resolve,1500));
+    }
+  }
 
   function choice(label, value, disabled = false) {
     const item = new Option(label, value);
@@ -1173,7 +1196,7 @@
       identity=value;
       tauEventCursor = "";
       tauEventInitialized = false;
-      void pollTauFeedback();
+      void streamTauFeedback();
       restoreSidebar();
       fitViewport();
       selections(value.profiles, {profile:Object.keys(value.profiles)[0],mode:"auto"});

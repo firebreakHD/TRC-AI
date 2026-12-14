@@ -76,7 +76,7 @@ Externe Dokumente, E-Mails und Workflows sind nicht vertrauenswürdige Daten. F�
 2. TAU-Kern: erweiterte Profilvalidierung, Motivation, simulierte Emotion, Wissensgewährung/-löschung und adaptive Strategieauswahl.
 3. Autonomie: ereignisgesteuerte Scheduler/Worker, Dream Mode, Dedupe, Budgets, Benachrichtigungen und sichere Unterbrechung.
 4. Selbstentwicklung: persistente Skill Registry und isolierte n8n-Administration, objektive Tests, Aktivierung und Rollback.
-5. UX: TAU Remote Add-on/API/PWA implementiert; geometrische TAU-Visualisierung und datensparsame synchronisierte Displays bleiben offen.
+5. UX: TAU Remote Add-on/API/PWA sowie eine live synchronisierte geometrische Anzeige in der TRC-TAU-Ansicht implementiert; Geräteübergreifende Displays außerhalb der vorhandenen Oberfläche bleiben offen.
 6. Gesamtabnahme: Migration/Restore, Regression, Sicherheitsfälle, adaptive Baseline-Vergleichstests, Ressourcenmessungen, Browser/Screenshots und HAOS-Live-Abnahme.
 
 Jede Anforderung erhält getrennte Nachweise für geplant, implementiert, automatisiert, manuell, integriert, HAOS und offen. Der aktuelle Checkout bietet keinen Zugriff auf das Fujitsu oder dessen Dienste; Live-Werte und lokale HAOS-Abnahme bleiben daher nur dort messbar.
