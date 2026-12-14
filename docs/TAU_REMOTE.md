@@ -7,15 +7,17 @@ TAU Remote is a separate Home Assistant add-on repository: <https://github.com/f
 1. Open **Settings → Add-ons → Add-on Store → ⋮ → Repositories**.
 2. Add the complete URL `https://github.com/firebreakHD/TAU-Remote`.
 3. Reload the store and install **TAU Remote** from its own repository.
-4. Configure the reachable TRC-AI API URL and the TRC-AI administrator token in the Remote add-on, then restart it.
+4. Set `trc_ai_url: auto`, copy the matching TRC-AI `admin_token` into `trc_ai_admin_token`, then restart the Remote.
 
-For TRC-AI DEV, use the Supervisor app DNS URL `http://trc-ai-next.local.hass.io:8099`. For Stable, use `http://trc-ai.local.hass.io:8099`. The token stays in Supervisor configuration and is forwarded from the Remote server to TRC-AI; it is not sent to the browser. Do not expose an unencrypted TRC-AI API to the public Internet.
+TAU Remote 0.1.15 uses the Supervisor's read-only `/supervisor/info` endpoint with the `default` role to find the full installed TRC app ID. It prefers one DEV installation, or uses Stable if DEV is absent. It builds the internal DNS name including the repository prefix. Several matching installations require an explicit URL to avoid selecting another database. Custom HTTP(S) endpoints remain supported; the incomplete old default names use the same discovery process. The TRC admin token and Supervisor token stay on the Remote server and are used for their respective services.
+
+The connected status currently shows the backend API/package version (`0.7.0`). The installed DEV add-on release (`0.5.20`) is shown separately in Home Assistant's app information page.
 
 ## Functions and limits
 
 TAU Remote is a single screen with two buttons: green **Belohnen** writes one persistent administrator reward event per press; red **Bestrafen** immediately requests one Reward-Wissen deletion and requests another confirmed deletion every three seconds while held. Release stops repeats. Confirmed knowledge changes animate the triangle and display a short text reaction in Remote and TRC-AI. Emotional reactions are simulated. The corrected shared stream and deletion path require TRC-AI DEV 0.5.20 and TAU Remote 0.1.14 or newer.
 
-Home Assistant Supervisor derives app DNS names from the add-on slug, replacing underscores with hyphens, and uses the `local.hass.io` DNS suffix. Port `8099` is the internal TRC-AI listener port, not a HAOS host-port mapping. See the [Supervisor app DNS implementation](https://github.com/home-assistant/supervisor/blob/main/supervisor/apps/app.py) and [DNS suffix](https://github.com/home-assistant/supervisor/blob/main/supervisor/const.py).
+Home Assistant Supervisor derives the full app ID as `<repository-hash>_<configured-slug>` and replaces underscores with hyphens for the hostname under `local.hass.io`. The earlier short names omitted the repository prefix and were incorrect. Port `8099` is the internal TRC listener; a host mapping such as `8091` does not affect Remote's automatic internal connection. See [app ID construction](https://github.com/home-assistant/supervisor/blob/main/supervisor/store/data.py), [hostname generation](https://github.com/home-assistant/supervisor/blob/main/supervisor/apps/model.py), and [read-only role permissions](https://github.com/home-assistant/supervisor/blob/main/supervisor/api/middleware/security.py).
 
 The red action deletes only selected Reward-Wissen and records an audit reason. It does not modify protected memories or deduct invented points. Emotion and visual reactions are simulated and make no claim of actual subjective experience. Current TRC-AI DEV does not yet implement a knowledge-budget grant or a running Dream worker. Missing resource measurements remain unknown rather than being shown as healthy.
 
@@ -44,5 +46,7 @@ sequence:
 Replace the example TTS and media-player entity IDs with entities that actually exist in your Home Assistant. If you use Voice Incubator, select its configured TTS entity in that script. The Remote does not choose a speaker and does not use browser speech, preventing PC and phone audio from speaking the same reaction twice. Without a script, live visual and text reactions remain active.
 
 This browser/server integration has not been exercised on the user's actual HAOS installation. After installing both updates, open the Remote on the phone and `TRC-AI DEV → TAU` on the PC, press and release the red button, and verify immediate synchronized loss, text reaction, one Reward-Wissen deletion, then recovery. Hold across three seconds to verify another confirmed deletion and intensified animation. Verify audio only after setting the optional script.
+
+For that deletion test, first add at least two disposable Reward-Wissen entries through **Verwaltung → TAU Steuerung** in DEV. A green press currently records an administrator reward event; it does not fetch or invent a new knowledge entry. With no deletable entries, red reports that no Reward-Wissen is available and does not claim a deletion. After releasing red, wait beyond the next three-second boundary and check that no further entry disappears. Repeat with touch cancellation or a closed Remote tab; compare the confirmed event log and verify that an ordinary personal memory remains.
 
 See the standalone repository README for setup details and the current release version. Install and update TAU Remote independently from the TRC-AI add-on.

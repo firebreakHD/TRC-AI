@@ -6,7 +6,9 @@
 
 `https://github.com/firebreakHD/TRC-AI#codex/backend-integration`
 
-Die Adresse bleibt für bestehende Stable-Installationen unverändert. Der Katalog enthält TRC-AI 0.8.0 und TRC-AI DEV 0.5.1. Das AMD64-Image ist öffentlich abrufbar. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme. [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.1)
+Die Adresse bleibt für bestehende Installationen erhalten. Dieser ältere gemeinsame Katalog enthält Stable 0.8.0 und DEV; seine DEV-Metadaten werden nach erfolgreicher Veröffentlichung mit dem Entwicklungsstand synchronisiert. Die tatsächliche DEV-Version steht in `trc_ai_next/config.yaml` und im zugehörigen Prerelease. Der Standardbranch `main` steht noch auf dem alten Stand 0.1.0. Die parallele Installation auf realem HAOS bleibt Teil der Vor-Ort-Abnahme.
+
+Der Quellcode wird ausschließlich auf `dev` entwickelt. Ein eigener DEV-Katalog ist unter `https://github.com/firebreakHD/TRC-AI#dev` verfügbar; der Standardbranch `main` bleibt separat. Bereits installierte Apps behalten ihre bisherige Katalogadresse, weil ein anderes URL-Fragment eine andere Repository- und App-Kennung erzeugt. TAU Remote wird ausschließlich aus `https://github.com/firebreakHD/TAU-Remote` installiert.
 
 1. In Home Assistant **Einstellungen → Apps → App-Store → ⋮ → Repositories** öffnen.
 2. Den vorhandenen Repository-Eintrag beibehalten. Nur bei einer Neuinstallation die oben genannte URL einmal hinzufügen. Das Fragment `#codex/backend-integration` gehört zur Adresse.
@@ -55,4 +57,4 @@ Bei verwalteter TLS-Inspektion kann der lokale CA-Verbund über das BuildKit-Sec
 
 Der Menüpunkt **Verwaltung → Backup & Wiederherstellung** führt durch Export, Prüfung, selektiven Restore und die Übernahme zwischen Stable und DEV. [Backup und Wiederherstellung](BACKUP_RESTORE.md)
 
-In DEV findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.1)
+In DEV findest du die Funktion unter **Verwaltung → Backup & Wiederherstellung**. [DEV-Release 0.5.20](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.20)

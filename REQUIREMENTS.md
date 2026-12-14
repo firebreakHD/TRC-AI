@@ -1,5 +1,7 @@
 # Anforderungsmatrix V3.0
 
+Die V3-Anforderungen bleiben als Grundlage erhalten. Der spätere TAU-Gesamtauftrag und seine noch offenen Erweiterungen sind in [TAU-Architektur](docs/TAU_ARCHITECTURE.md) und [aktuellem Entwicklungsstand](DEVELOPMENT_STATUS.md) ergänzt. Neuere ausdrückliche Betreiberentscheidungen gelten vorrangig: ausschließlich TAU als aktives DEV-Profil, separate Remote in `firebreakHD/TAU-Remote`, RAM unbekannt bzw. konfigurierbar statt vorausgesetzter 32 GiB. Eine bestandene DEV-Fehlerkorrektur erfüllt nicht automatisch die gesamte V3-/TAU-Matrix.
+
 Die Matrix enthält den vollständigen Auftrag in seiner ursprünglichen Reihenfolge. Kennungen bestehen aus Abschnitt und Zeile innerhalb des Abschnitts. Wiederholungen bleiben für die Nachverfolgung erhalten. Die genannten Codepfade zeigen vorhandene Ansatzpunkte oder geplante Module. **Offen** bezeichnet den Implementierungsstand des Next-Ziels. Legacy-Evidenz steht zusätzlich in TEST_REPORT.md und REUSE_MATRIX.md. „Entwurf“ kennzeichnet Phase-A-Dokumentation. „Phase B · geprüft“ beschreibt die bestandene Grundsystemprüfung und lässt spätere Integrations- und HAOS-Abnahmen offen.
 
 ## 01 · Verbindlicher Gesamtauftrag

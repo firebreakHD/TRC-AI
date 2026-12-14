@@ -1,5 +1,7 @@
 # Testbericht V3.0 · Phase A
 
+Die folgenden Abschnitte halten historische Nachweise fest. Der aktuelle Bericht zu DEV 0.5.20, TAU Remote 0.1.15, tatsächlich gefundenen Fehlern und offenen HAOS-Abnahmen steht unter [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
 Getestete Quellrevision `875d02836672e0d34e787378c04fbc4f1a477ecb` (`v0.7.0`). Phase A ändert die Produktlaufzeit nicht. Tests des geerbten Codes sind Bestandsnachweise. Der Next-Teststatus A bis AJ steht in [ACCEPTANCE_CRITERIA.md](ACCEPTANCE_CRITERIA.md).
 
 | Prüfung | Ergebnis | Umgebung |

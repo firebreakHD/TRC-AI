@@ -11,6 +11,8 @@ TRC Intelligence verwendet einen lokalen Operator und berechtigungsgestufte Toke
 
 Ausstehend bleiben die Vor-Ort-Abnahme am Zielgerät mit großen Archiven, die Dauerprüfung neuer automatischer Sicherungen und zusätzliche Zielkonfigurationen von Supervisor und freigegebenen Speichern.
 
+Die portable Wiederherstellung erhält lokale Lösch-Tombstones und übernimmt die im Archiv enthaltenen Belege. Ein vollständiges Zurücksetzen sämtlicher App-Daten auf einen alten HAOS-/Datenträger-Snapshot kann dagegen auch alle neueren Löschbelege entfernen. Ohne einen davon unabhängigen Löschbeleg kann TRC diese spätere Löschung nicht rekonstruieren. Dafür fehlt noch ein gesondert abgesichertes Journal samt HAOS-Restore-Abnahme. Alte extern exportierte Archive werden durch eine Löschaktion nicht nachträglich umgeschrieben. Eine vollständige Absicherung gegen diese Restore-Wege wird nicht behauptet.
+
 ## Abnahme auf der Betreiberinstallation
 
 - Home Assistant in DEV mit den tatsächlichen Assist-Freigaben und Endpunkten prüfen. Der Einrichtungsassistent testet das Dienstprofil, während die Ursache der früher gemeldeten Verbindungsstörung am Betreibergerät noch offen ist.

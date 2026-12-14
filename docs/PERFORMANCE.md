@@ -1,5 +1,17 @@
 # Performance
 
+## DEV 0.5.20 · 14. Dezember 2026
+
+Im GitHub-Runner-Lauf `49291703760` meldete ein einzelner Leerlauf-Messpunkt des gesamten Add-ons **0,77 % CPU und 338,7 MiB Docker-Speicher** auf einer Umgebung mit 15,61 GiB RAM. Enthalten sind PostgreSQL, Qdrant, API und bestehende Worker. Die Modellantworten und Embeddings stammen aus Fixtures. Dieser Messpunkt ist kein Langzeitmittel, keine Messung des zusätzlichen TAU-Modulbedarfs und keine Aussage zur Last neben realem Ollama oder Minecraft.
+
+Der erfolgreiche Abschlusslauf `49298621459` meldete am entsprechenden einzelnen Messpunkt **2,93 % CPU und 339,2 MiB** bei 15,61 GiB Umgebungsspeicher. Beide Einzelpunkte sind keine kontrollierte Vergleichsmessreihe und belegen keine Verbesserung oder Verschlechterung.
+
+Der lokale Pair-Test mit tatsächlicher PostgreSQL-API und tatsächlichem Remote-Proxy unter nachgebildeten Ingress-Pfaden bestätigte die erste Löschung einschließlich sichtbarer PC-Reaktion nach **0,791 s**; die zweite Bestätigung kam **3,375 s** nach Beginn. Darin enthalten sind HTTP-Verarbeitung, Datenbanktransaktion und Zustandsübertragung. Sprachwiedergabe und die reale HAOS-DNS-Erkennung sind nicht enthalten. Die neue Remote-Erkennung liest die Supervisor-Info höchstens einmal pro Minute bei erfolgreicher Auflösung; Fehler werden fünf Sekunden gepuffert. Dafür erfolgen keine Modellaufrufe und keine neuen Datenbankzugriffe.
+
+Die lokalen Docker-Speicher-/CPU-Angaben waren gegenüber den Prozess-RSS stark abweichend und werden nicht als isolierte TAU-Messung gewertet. Der lokale VFS-Treiber konnte das vollständige neue Image nicht zusätzlich entpacken; der Lauf verwendete aktuelle Quellen im vorhandenen Image mit unveränderter Dependency-Lockdatei. Fujitsu-Messungen, Minecraft-TPS/MSPT, reale lokale Inferenz, Langzeitbetrieb und Speicherleckprüfung bleiben offen.
+
+## Frühere Messreihen
+
 Die erste Messreihe betrifft ausschließlich das ruhende Add-on in der Docker-Testumgebung. Der Smoke-Test gibt die CPU- und RAM-Anzeige von `docker stats` aus. Diese Messung enthält PostgreSQL, Qdrant, Supervisor und API. Inferenz und Dokumentenverarbeitung fehlen im Entwicklungsstand 0.1.0.
 
 In der lokalen Docker-Umgebung ergab ein Messpunkt im Leerlauf 256,8 MiB addierte Prozess-RSS und 1,24 % CPU laut Docker. Addierte RSS kann gemeinsam belegte Seiten mehrfach zählen. Docker zeigte gleichzeitig 7,495 GiB Speichernutzung. Die erhebliche Abweichung erlaubt aus diesem Lauf keine belastbare Aussage zum isolierten Gesamtbedarf. Für den Fujitsu liegen noch keine Messdaten vor.

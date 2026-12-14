@@ -1,5 +1,7 @@
 # Bekannte Einschränkungen
 
+Aktuelle TAU-/Remote- und Restore-Grenzen werden zusätzlich unter [Offene Punkte](docs/OPEN_ISSUES.md) und [Entwicklungsstand](DEVELOPMENT_STATUS.md) gepflegt. Dazu gehören die ausstehende tatsächliche HAOS-Netzwerkabnahme, der fehlende Dream-Worker und der noch nicht abgesicherte vollständige Rücksprung auf alte HAOS-Snapshots.
+
 | Bereich | Befund | Abnahme |
 | --- | --- | --- |
 | Wissensabfrage | `grounded` in 0.7.0 prüft maximal drei wörtliche Zitate. Der vom Nutzer berichtete Seitenfehler bei der Frage nach dem letzten Abschnitt ist als Regression erfasst | X, Y, Z, AJ |

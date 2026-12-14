@@ -9,11 +9,11 @@ TRC-AI ist eine lokal betriebene Assistenzplattform für Home Assistant. Sie ver
 | | TRC-AI (Stable-Kanal) | TRC-AI DEV |
 | --- | --- | --- |
 | Zweck | Bestehende Installation | Separat installierbare Entwicklungsvariante |
-| Verfügbarer Stand | [**v0.8.0**](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.8.0) | **0.5.1** als [DEV-Prerelease](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.1) veröffentlicht |
+| Verfügbarer Stand | [**v0.8.0**](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.8.0) | [**0.5.20**](https://github.com/firebreakHD/TRC-AI/releases/tag/next-v0.5.20) als DEV-Prerelease veröffentlicht |
 | Slug | `trc_ai` | `trc_ai_next` |
-| Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | `#codex/backend-integration` |
+| Store-Kanal | `#codex/backend-integration` laut aktueller Anleitung | Bestehender gemeinsamer Katalog oder `#dev`; vorhandene App-ID beibehalten |
 | HA-Integration | `trc_conversation` | Eigene Conversation-Identität geplant |
-| Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | Phase B, lokale Grundsystemprüfung und spätere HAOS-Abnahme |
+| Prüfevidenz | AMD64-CI mit Upgrade, Chromium, Core, PostgreSQL, Qdrant, CouchDB und Modell-Fixtures | [Automatisierte Abnahme 0.5.20](https://github.com/firebreakHD/TRC-AI/actions/runs/49298621459), tatsächliche HAOS-Abnahme offen |
 
 Der aktuelle GitHub-Branch `main` entspricht `v0.1.0`. Der veröffentlichte Stable-App-Store-Stand `v0.8.0` liegt auf dem Backend-Kanal. Die tatsächlich nutzbare Updatequelle einer vorhandenen Installation richtet sich nach deren Supervisor-App-ID. [Release v0.8.0](https://github.com/firebreakHD/TRC-AI/releases/tag/v0.8.0) · [CI](https://github.com/firebreakHD/TRC-AI/actions/runs/47772265814)
 
@@ -25,7 +25,7 @@ Der aktuelle GitHub-Branch `main` entspricht `v0.1.0`. Der veröffentlichte Stab
 - Bearer-geschützte n8n-Import-API, lokale Marktdaten und kompatible Workflow-Verträge.
 - Optionale native Home-Assistant-Conversation-Integration, Ingress und Textdeltas für unterstützte Assist-Pipelines.
 
-Der Entwicklungsstand enthält die gemeinsame Engine, JARVIS und FRIDAY, persönliche Erinnerungen und wiederaufnehmbare Hintergrundaufgaben. Dokumentauswertung nach Seiten und Abschnitten sowie der dauerhafte Dokumenteneingang folgen in den nächsten Phasen. Der veröffentlichte Stand verwendet noch regelbasiertes Routing und den bisherigen Dokumenten-Watcher. [Bekannte Einschränkungen](KNOWN_ISSUES.md)
+Der Entwicklungsstand enthält die gemeinsame Engine, persönliche Erinnerungen und wiederaufnehmbare Hintergrundaufgaben. DEV verwendet ausschließlich TAU; Stable behält JARVIS und FRIDAY. TAU Remote wird separat über `https://github.com/firebreakHD/TAU-Remote` installiert. Der aktuelle Umfang und offene Plattformfunktionen stehen im [Entwicklungsstand](DEVELOPMENT_STATUS.md); die [bekannten Einschränkungen](KNOWN_ISSUES.md) bleiben maßgeblich.
 
 ## Zielarchitektur
 
